@@ -29,6 +29,10 @@ export const PERMISSIONS = {
   productsCreate: 'products.create',
   productsUpdate: 'products.update',
   productsDelete: 'products.delete',
+  suppliersView: 'suppliers.view',
+  suppliersCreate: 'suppliers.create',
+  suppliersUpdate: 'suppliers.update',
+  suppliersDelete: 'suppliers.delete',
   settingsView: 'settings.view',
   settingsUpdate: 'settings.update',
   auditView: 'audit.view',
@@ -65,6 +69,17 @@ export const PERMISSION_MODULES = [
       { code: PERMISSIONS.productsCreate, label: 'Crear' },
       { code: PERMISSIONS.productsUpdate, label: 'Editar' },
       { code: PERMISSIONS.productsDelete, label: 'Desactivar' },
+    ],
+  },
+  {
+    key: 'suppliers',
+    label: 'Proveedores',
+    description: 'Proveedores, condiciones de compra y costos por producto.',
+    permissions: [
+      { code: PERMISSIONS.suppliersView, label: 'Ver' },
+      { code: PERMISSIONS.suppliersCreate, label: 'Crear' },
+      { code: PERMISSIONS.suppliersUpdate, label: 'Editar' },
+      { code: PERMISSIONS.suppliersDelete, label: 'Desactivar' },
     ],
   },
   {

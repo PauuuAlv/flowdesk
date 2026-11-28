@@ -82,6 +82,8 @@ ENTITY_LABELS = {
     "quotes": "Cotización",
     "role_permissions": "Permiso de rol",
     "roles": "Rol",
+    "supplier_products": "Precio de proveedor",
+    "suppliers": "Proveedor",
     "tenants": "Empresa",
     "users": "Usuario",
 }

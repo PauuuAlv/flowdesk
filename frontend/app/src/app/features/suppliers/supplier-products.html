@@ -1,0 +1,140 @@
+<section class="contacts-card">
+  <header class="contacts-heading">
+    <div>
+      <h2>Productos y servicios</h2>
+      <p>Lo que te surte o presta este proveedor y cuánto te cuesta. Se usará en órdenes de compra y utilidad.</p>
+    </div>
+    @if (canEdit() && editing() === null) {
+      <button type="button" class="primary-action" (click)="startCreate()">Agregar producto o servicio</button>
+    }
+  </header>
+
+  @if (errorMessage()) {
+    <p class="message error" role="alert">{{ errorMessage() }}</p>
+  }
+
+  @if (editing() !== null) {
+    <form class="contact-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <div class="form-grid">
+        <label class="field full-width">
+          <span>Producto o servicio del catálogo *</span>
+          <app-combobox
+            formControlName="product_id"
+            [options]="productOptions()"
+            placeholder="Busca por nombre o SKU"
+            emptyText="No hay elementos disponibles"
+          />
+          @if (form.controls.product_id.touched && form.controls.product_id.invalid) {
+            <small>Selecciona un producto.</small>
+          }
+        </label>
+        <label class="field">
+          <span>Costo de compra *</span>
+          <input type="number" min="0" step="0.01" formControlName="cost" placeholder="Ej: 1250.00" />
+          @if (form.controls.cost.touched && form.controls.cost.invalid) {
+            <small>Indica un costo de 0 o mayor.</small>
+          }
+        </label>
+        <label class="field">
+          <span>Moneda *</span>
+          <app-combobox formControlName="currency" [options]="currencyOptions" placeholder="Selecciona" />
+        </label>
+        <label class="field">
+          <span>Clave del proveedor</span>
+          <input formControlName="supplier_sku" placeholder="Su SKU o número de parte" />
+        </label>
+        <label class="field">
+          <span>Tiempo de entrega (días)</span>
+          <input type="number" min="0" max="365" formControlName="lead_time_days" placeholder="Vacío = el general" />
+          @if (form.controls.lead_time_days.touched && form.controls.lead_time_days.invalid) {
+            <small>Indica entre 0 y 365 días.</small>
+          }
+        </label>
+        <label class="field">
+          <span>Pedido mínimo</span>
+          <input type="number" min="0.01" step="0.01" formControlName="min_order_quantity" placeholder="Ej: 10" />
+          @if (form.controls.min_order_quantity.touched && form.controls.min_order_quantity.invalid) {
+            <small>Debe ser mayor que 0.</small>
+          }
+        </label>
+        <label class="field">
+          <span>Notas</span>
+          <input formControlName="notes" placeholder="Ej: precio válido hasta diciembre" />
+        </label>
+      </div>
+      <div class="form-actions">
+        <button type="button" class="secondary" (click)="editing.set(null)">Cancelar</button>
+        <button type="submit" [disabled]="saving()">
+          {{ saving() ? 'Guardando…' : 'Guardar costo' }}
+        </button>
+      </div>
+    </form>
+  }
+
+  @if (loading()) {
+    <div class="loading" aria-label="Cargando productos del proveedor"><i></i><i></i></div>
+  } @else if (items().length === 0) {
+    <p class="empty">Este proveedor aún no tiene productos ni servicios registrados.</p>
+  } @else {
+    <ul class="contact-list">
+      @for (item of items(); track item.id) {
+        <li>
+          <div class="contact-info">
+            <strong>
+              {{ item.product_name }}
+              <span class="badge">{{ money(item) }}</span>
+              @if (item.product_status === 'inactive') {
+                <span class="badge">Inactivo en catálogo</span>
+              }
+            </strong>
+            <span>
+              SKU {{ item.product_sku }}
+              @if (item.supplier_sku) {
+                · Clave del proveedor {{ item.supplier_sku }}
+              }
+            </span>
+            <span class="meta">
+              <span>
+                Entrega:
+                {{
+                  item.effective_lead_time_days === null
+                    ? 'sin definir'
+                    : item.effective_lead_time_days + (item.effective_lead_time_days === 1 ? ' día' : ' días')
+                }}
+              </span>
+              @if (item.min_order_quantity !== null) {
+                <span>Pedido mínimo: {{ item.min_order_quantity }}</span>
+              }
+              @if (item.notes) {
+                <span>{{ item.notes }}</span>
+              }
+            </span>
+          </div>
+          @if (canEdit()) {
+            <div class="contact-actions">
+              <button type="button" [disabled]="saving()" (click)="startEdit(item)">Editar</button>
+              <button type="button" class="danger" [disabled]="saving()" (click)="itemToDelete.set(item)">
+                Quitar
+              </button>
+            </div>
+          }
+        </li>
+      }
+    </ul>
+  }
+</section>
+
+@if (itemToDelete(); as item) {
+  <div class="modal-backdrop" (click)="itemToDelete.set(null)">
+    <div class="modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+      <h3>¿Quitar {{ item.product_name }} de este proveedor?</h3>
+      <p>Se borra el costo registrado. Sigue en tu catálogo.</p>
+      <div class="form-actions">
+        <button type="button" class="secondary" (click)="itemToDelete.set(null)">Cancelar</button>
+        <button type="button" class="danger-solid" [disabled]="saving()" (click)="confirmDelete()">
+          Quitar
+        </button>
+      </div>
+    </div>
+  </div>
+}

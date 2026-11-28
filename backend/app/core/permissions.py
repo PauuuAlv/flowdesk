@@ -40,6 +40,10 @@ PERMISSION_CATALOG: tuple[tuple[str, str, str], ...] = (
     ("products.create", "products", "Crear productos y servicios"),
     ("products.update", "products", "Editar productos y servicios"),
     ("products.delete", "products", "Desactivar productos y servicios"),
+    ("suppliers.view", "suppliers", "Ver proveedores"),
+    ("suppliers.create", "suppliers", "Crear proveedores"),
+    ("suppliers.update", "suppliers", "Editar proveedores y sus precios de compra"),
+    ("suppliers.delete", "suppliers", "Activar o desactivar proveedores"),
     ("settings.view", "settings", "Ver la configuración de la empresa"),
     ("settings.update", "settings", "Editar la configuración de la empresa"),
     ("audit.view", "audit", "Ver la auditoría de la empresa"),
@@ -77,6 +81,7 @@ ROLE_TEMPLATES = (
             "activities.complete",
             "quotes.view",
             "products.view",
+            "suppliers.view",
         ),
     },
     {

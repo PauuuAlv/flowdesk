@@ -70,6 +70,11 @@ export const updateQuotesGuard: CanActivateFn = () => permissionGuard(PERMISSION
 export const viewProductsGuard: CanActivateFn = () => permissionGuard(PERMISSIONS.productsView);
 export const createProductsGuard: CanActivateFn = () => permissionGuard(PERMISSIONS.productsCreate);
 export const updateProductsGuard: CanActivateFn = () => permissionGuard(PERMISSIONS.productsUpdate);
+export const viewSuppliersGuard: CanActivateFn = () => permissionGuard(PERMISSIONS.suppliersView);
+export const createSuppliersGuard: CanActivateFn = () =>
+  permissionGuard(PERMISSIONS.suppliersCreate);
+export const updateSuppliersGuard: CanActivateFn = () =>
+  permissionGuard(PERMISSIONS.suppliersUpdate);
 export const viewCompanySettingsGuard: CanActivateFn = () =>
   permissionGuard(PERMISSIONS.settingsView);
 export const viewAuditGuard: CanActivateFn = () => permissionGuard(PERMISSIONS.auditView);

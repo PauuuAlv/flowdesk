@@ -32,11 +32,6 @@
             <small>Se genera automáticamente y permanece estable al editar.</small>
           </label>
           <label
-            ><span>Tipo *</span
-            ><app-combobox formControlName="item_type" [options]="typeOptions" placeholder="Selecciona un tipo"
-            /></label
-          >
-          <label
             ><span>Unidad *</span
             ><app-combobox
               formControlName="unit_id"
@@ -99,6 +94,14 @@
           >
         </div>
       </section>
+      @if (canViewSuppliers) {
+        <app-product-suppliers
+          [productId]="id"
+          [canEdit]="canEditSuppliers"
+          [defaultCurrency]="form.controls.currency.value"
+          [noun]="routeType === 'product' ? 'producto' : 'servicio'"
+        />
+      }
       <div class="form-actions">
         <a [routerLink]="listPath">Cancelar</a
         ><button type="submit" [disabled]="saving()">

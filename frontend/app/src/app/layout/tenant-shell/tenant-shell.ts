@@ -167,6 +167,10 @@ export class TenantShell {
     const p = this.user?.permissions ?? [];
     return p.includes(PERMISSIONS.productsView);
   }
+  protected get canViewSuppliers(): boolean {
+    const p = this.user?.permissions ?? [];
+    return p.includes(PERMISSIONS.suppliersView);
+  }
   protected get canViewAudit(): boolean {
     const p = this.user?.permissions ?? [];
     return p.includes(PERMISSIONS.auditView);

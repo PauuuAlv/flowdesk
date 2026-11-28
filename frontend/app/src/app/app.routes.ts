@@ -19,6 +19,9 @@ import {
   viewProductsGuard,
   createProductsGuard,
   updateProductsGuard,
+  viewSuppliersGuard,
+  createSuppliersGuard,
+  updateSuppliersGuard,
   viewRolesGuard,
   viewCompanySettingsGuard,
   viewUsersGuard,
@@ -186,6 +189,24 @@ export const routes: Routes = [
         canActivate: [viewQuotesGuard],
         loadComponent: () =>
           import('./features/quotes/quote-detail-page').then((c) => c.QuoteDetailPage),
+      },
+      {
+        path: 'proveedores',
+        canActivate: [viewSuppliersGuard],
+        loadComponent: () =>
+          import('./features/suppliers/supplier-list-page').then((c) => c.SupplierListPage),
+      },
+      {
+        path: 'proveedores/nuevo',
+        canActivate: [createSuppliersGuard],
+        loadComponent: () =>
+          import('./features/suppliers/supplier-form-page').then((c) => c.SupplierFormPage),
+      },
+      {
+        path: 'proveedores/:supplierId/editar',
+        canActivate: [updateSuppliersGuard],
+        loadComponent: () =>
+          import('./features/suppliers/supplier-form-page').then((c) => c.SupplierFormPage),
       },
       {
         path: 'productos',
