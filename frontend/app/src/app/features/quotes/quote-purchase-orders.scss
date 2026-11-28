@@ -1,0 +1,118 @@
+@use '../purchase-orders/purchase-order-status';
+
+:host {
+  display: block;
+  margin-top: 1.25rem;
+}
+.po-card {
+  padding: 1.5rem;
+  background: #fff;
+  border: 1px solid var(--flowdesk-border);
+  border-radius: 0.8rem;
+}
+header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+h2 {
+  margin: 0;
+  color: var(--flowdesk-navy);
+  font-size: 1.2rem;
+}
+header p,
+.empty {
+  margin: 0.25rem 0 0;
+  color: var(--flowdesk-muted);
+  font-size: 0.88rem;
+}
+button {
+  padding: 0.7rem 1rem;
+  border: 0;
+  border-radius: 0.45rem;
+  color: #fff;
+  background: var(--flowdesk-copper);
+  font-weight: 750;
+  white-space: nowrap;
+}
+button:disabled {
+  opacity: 0.6;
+}
+.notice,
+.error,
+.warning {
+  padding: 0.8rem 1rem;
+  margin: 0 0 1rem;
+  border-radius: 0.55rem;
+  font-size: 0.85rem;
+}
+.notice {
+  color: #245f3d;
+  background: #eef8f1;
+  border: 1px solid #b9ddc5;
+}
+.error {
+  color: #842b22;
+  background: #fff1ef;
+  border: 1px solid #efb8b1;
+}
+.warning {
+  color: #6b4a12;
+  background: #fff8ec;
+  border: 1px solid #efd1a8;
+}
+.warning p {
+  margin: 0.2rem 0 0.4rem;
+}
+.warning ul {
+  margin: 0;
+  padding-left: 1.2rem;
+}
+.po-list {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.po-list li {
+  display: grid;
+  grid-template-columns: 1fr auto auto auto;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--flowdesk-border);
+  border-radius: 0.55rem;
+}
+.po-list a {
+  display: grid;
+  color: var(--flowdesk-navy);
+  text-decoration: none;
+}
+.po-list a span,
+.date {
+  color: var(--flowdesk-muted);
+  font-size: 0.82rem;
+}
+.badge {
+  padding: 0.25rem 0.6rem;
+  border-radius: 1rem;
+  background: #eef1f3;
+  font-size: 0.75rem;
+  font-weight: 750;
+}
+.badge[data-status='sent'] {
+  background: #e8f1f8;
+  color: #275d78;
+}
+
+@media (max-width: 640px) {
+  header {
+    flex-direction: column;
+  }
+  .po-list li {
+    grid-template-columns: 1fr auto;
+  }
+}

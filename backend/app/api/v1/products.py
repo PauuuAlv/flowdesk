@@ -42,6 +42,7 @@ def _serialize(item: Product) -> ProductResponse:
         category_id=str(item.category_id) if item.category_id else None,
         category=item.category.name if item.category else None, item_type=item.item_type, unit=item.unit, unit_id=str(item.unit_id),
         unit_name=item.measurement_unit.name, unit_abbreviation=item.measurement_unit.abbreviation,
+        unit_allows_fractions=item.measurement_unit.allows_fractions,
         brand_id=str(item.brand_id) if item.brand_id else None, brand_name=item.brand.name if item.brand else None,
         base_price=item.base_price, currency=item.currency,
         tax_rate=item.tax_rate, status=item.status, created_at=item.created_at, updated_at=item.updated_at)

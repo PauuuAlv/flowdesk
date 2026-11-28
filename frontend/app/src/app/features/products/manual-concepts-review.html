@@ -1,0 +1,26 @@
+<div class="modal-backdrop" role="presentation" (click)="closed.emit()">
+  <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="review-title" (click)="$event.stopPropagation()">
+    <h2 id="review-title">Conceptos manuales</h2>
+    <p>
+      Estos conceptos no están en tu catálogo. Puedes registrarlos como producto o servicio (con su precio de venta)
+      antes de guardar, o guardarlos tal cual.
+    </p>
+    <ul class="manual-list">
+      @for (concept of concepts(); track concept.index) {
+        <li>
+          <div>
+            <strong>{{ concept.description }}</strong>
+            <small>{{ concept.detail }}</small>
+          </div>
+          <button type="button" (click)="register.emit(concept.index)">Registrar</button>
+        </li>
+      }
+    </ul>
+    <div class="dialog-actions">
+      <button type="button" class="secondary" (click)="closed.emit()">Volver a editar</button>
+      <button type="button" class="primary" [disabled]="saving()" (click)="saveAnyway.emit()">
+        Guardar sin registrarlos
+      </button>
+    </div>
+  </section>
+</div>

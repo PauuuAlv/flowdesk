@@ -1,0 +1,147 @@
+<section class="module">
+  <header>
+    <div>
+      <p class="eyebrow">Compras</p>
+      <h1>{{ id ? 'Editar orden de compra' : 'Nueva orden de compra' }}</h1>
+      <p>Empieza por el proveedor, la cotización o los productos: las demás opciones se ajustan solas.</p>
+    </div>
+    <a routerLink="/panel/ordenes-compra">Volver</a>
+  </header>
+  @if (error()) {
+    <p class="error">{{ error() }}</p>
+  }
+  @if (notice()) {
+    <p class="po-notice" role="status">{{ notice() }}</p>
+  }
+  @if (loading()) {
+    <div class="card">Cargando…</div>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="submit()">
+      <div class="card grid">
+        <label
+          >Proveedor *<app-combobox
+            formControlName="supplier_id"
+            [options]="supplierOptions()"
+            placeholder="Escribe para buscar un proveedor"
+            emptyText="Ningún proveedor surte esos productos"
+        /></label
+        ><label
+          >Cotización<app-combobox
+            formControlName="quote_id"
+            [options]="quoteOptions()"
+            placeholder="Sin cotización"
+        /></label
+        ><label>Emisión *<input type="date" formControlName="issue_date" /></label
+        ><label>Entrega esperada<input type="date" formControlName="expected_date" /></label>
+        @if (filterHint()) {
+          <p class="filter-hint">{{ filterHint() }}</p>
+        }
+      </div>
+      <section class="card concepts">
+        <div class="title">
+          <h2>Conceptos</h2>
+          <div class="title-actions">
+            <label class="currency-field"
+              ><span>Moneda</span
+              ><app-combobox
+                formControlName="currency"
+                [options]="currencyOptions"
+                ariaLabel="Moneda de la orden"
+                placeholder="Moneda"
+            /></label>
+            @if (pendingQuoteItems().length) {
+              <button type="button" class="secondary-action" (click)="loadQuoteItems()">
+                Agregar conceptos de la cotización ({{ pendingQuoteItems().length }})
+              </button>
+            }
+            <button type="button" (click)="add()">Agregar concepto</button>
+          </div>
+        </div>
+        <div formArrayName="items">
+          <div class="row row-head" aria-hidden="true">
+            <span>Producto</span><span>Descripción</span><span>Cantidad</span><span>Costo unitario</span
+            ><span>IVA %</span><span>Importe</span><span></span>
+          </div>
+          <!-- track row (no $index): al reemplazar o quitar conceptos, cada fila conserva su control. -->
+          @for (row of items.controls; track row; let i = $index) {
+            <div class="row" [formGroupName]="i">
+              <app-combobox
+                formControlName="product_id"
+                ariaLabel="Producto o servicio del catálogo"
+                [options]="productOptionsFor(row)"
+                placeholder="Concepto manual"
+                (selected)="selectProduct(i, $event)"
+              /><input formControlName="description" placeholder="Descripción" /><input
+                type="number"
+                [min]="quantityMin(rowAllowsFractions(row))"
+                [step]="quantityStep(rowAllowsFractions(row))"
+                formControlName="quantity"
+                aria-label="Cantidad"
+                [title]="rowAllowsFractions(row) ? 'Cantidad' : 'Solo unidades completas'"
+              /><input
+                type="number"
+                min="0"
+                step=".01"
+                formControlName="unit_cost"
+                aria-label="Costo unitario"
+              /><input
+                type="number"
+                min="0"
+                max="100"
+                step=".01"
+                formControlName="tax_rate"
+                aria-label="IVA en porcentaje"
+              /><strong>{{ money(rowAmount(row)) }}</strong
+              ><button type="button" (click)="remove(i)" [disabled]="items.length === 1" aria-label="Quitar concepto">
+                ×
+              </button>
+              @if (rowNote(row); as note) {
+                <p class="row-note" [class.warn]="note.warn">{{ note.text }}</p>
+              } @else if (!row.get('product_id')?.value && canRegisterProducts) {
+                <p class="row-note">
+                  Concepto manual.
+                  <button type="button" class="link" (click)="openRegister(i)">Registrarlo como producto o servicio</button>
+                </p>
+              }
+            </div>
+          }
+        </div>
+        <p class="tax-note">Los costos se capturan sin IVA; el IVA de cada concepto se suma al total.</p>
+        <label>Notas<textarea rows="4" maxlength="1000" formControlName="notes" placeholder="Lugar de entrega, horario, condiciones especiales…"></textarea></label>
+        <div class="totals">
+          <span>Subtotal <b>{{ money(subtotal) }}</b></span
+          ><span>IVA <b>{{ money(tax) }}</b></span
+          ><strong>Total {{ money(subtotal + tax) }}</strong>
+        </div>
+      </section>
+      <div class="actions">
+        <a routerLink="/panel/ordenes-compra">Cancelar</a
+        ><button [disabled]="saving()">{{ saving() ? 'Guardando…' : 'Guardar borrador' }}</button>
+      </div>
+    </form>
+  }
+</section>
+
+@if (registerRow(); as row) {
+  <app-register-concept-dialog
+    [name]="row.name"
+    [currency]="currency()"
+    [taxRate]="row.taxRate"
+    [supplierId]="canLinkSuppliers ? supplierId() || null : null"
+    [supplierName]="supplierName()"
+    [supplierCost]="row.cost"
+    [supplierSku]="row.sku"
+    (registered)="onRegistered($event)"
+    (cancelled)="cancelRegister()"
+  />
+}
+
+@if (reviewManual()) {
+  <app-manual-concepts-review
+    [concepts]="manualRows()"
+    [saving]="saving()"
+    (register)="registerFromList($event)"
+    (saveAnyway)="saveKeepingManual()"
+    (closed)="reviewManual.set(false)"
+  />
+}

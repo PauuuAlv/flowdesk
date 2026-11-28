@@ -1,0 +1,97 @@
+<div class="modal-backdrop" role="presentation" (click)="cancelled.emit()">
+  <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="register-title" (click)="$event.stopPropagation()">
+    <h2 id="register-title">Registrar en el catálogo</h2>
+    <p>El concepto quedará como producto o servicio y podrás usarlo en cotizaciones y órdenes.</p>
+    <div class="dialog-grid">
+      <label class="full"
+        >Nombre *<input [value]="draftName()" (input)="draftName.set(value($event))" maxlength="140"
+      /></label>
+      <label
+        >Tipo *<select [value]="itemType()" (change)="changeType($any(value($event)))">
+          <option value="product" [selected]="itemType() === 'product'">Producto</option>
+          <option value="service" [selected]="itemType() === 'service'">Servicio</option>
+        </select></label
+      >
+      <label
+        ><span class="field-head"
+          >Unidad *
+          @if (canManageCatalogs) {
+            <button type="button" class="add-link" (click)="openQuickAdd('unit', $event)">+ Nueva</button>
+          }</span
+        ><select (change)="unitId.set(value($event))">
+          @for (unit of unitsFor(itemType()); track unit.id) {
+            <option [value]="unit.id" [selected]="unit.id === unitId()">
+              {{ unit.name }} · {{ unit.allows_fractions ? 'Permite fracciones' : 'Unidades completas' }}
+            </option>
+          }
+        </select></label
+      >
+      <label
+        ><span class="field-head"
+          >Categoría
+          @if (canManageCatalogs) {
+            <button type="button" class="add-link" (click)="openQuickAdd('category', $event)">+ Nueva</button>
+          }</span
+        ><select (change)="categoryId.set(value($event))">
+          <option value="" [selected]="!categoryId()">Sin categoría</option>
+          @for (category of categories(); track category.id) {
+            <option [value]="category.id" [selected]="category.id === categoryId()">{{ category.name }}</option>
+          }
+        </select></label
+      >
+      <label
+        ><span class="field-head"
+          >Marca
+          @if (canManageCatalogs) {
+            <button type="button" class="add-link" (click)="openQuickAdd('brand', $event)">+ Nueva</button>
+          }</span
+        ><select (change)="brandId.set(value($event))">
+          <option value="" [selected]="!brandId()">Sin marca</option>
+          @for (brand of brands(); track brand.id) {
+            <option [value]="brand.id" [selected]="brand.id === brandId()">{{ brand.name }}</option>
+          }
+        </select></label
+      >
+      <label
+        >Precio de venta *<input type="number" min="0" step=".01" [value]="price()" (input)="price.set(+value($event))"
+      /></label>
+      <label
+        >Moneda<select [disabled]="lockCurrency()" (change)="draftCurrency.set(value($event))">
+          @for (option of currencyOptions; track option.value) {
+            <option [value]="option.value" [selected]="option.value === draftCurrency()">{{ option.label }}</option>
+          }
+        </select>
+        @if (lockCurrency()) {
+          <small>La de la cotización.</small>
+        }</label
+      >
+      <label
+        >IVA %<input type="number" min="0" max="100" step=".01" [value]="tax()" (input)="tax.set(+value($event))"
+      /></label>
+      @if (supplierId()) {
+        <label class="check full"
+          ><input type="checkbox" [checked]="linkSupplier()" (change)="linkSupplier.set($any($event.target).checked)" />Guardar
+          también su costo con {{ supplierName() || 'este proveedor' }} ({{ money(supplierCost()) }})</label
+        >
+      }
+    </div>
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+    <div class="dialog-actions">
+      <button type="button" class="secondary" (click)="cancelled.emit()">Cancelar</button>
+      <button type="button" class="primary" [disabled]="saving()" (click)="confirm()">
+        {{ saving() ? 'Registrando…' : 'Registrar' }}
+      </button>
+    </div>
+  </section>
+</div>
+
+@if (quickAdd(); as kind) {
+  <app-catalog-quick-add
+    [kind]="kind"
+    [itemType]="itemType()"
+    (created)="onQuickCreated($event)"
+    (cancelled)="quickAdd.set(null)"
+  />
+}

@@ -1,0 +1,83 @@
+// Va encima de otros diálogos (por ejemplo, "Registrar en el catálogo").
+.quick-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: grid;
+  padding: 1rem;
+  place-items: center;
+  background: rgb(8 20 28 / 45%);
+}
+.quick-dialog {
+  width: min(26rem, 100%);
+  box-sizing: border-box;
+  padding: 1.25rem;
+  background: #fff;
+  border-radius: 0.8rem;
+  box-shadow: 0 1rem 2.5rem rgb(20 42 56 / 25%);
+  color: var(--flowdesk-navy);
+  text-align: left;
+}
+h2 {
+  margin: 0 0 0.9rem;
+  font-size: 1.1rem;
+}
+.quick-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+.quick-grid label {
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.78rem;
+  font-weight: 750;
+}
+.quick-grid .full {
+  grid-column: 1 / -1;
+}
+.quick-grid input,
+.quick-grid select {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--flowdesk-border);
+  border-radius: 0.45rem;
+  font: inherit;
+  font-weight: 400;
+}
+.error {
+  padding: 0.65rem 0.8rem;
+  margin: 0 0 1rem;
+  color: #842b22;
+  background: #fff1ef;
+  border: 1px solid #efb8b1;
+  border-radius: 0.5rem;
+  font-size: 0.82rem;
+}
+.quick-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+}
+.quick-actions button {
+  padding: 0.6rem 1rem;
+  border: 0;
+  border-radius: 0.45rem;
+  font-weight: 750;
+}
+.quick-actions .secondary {
+  color: var(--flowdesk-navy);
+  background: #eef1f3;
+}
+.quick-actions .primary {
+  color: #fff;
+  background: var(--flowdesk-navy);
+}
+
+@media (max-width: 480px) {
+  .quick-grid {
+    grid-template-columns: 1fr;
+  }
+}

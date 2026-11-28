@@ -1,0 +1,79 @@
+<section class="module">
+  <header>
+    <div>
+      <p class="eyebrow">Compras</p>
+      <h1>Órdenes de compra</h1>
+      <p>Lo que le pides a tus proveedores, cuándo llega y qué ya se recibió.</p>
+    </div>
+    <div class="header-tools">
+      @if (canCreate) {
+        <a routerLink="/panel/ordenes-compra/nueva">Nueva orden</a>
+      }
+    </div>
+  </header>
+  @if (error()) {
+    <p class="error">{{ error() }}</p>
+  }
+  <div class="filters">
+    <input
+      type="search"
+      placeholder="Folio, proveedor, cotización o cliente"
+      aria-label="Buscar órdenes de compra"
+      [value]="search()"
+      (input)="setSearch($event)"
+    />
+    <app-multi-select
+      [options]="supplierOptions()"
+      [selected]="suppliers()"
+      ariaLabel="Proveedor"
+      placeholder="Todos los proveedores"
+      (selectedChange)="suppliers.set($event)"
+    />
+    <app-multi-select
+      [options]="statusOptions"
+      [selected]="statuses()"
+      ariaLabel="Estado"
+      placeholder="Todos los estados"
+      (selectedChange)="statuses.set($event)"
+    />
+  </div>
+  @if (hasFilters()) {
+    <div class="filter-summary">
+      <span>{{ visible().length }} de {{ items().length }} órdenes</span>
+      <button type="button" (click)="clearFilters()">Limpiar filtros</button>
+    </div>
+  }
+  @if (loading()) {
+    <div class="state">Cargando…</div>
+  } @else {
+    <div class="table">
+      @for (o of visible(); track o.id) {
+        <article>
+          <div>
+            <strong>{{ o.folio }}</strong><span>{{ o.supplier_name }}</span>
+            <small>
+              @if (o.quote_folio) {
+                Cotización {{ o.quote_folio }} · {{ o.client_name }}
+              } @else {
+                Sin cotización
+              }
+            </small>
+          </div>
+          <span>{{ o.issue_date }} — {{ o.expected_date || 'Entrega por confirmar' }}</span
+          ><b>{{ money(o.total, o.currency) }}</b
+          ><span class="badge" [attr.data-status]="o.status">{{ label(o.status) }}</span>
+          <div class="actions">
+            <a [routerLink]="['/panel/ordenes-compra', o.id]">Ver</a>
+            @if (canUpdate && o.status === 'draft') {
+              <a [routerLink]="['/panel/ordenes-compra', o.id, 'editar']">Editar</a>
+            }
+          </div>
+        </article>
+      } @empty {
+        <div class="state">
+          {{ items().length ? 'No hay órdenes con estos filtros.' : 'Aún no hay órdenes de compra.' }}
+        </div>
+      }
+    </div>
+  }
+</section>

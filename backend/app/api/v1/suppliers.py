@@ -19,6 +19,7 @@ from app.schemas.supplier import (
     UpdateSupplierStatusRequest,
 )
 from app.security.permissions import require_permission
+from app.services.quantities import allows_fractions, ensure_quantity_allowed
 
 router = APIRouter()
 # Montado en /api/products/{product_id}/suppliers: proveedores de un producto.
@@ -61,6 +62,7 @@ def _serialize_item(item: SupplierProduct) -> SupplierProductResponse:
         product_name=item.product.name,
         product_sku=item.product.sku,
         product_status=item.product.status,
+        product_allows_fractions=allows_fractions(item.product),
         supplier_sku=item.supplier_sku,
         cost=item.cost,
         currency=item.currency,
@@ -132,6 +134,25 @@ def create_supplier(
     _commit(db, DUPLICATE_TAX_ID)
     db.refresh(supplier)
     return _serialize(supplier)
+
+
+@router.get("/offers", response_model=list[SupplierProductResponse])
+def list_supplier_offers(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_permission("suppliers.view")),
+):
+    """Todos los costos registrados de proveedores activos (qué proveedor surte qué
+    producto). Lo usa el formulario de órdenes de compra para filtrar proveedores,
+    cotizaciones y productos entre sí. Va antes de /{supplier_id} para que
+    "offers" no se interprete como un identificador."""
+    items = (
+        db.query(SupplierProduct)
+        .join(Supplier, Supplier.id == SupplierProduct.supplier_id)
+        .filter(SupplierProduct.tenant_id == current_user.tenant_id, Supplier.status == "active")
+        .order_by(SupplierProduct.cost.asc())
+        .all()
+    )
+    return [_serialize_item(item) for item in items]
 
 
 @router.get("/{supplier_id}", response_model=SupplierResponse)
@@ -216,6 +237,7 @@ def add_supplier_product(
 ):
     supplier = _supplier_or_404(db, current_user.tenant_id, supplier_id)
     product = _product_or_422(db, current_user.tenant_id, payload.product_id)
+    ensure_quantity_allowed(product, payload.min_order_quantity, field="min_order_quantity")
     if SupplierProductRepository(db).find_by_product(current_user.tenant_id, supplier.id, product.id):
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=DUPLICATE_PRODUCT)
     values = payload.model_dump(exclude={"product_id"})
@@ -240,6 +262,7 @@ def update_supplier_product(
     _supplier_or_404(db, current_user.tenant_id, supplier_id)
     item = _item_or_404(db, current_user.tenant_id, supplier_id, item_id)
     product = _product_or_422(db, current_user.tenant_id, payload.product_id)
+    ensure_quantity_allowed(product, payload.min_order_quantity, field="min_order_quantity")
     if product.id != item.product_id:
         duplicate = SupplierProductRepository(db).find_by_product(current_user.tenant_id, supplier_id, product.id)
         if duplicate:

@@ -65,6 +65,8 @@ class ProductResponse(ProductPayload):
     unit: str
     unit_name: str
     unit_abbreviation: str
+    # Si la cantidad puede llevar decimales (según su unidad de medida).
+    unit_allows_fractions: bool
     brand_name: str | None
     status: ProductStatus
     created_at: datetime

@@ -108,6 +108,7 @@ class SupplierProductResponse(BaseModel):
     product_name: str
     product_sku: str
     product_status: str
+    product_allows_fractions: bool
     supplier_sku: str | None
     cost: Decimal
     currency: str

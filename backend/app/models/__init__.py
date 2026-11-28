@@ -20,6 +20,7 @@ from app.models.plan_change_request import PlanChangeRequest
 from app.models.notification import Notification
 from app.models.push_subscription import PushSubscription
 from app.models.supplier import Supplier, SupplierProduct
+from app.models.purchase_order import PurchaseOrder, PurchaseOrderItem
 
 __all__ = [
     "PasswordResetToken",
@@ -52,4 +53,6 @@ __all__ = [
     "PushSubscription",
     "Supplier",
     "SupplierProduct",
+    "PurchaseOrder",
+    "PurchaseOrderItem",
 ]

@@ -1,0 +1,26 @@
+// Colores de los estados propios de las órdenes de compra (los de borrador y
+// enviada ya vienen en los estilos de cotizaciones).
+.badge[data-status='partial'] {
+  background: #fff6e5;
+  color: #8a5a12;
+}
+.badge[data-status='received'] {
+  background: #e4f5ea;
+  color: #17673b;
+}
+.badge[data-status='cancelled'] {
+  background: #fff0ed;
+  color: #963a30;
+}
+.status[data-status='partial'] {
+  background: #fff6e5;
+  color: #8a5a12;
+}
+.status[data-status='received'] {
+  background: #e4f5ea;
+  color: #17673b;
+}
+.status[data-status='cancelled'] {
+  background: #fff0ed;
+  color: #963a30;
+}

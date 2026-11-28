@@ -46,6 +46,19 @@ class EmailService(Protocol):
         attachment: EmailAttachment,
     ) -> None: ...
 
+    def send_document(
+        self,
+        *,
+        sender: EmailAddress,
+        recipient: EmailAddress,
+        subject: str,
+        text: str,
+        html: str,
+        attachment: EmailAttachment,
+    ) -> None:
+        """Documento con PDF adjunto (orden de compra…). Mismo envío que la cotización."""
+        ...
+
     def send_invitation(
         self,
         *,
@@ -81,6 +94,9 @@ class DevelopmentEmailService:
             "[EMAIL DEVELOPMENT] quote from=%s to=%s subject=%s attachment=%s (%d bytes)",
             sender.formatted(), recipient.formatted(), subject, attachment.filename, len(attachment.content),
         )
+
+    def send_document(self, **kwargs) -> None:
+        self.send_quote(**kwargs)
 
     def send_invitation(
         self,
@@ -145,6 +161,10 @@ class TransactionalEmailService:
             recipient=recipient.formatted(), subject=subject, text=text, html=html,
             sender=sender, reply_to=sender, attachments=(attachment,),
         )
+
+    def send_document(self, **kwargs) -> None:
+        # Mismo envío: remitente con nombre del responsable y respuestas a él.
+        self.send_quote(**kwargs)
 
     def send_invitation(
         self,

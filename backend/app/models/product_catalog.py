@@ -15,6 +15,9 @@ class MeasurementUnit(BaseModel, TenantMixin):
     abbreviation = Column(String(15), nullable=False)
     # "product" o "service": un producto solo puede usar unidades de su mismo tipo.
     item_type = Column(String(20), nullable=False, default="product", server_default="product")
+    # False: solo cantidades enteras (pieza, licencia); True: admite fracciones (hora, kilo).
+    # Se respeta en cotizaciones, órdenes de compra, recepción y (después) inventario.
+    allows_fractions = Column(Boolean, nullable=False, default=False, server_default="false")
     is_active = Column(Boolean, nullable=False, default=True)
 
 class Brand(BaseModel, TenantMixin):

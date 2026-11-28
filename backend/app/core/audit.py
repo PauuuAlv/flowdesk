@@ -78,6 +78,8 @@ ENTITY_LABELS = {
     "platform_roles": "Rol de plataforma",
     "product_categories": "Categoría de producto",
     "products": "Producto o servicio",
+    "purchase_order_items": "Partida de orden de compra",
+    "purchase_orders": "Orden de compra",
     "quote_items": "Partida de cotización",
     "quotes": "Cotización",
     "role_permissions": "Permiso de rol",

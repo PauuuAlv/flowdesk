@@ -24,19 +24,21 @@ def create_opportunity_stage_templates(db: Session, tenant_id) -> None:
     )
 
 
-# (clave, nombre, abreviatura, tipo): el tipo separa unidades de productos y de servicios.
+# (clave, nombre, abreviatura, tipo, admite fracciones): el tipo separa unidades
+# de productos y de servicios; solo la hora admite fracciones (1.5 h).
 PRODUCT_UNIT_TEMPLATES = (
-    ("piece", "Pieza", "pza", "product"), ("license", "Licencia", "lic", "product"),
-    ("package", "Paquete", "paq", "product"), ("service", "Servicio", "serv", "service"),
-    ("hour", "Hora", "h", "service"), ("day", "Día", "día", "service"), ("month", "Mes", "mes", "service"),
+    ("piece", "Pieza", "pza", "product", False), ("license", "Licencia", "lic", "product", False),
+    ("package", "Paquete", "paq", "product", False), ("service", "Servicio", "serv", "service", False),
+    ("hour", "Hora", "h", "service", True), ("day", "Día", "día", "service", False),
+    ("month", "Mes", "mes", "service", False),
 )
 
 
 def create_product_catalog_templates(db: Session, tenant_id) -> None:
-    for key, name, abbreviation, item_type in PRODUCT_UNIT_TEMPLATES:
+    for key, name, abbreviation, item_type, allows_fractions in PRODUCT_UNIT_TEMPLATES:
         db.add(MeasurementUnit(
             tenant_id=tenant_id, key=key, name=name, abbreviation=abbreviation,
-            item_type=item_type, is_active=True,
+            item_type=item_type, allows_fractions=allows_fractions, is_active=True,
         ))
     db.flush()
 

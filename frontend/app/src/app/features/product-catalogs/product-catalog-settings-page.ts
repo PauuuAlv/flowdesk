@@ -75,8 +75,14 @@ export class ProductCatalogSettingsPage {
     name: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(this.kind === 'brands' ? 100 : 80)]],
     abbreviation: ['', Validators.maxLength(15)],
     item_type: ['product' as ProductType, Validators.required],
+    /** Unidades: "whole" = solo unidades completas; "fractions" = admite fracciones. */
+    counting: ['whole' as 'whole' | 'fractions', Validators.required],
     description: ['', Validators.maxLength(300)],
   });
+  protected readonly countingOptions = [
+    { value: 'whole', label: 'Solo unidades completas', hint: 'Ej: pieza, licencia (1, 2, 3…)' },
+    { value: 'fractions', label: 'Permite fracciones', hint: 'Ej: hora, kilo, metro (1.5)' },
+  ];
 
   constructor() {
     if (this.kind === 'units') this.form.controls.abbreviation.addValidators(Validators.required);
@@ -111,18 +117,19 @@ export class ProductCatalogSettingsPage {
       name: item.name,
       abbreviation: 'abbreviation' in item ? item.abbreviation : '',
       item_type: 'item_type' in item ? item.item_type : 'product',
+      counting: 'allows_fractions' in item && item.allows_fractions ? 'fractions' : 'whole',
       description: 'description' in item ? item.description ?? '' : '',
     });
   }
 
-  protected cancel() { this.editing.set(null); this.form.reset({ name: '', abbreviation: '', item_type: 'product', description: '' }); }
+  protected cancel() { this.editing.set(null); this.form.reset({ name: '', abbreviation: '', item_type: 'product', counting: 'whole', description: '' }); }
 
   protected submit() {
     if (this.form.invalid) { this.form.markAllAsTouched(); return; }
     const v = this.form.getRawValue();
     const current = this.editing();
     this.saving.set(true); this.error.set(''); this.success.set('');
-    const unit = { name: v.name.trim(), abbreviation: v.abbreviation.trim(), item_type: v.item_type };
+    const unit = { name: v.name.trim(), abbreviation: v.abbreviation.trim(), item_type: v.item_type, allows_fractions: v.counting === 'fractions' };
     const described = { name: v.name.trim(), description: v.description.trim() || null };
     const request: Observable<CatalogItem> =
       this.kind === 'units'
@@ -139,7 +146,7 @@ export class ProductCatalogSettingsPage {
   protected toggle(item: CatalogItem) {
     const request: Observable<CatalogItem> =
       this.kind === 'units'
-        ? this.service.updateUnit(item.id, { name: item.name, abbreviation: (item as MeasurementUnit).abbreviation, item_type: (item as MeasurementUnit).item_type, is_active: !item.is_active })
+        ? this.service.updateUnit(item.id, { name: item.name, abbreviation: (item as MeasurementUnit).abbreviation, item_type: (item as MeasurementUnit).item_type, allows_fractions: (item as MeasurementUnit).allows_fractions, is_active: !item.is_active })
         : this.kind === 'brands'
           ? this.service.updateBrand(item.id, { name: item.name, description: (item as Brand).description, is_active: !item.is_active })
           : this.service.updateCategory(item.id, { name: item.name, description: (item as ProductCategory).description, is_active: !item.is_active });

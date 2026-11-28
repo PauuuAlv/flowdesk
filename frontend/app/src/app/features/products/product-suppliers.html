@@ -55,8 +55,10 @@
         </label>
         <label class="field">
           <span>Pedido mínimo</span>
-          <input type="number" min="0.01" step="0.01" formControlName="min_order_quantity" placeholder="Ej: 10" />
-          @if (form.controls.min_order_quantity.touched && form.controls.min_order_quantity.invalid) {
+          <input type="number" min="0.01" [step]="quantityStep(allowsFractions())" formControlName="min_order_quantity" placeholder="Ej: 10" />
+          @if (form.controls.min_order_quantity.touched && form.controls.min_order_quantity.hasError('wholeNumber')) {
+            <small>Se maneja por unidades completas: usa un número entero.</small>
+          } @else if (form.controls.min_order_quantity.touched && form.controls.min_order_quantity.invalid) {
             <small>Debe ser mayor que 0.</small>
           }
         </label>

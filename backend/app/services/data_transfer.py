@@ -30,6 +30,7 @@ from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.services.quantities import allows_fractions, fractional_message, is_whole
 from app.core.currencies import SUPPORTED_CURRENCIES, tenant_currency
 from app.models.activity import Activity
 from app.models.client import Client
@@ -382,12 +383,12 @@ def _slug_key(value: str) -> str:
 
 # ---- unidades
 
-UNIT_COLUMNS = [("clave", "Clave"), ("nombre", "Nombre"), ("abreviatura", "Abreviatura"), ("tipo", "Tipo"), ("activo", "Activo")]
+UNIT_COLUMNS = [("clave", "Clave"), ("nombre", "Nombre"), ("abreviatura", "Abreviatura"), ("tipo", "Tipo"), ("fracciones", "Admite fracciones"), ("activo", "Activo")]
 
 
 def export_units(db: Session, tenant_id):
     for u in db.query(MeasurementUnit).filter(MeasurementUnit.tenant_id == tenant_id).order_by(MeasurementUnit.item_type, MeasurementUnit.name):
-        yield {"clave": u.key, "nombre": u.name, "abreviatura": u.abbreviation, "tipo": ITEM_TYPES.get(u.item_type, u.item_type), "activo": yes_no(u.is_active)}
+        yield {"clave": u.key, "nombre": u.name, "abreviatura": u.abbreviation, "tipo": ITEM_TYPES.get(u.item_type, u.item_type), "fracciones": yes_no(u.allows_fractions), "activo": yes_no(u.is_active)}
 
 
 def import_units(ctx: ImportContext, filename: str, rows: list[Row]):
@@ -408,12 +409,15 @@ def import_units(ctx: ImportContext, filename: str, rows: list[Row]):
             if same_name.first():
                 raise RowError(f"Ya existe otra unidad llamada «{name}».")
             active = row.boolean("activo", "Activo", unit.is_active if unit else True)
+            fractions = row.boolean("fracciones", "Admite fracciones", unit.allows_fractions if unit else False)
             if unit:
                 if unit.item_type != item_type and db.query(Product.id).filter(Product.unit_id == unit.id).first():
                     raise RowError(f"La unidad «{unit.name}» ya se usa en elementos y no puede cambiar de tipo.")
                 unit.name, unit.abbreviation, unit.item_type, unit.is_active = name, abbreviation, item_type, active
+                unit.allows_fractions = fractions
                 return "updated"
-            db.add(MeasurementUnit(tenant_id=ctx.tenant_id, key=key, name=name, abbreviation=abbreviation, item_type=item_type, is_active=active))
+            db.add(MeasurementUnit(tenant_id=ctx.tenant_id, key=key, name=name, abbreviation=abbreviation, item_type=item_type,
+                allows_fractions=fractions, is_active=active))
             return "created"
         ctx.run(filename, row, action)
 
@@ -974,6 +978,8 @@ def import_quotes(ctx: ImportContext, filename: str, rows: list[Row]):
                     if not description:
                         raise RowError("«Descripción» es obligatoria.")
                     quantity = row.decimal("cantidad", "Cantidad", default=Decimal("1"), positive=True)
+                    if product and not allows_fractions(product) and not is_whole(quantity):
+                        raise RowError(fractional_message(product, quantity))
                     price = row.decimal("precio_unitario", "Precio unitario", default=product.base_price if product else None, min_value=0)
                     if price is None:
                         raise RowError("«Precio unitario» es obligatorio.")

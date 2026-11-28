@@ -32,25 +32,37 @@
             <small>Se genera automáticamente y permanece estable al editar.</small>
           </label>
           <label
-            ><span>Unidad *</span
+            ><span class="field-head"
+              >Unidad *
+              @if (canManageCatalogs) {
+                <button type="button" class="add-link" (click)="openQuickAdd('unit', $event)">+ Nueva unidad</button>
+              }</span
             ><app-combobox
               formControlName="unit_id"
               [options]="unitOptions()"
               placeholder="Escribe para buscar una unidad"
             />
             @if (!availableUnits().length) {
-              <small>No hay unidades de {{ form.controls.item_type.value === 'product' ? 'producto' : 'servicio' }}. Regístralas en Unidades de medida.</small>
+              <small>No hay unidades de {{ form.controls.item_type.value === 'product' ? 'producto' : 'servicio' }}. Agrega una con «+ Nueva unidad».</small>
             }</label
           >
           <label
-            ><span>Marca</span
+            ><span class="field-head"
+              >Marca
+              @if (canManageCatalogs) {
+                <button type="button" class="add-link" (click)="openQuickAdd('brand', $event)">+ Nueva marca</button>
+              }</span
             ><app-combobox
               formControlName="brand_id"
               [options]="brandOptions()"
               placeholder="Sin marca"
           /></label>
           <label
-            ><span>Categoría</span
+            ><span class="field-head"
+              >Categoría
+              @if (canManageCatalogs) {
+                <button type="button" class="add-link" (click)="openQuickAdd('category', $event)">+ Nueva categoría</button>
+              }</span
             ><app-combobox
               formControlName="category_id"
               [options]="categoryOptions()"
@@ -100,6 +112,7 @@
           [canEdit]="canEditSuppliers"
           [defaultCurrency]="form.controls.currency.value"
           [noun]="routeType === 'product' ? 'producto' : 'servicio'"
+          [allowsFractions]="selectedUnitAllowsFractions()"
         />
       }
       <div class="form-actions">
@@ -111,3 +124,12 @@
     </form>
   }
 </section>
+
+@if (quickAdd(); as kind) {
+  <app-catalog-quick-add
+    [kind]="kind"
+    [itemType]="form.controls.item_type.value"
+    (created)="onQuickCreated($event)"
+    (cancelled)="quickAdd.set(null)"
+  />
+}

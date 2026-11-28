@@ -29,6 +29,7 @@ from app.security.permissions import require_permission
 from app.core.audit import record_event
 from app.services.audit_report import resolve_timezone
 from app.services.email import EmailAddress,EmailAttachment,EmailService,get_email_service
+from app.services.quantities import ensure_quantity_allowed
 
 router=APIRouter()
 logger=logging.getLogger("flowdesk.quotes")
@@ -68,6 +69,8 @@ def _quote_items(payload:SaveQuoteRequest,tenant_id,db:Session,currency:str):
             if not product:raise HTTPException(404,"Product not found")
             # Un concepto del catálogo debe estar en la misma moneda que la cotización.
             if product.currency!=currency:raise HTTPException(422,{"code":"PRODUCT_CURRENCY_MISMATCH","product":product.name,"product_currency":product.currency,"quote_currency":currency})
+            # Pieza, licencia…: solo cantidades enteras (según su unidad de medida).
+            ensure_quantity_allowed(product,x.quantity)
         gross=x.quantity*x.unit_price;discount=gross*x.discount_percent/100
         items.append(QuoteItem(product_id=product_id,position=position,description=x.description,quantity=x.quantity,unit_price=x.unit_price,gross_amount=gross,discount_percent=x.discount_percent,discount_amount=discount,amount=gross-discount))
     return items

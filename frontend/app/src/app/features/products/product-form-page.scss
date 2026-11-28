@@ -159,3 +159,23 @@ label small {
     padding: 1rem;
   }
 }
+
+// Título de campo con acción "+ Nueva …" a la derecha.
+label > span.field-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.add-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--flowdesk-navy-light, #275d78);
+  font-size: 0.74rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+.add-link:hover {
+  text-decoration: underline;
+}

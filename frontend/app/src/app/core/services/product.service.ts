@@ -35,10 +35,10 @@ export class ProductService {
   units(includeInactive = false, search = ''): Observable<MeasurementUnit[]> {
     return this.http.get<MeasurementUnit[]>('/api/product-catalogs/units', { params: { include_inactive: includeInactive, search } });
   }
-  createUnit(body: { name: string; abbreviation: string; item_type: ProductType }): Observable<MeasurementUnit> {
+  createUnit(body: { name: string; abbreviation: string; item_type: ProductType; allows_fractions: boolean }): Observable<MeasurementUnit> {
     return this.http.post<MeasurementUnit>('/api/product-catalogs/units', body);
   }
-  updateUnit(id: string, body: { name: string; abbreviation: string; item_type: ProductType; is_active: boolean }): Observable<MeasurementUnit> {
+  updateUnit(id: string, body: { name: string; abbreviation: string; item_type: ProductType; allows_fractions: boolean; is_active: boolean }): Observable<MeasurementUnit> {
     return this.http.patch<MeasurementUnit>(`/api/product-catalogs/units/${id}`, body);
   }
   categories(includeInactive = false, search = ''): Observable<ProductCategory[]> {

@@ -7,6 +7,7 @@ import { SaveSupplierProductRequest, SupplierProduct } from '../../core/models/s
 import { ProductService } from '../../core/services/product.service';
 import { SupplierService } from '../../core/services/supplier.service';
 import { Combobox, ComboOption } from '../../shared/ui/combobox/combobox';
+import { applyQuantityRule, quantityStep } from '../../core/validators/quantity.validator';
 
 /** Productos que surte un proveedor y su costo de compra. */
 @Component({
@@ -53,6 +54,23 @@ export class SupplierProducts implements OnInit {
     min_order_quantity: [null as number | null, [Validators.min(0.01)]],
     notes: ['', [Validators.maxLength(500)]],
   });
+
+  readonly quantityStep = quantityStep;
+
+  constructor() {
+    // El pedido mínimo sigue la regla de la unidad del producto elegido.
+    this.form.controls.product_id.valueChanges.subscribe(() =>
+      applyQuantityRule(this.form.controls.min_order_quantity, this.selectedAllowsFractions()),
+    );
+  }
+
+  /** Si la unidad del producto elegido admite fracciones. */
+  protected selectedAllowsFractions(): boolean {
+    const product = this.products().find((p) => p.id === this.form.controls.product_id.value);
+    if (product) return product.unit_allows_fractions;
+    const current = this.editing();
+    return current && current !== 'new' ? current.product_allows_fractions : true;
+  }
 
   ngOnInit(): void {
     this.load();
@@ -125,7 +143,9 @@ export class SupplierProducts implements OnInit {
       error: (error: Error) => {
         this.saving.set(false);
         this.errorMessage.set(
-          error.message === 'DUPLICATE_PRODUCT'
+          error.message === 'FRACTIONAL_QUANTITY'
+            ? 'El pedido mínimo de este producto debe ser un número entero (se maneja por unidades completas).'
+            : error.message === 'DUPLICATE_PRODUCT'
             ? 'Este proveedor ya tiene registrado ese producto.'
             : 'No fue posible guardar el costo. Intenta nuevamente.',
         );

@@ -10,10 +10,19 @@ import {
   SupplierStatus,
 } from '../models/supplier.models';
 
-/** Convierte un 409 del backend en un código que la pantalla sabe explicar. */
+/** Convierte el error del backend en un código que la pantalla sabe explicar. */
 function mapConflict<T>(code: string) {
   return catchError<T, Observable<T>>((error: HttpErrorResponse) =>
-    throwError(() => new Error(error.status === 409 ? code : 'SAVE_FAILED')),
+    throwError(
+      () =>
+        new Error(
+          error.status === 409
+            ? code
+            : error.error?.detail?.code === 'FRACTIONAL_QUANTITY'
+              ? 'FRACTIONAL_QUANTITY'
+              : 'SAVE_FAILED',
+        ),
+    ),
   );
 }
 
@@ -38,6 +47,11 @@ export class SupplierService {
 
   updateStatus(supplierId: string, status: SupplierStatus): Observable<Supplier> {
     return this.http.patch<Supplier>(`/api/suppliers/${supplierId}/status`, { status });
+  }
+
+  /** Todos los costos de proveedores activos: qué proveedor surte qué producto. */
+  offers(): Observable<SupplierProduct[]> {
+    return this.http.get<SupplierProduct[]>('/api/suppliers/offers');
   }
 
   listProducts(supplierId: string): Observable<SupplierProduct[]> {

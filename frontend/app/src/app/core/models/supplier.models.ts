@@ -60,6 +60,8 @@ export interface SupplierProduct {
   product_name: string;
   product_sku: string;
   product_status: string;
+  /** Si la cantidad del producto puede llevar decimales (según su unidad). */
+  product_allows_fractions: boolean;
   supplier_sku: string | null;
   cost: number | string;
   currency: string;

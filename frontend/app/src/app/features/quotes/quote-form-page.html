@@ -10,6 +10,9 @@
   @if (error()) {
     <p class="error">{{ error() }}</p>
   }
+  @if (notice()) {
+    <p class="notice" role="status">{{ notice() }}</p>
+  }
   @if (loading()) {
     <div class="card">Cargando…</div>
   } @else {
@@ -60,7 +63,8 @@
             <span>Producto</span><span>Descripción</span><span>Cantidad</span
             ><span>Precio unitario</span><span>Descuento %</span><span>Importe</span><span></span>
           </div>
-          @for (row of items.controls; track $index; let i = $index) {
+          <!-- track row (no $index): al quitar conceptos, cada fila conserva su control. -->
+          @for (row of items.controls; track row; let i = $index) {
             <div class="row" [formGroupName]="i">
               <app-combobox
                 formControlName="product_id"
@@ -70,10 +74,11 @@
                 (selected)="selectProduct(i, $event)"
               /><input formControlName="description" placeholder="Descripción" /><input
                 type="number"
-                min=".01"
-                step=".01"
+                [min]="quantityMin(rowAllowsFractions(row))"
+                [step]="quantityStep(rowAllowsFractions(row))"
                 formControlName="quantity"
                 aria-label="Cantidad"
+                [title]="rowAllowsFractions(row) ? 'Cantidad' : 'Solo unidades completas'"
               /><input
                 type="number"
                 min="0"
@@ -90,6 +95,12 @@
                 title="Descuento por concepto (%)"
               /><strong>{{ money(rowAmount(row)) }}</strong
               ><button type="button" (click)="remove(i)" [disabled]="items.length === 1">×</button>
+              @if (!row.get('product_id')?.value && canRegisterProducts) {
+                <p class="row-note">
+                  Concepto manual.
+                  <button type="button" class="link" (click)="openRegister(i)">Registrarlo como producto o servicio</button>
+                </p>
+              }
             </div>
           }
         </div>
@@ -110,3 +121,24 @@
     </form>
   }
 </section>
+
+@if (registerRow(); as row) {
+  <app-register-concept-dialog
+    [name]="row.name"
+    [salePrice]="row.price"
+    [currency]="currency()"
+    [lockCurrency]="true"
+    (registered)="onRegistered($event)"
+    (cancelled)="cancelRegister()"
+  />
+}
+
+@if (reviewManual()) {
+  <app-manual-concepts-review
+    [concepts]="manualRows()"
+    [saving]="saving()"
+    (register)="registerFromList($event)"
+    (saveAnyway)="saveKeepingManual()"
+    (closed)="reviewManual.set(false)"
+  />
+}

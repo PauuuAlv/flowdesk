@@ -26,7 +26,7 @@ def _key(value: str) -> str:
 
 
 def _unit(item: MeasurementUnit) -> UnitResponse:
-    return UnitResponse(id=str(item.id), key=item.key, name=item.name, abbreviation=item.abbreviation, item_type=item.item_type, is_active=item.is_active, created_at=item.created_at)
+    return UnitResponse(id=str(item.id), key=item.key, name=item.name, abbreviation=item.abbreviation, item_type=item.item_type, allows_fractions=item.allows_fractions, is_active=item.is_active, created_at=item.created_at)
 
 
 def _brand(item: Brand) -> BrandResponse:
@@ -66,6 +66,7 @@ def update_unit(unit_id: uuid.UUID, payload: UpdateUnitRequest, db: Session = De
     if payload.item_type != item.item_type and db.query(Product).filter(Product.tenant_id == current_user.tenant_id, Product.unit_id == item.id, Product.item_type != payload.item_type).first():
         raise HTTPException(status_code=409, detail="Unit is used by items of another type")
     item.name, item.abbreviation, item.item_type, item.is_active = payload.name, payload.abbreviation, payload.item_type, payload.is_active
+    item.allows_fractions = payload.allows_fractions
     db.commit(); db.refresh(item); return _unit(item)
 
 

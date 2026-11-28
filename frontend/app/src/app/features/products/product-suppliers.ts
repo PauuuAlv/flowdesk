@@ -6,6 +6,7 @@ import { CURRENCY_OPTIONS, formatMoney } from '../../core/models/currency.models
 import { SaveSupplierProductRequest, Supplier, SupplierProduct } from '../../core/models/supplier.models';
 import { SupplierService } from '../../core/services/supplier.service';
 import { Combobox, ComboOption } from '../../shared/ui/combobox/combobox';
+import { applyQuantityRule, quantityStep } from '../../core/validators/quantity.validator';
 
 /** Proveedor ligado al elemento (guardado o, al crear, pendiente de guardar). */
 interface LinkRow {
@@ -42,6 +43,9 @@ export class ProductSuppliers implements OnInit {
   readonly defaultCurrency = input('MXN');
   /** "producto" o "servicio", para los textos. */
   readonly noun = input('producto');
+  /** Si la unidad del elemento admite fracciones (regla del pedido mínimo). */
+  readonly allowsFractions = input(true);
+  readonly quantityStep = quantityStep;
 
   protected readonly rows = signal<LinkRow[]>([]);
   protected readonly suppliers = signal<Supplier[]>([]);
@@ -114,6 +118,7 @@ export class ProductSuppliers implements OnInit {
       notes: '',
     });
     this.form.controls.supplier_id.enable();
+    applyQuantityRule(this.form.controls.min_order_quantity, this.allowsFractions());
     this.errorMessage.set('');
     this.editing.set('new');
   }
@@ -130,6 +135,7 @@ export class ProductSuppliers implements OnInit {
     });
     // El costo pertenece a ese proveedor: para cambiar de proveedor se quita y se agrega otro.
     this.form.controls.supplier_id.disable();
+    applyQuantityRule(this.form.controls.min_order_quantity, this.allowsFractions());
     this.errorMessage.set('');
     this.editing.set(row);
   }
@@ -188,7 +194,9 @@ export class ProductSuppliers implements OnInit {
       error: (error: Error) => {
         this.saving.set(false);
         this.errorMessage.set(
-          error.message === 'DUPLICATE_PRODUCT'
+          error.message === 'FRACTIONAL_QUANTITY'
+            ? `El pedido mínimo debe ser un número entero: este ${this.noun()} se maneja por unidades completas.`
+            : error.message === 'DUPLICATE_PRODUCT'
             ? `Ese proveedor ya tiene registrado este ${this.noun()}.`
             : 'No fue posible guardar el proveedor. Intenta nuevamente.',
         );

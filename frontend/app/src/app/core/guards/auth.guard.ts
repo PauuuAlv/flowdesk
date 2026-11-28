@@ -75,6 +75,12 @@ export const createSuppliersGuard: CanActivateFn = () =>
   permissionGuard(PERMISSIONS.suppliersCreate);
 export const updateSuppliersGuard: CanActivateFn = () =>
   permissionGuard(PERMISSIONS.suppliersUpdate);
+export const viewPurchaseOrdersGuard: CanActivateFn = () =>
+  permissionGuard(PERMISSIONS.purchaseOrdersView);
+export const createPurchaseOrdersGuard: CanActivateFn = () =>
+  permissionGuard(PERMISSIONS.purchaseOrdersCreate);
+export const updatePurchaseOrdersGuard: CanActivateFn = () =>
+  permissionGuard(PERMISSIONS.purchaseOrdersUpdate);
 export const viewCompanySettingsGuard: CanActivateFn = () =>
   permissionGuard(PERMISSIONS.settingsView);
 export const viewAuditGuard: CanActivateFn = () => permissionGuard(PERMISSIONS.auditView);

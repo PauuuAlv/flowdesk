@@ -14,9 +14,18 @@ import { Combobox, ComboOption } from '../../shared/ui/combobox/combobox';
 import { CURRENCY_OPTIONS, DEFAULT_CURRENCY, formatMoney } from '../../core/models/currency.models';
 import { SessionService } from '../../core/services/session.service';
 import { HttpErrorResponse } from '@angular/common/http';
+import { PERMISSIONS } from '../../core/models/permission.models';
+import { ManualConcept, ManualConceptsReview } from '../products/manual-concepts-review';
+import { RegisterConceptDialog, RegisteredConcept } from '../products/register-concept-dialog';
+import {
+  applyQuantityRule,
+  fractionalQuantityMessage,
+  quantityMin,
+  quantityStep,
+} from '../../core/validators/quantity.validator';
 @Component({
   selector: 'app-quote-form-page',
-  imports: [ReactiveFormsModule, RouterLink, Combobox],
+  imports: [ReactiveFormsModule, RouterLink, Combobox, RegisterConceptDialog, ManualConceptsReview],
   templateUrl: './quote-form-page.html',
   styleUrl: './quote-form-page.scss',
 })
@@ -44,6 +53,15 @@ export class QuoteFormPage {
   loading = signal(true);
   saving = signal(false);
   error = signal('');
+  notice = signal('');
+  /** Registrar conceptos manuales como producto o servicio (mismo flujo que órdenes de compra). */
+  readonly canRegisterProducts = Boolean(
+    inject(SessionService).getUser()?.permissions?.includes(PERMISSIONS.productsCreate),
+  );
+  readonly registerIndex = signal<number | null>(null);
+  readonly reviewManual = signal(false);
+  private registerFromReview = false;
+  private skipManualReview = false;
   form = this.fb.nonNullable.group({
     client_id: ['', Validators.required],
     opportunity_id: [''],
@@ -79,6 +97,24 @@ export class QuoteFormPage {
   ]);
   get items() {
     return this.form.controls.items as FormArray;
+  }
+  readonly quantityStep = quantityStep;
+  readonly quantityMin = quantityMin;
+  /** Un concepto del catálogo sigue la regla de su unidad; uno manual admite decimales. */
+  rowAllowsFractions(row: any): boolean {
+    const productId = row.get('product_id')?.value;
+    const product = productId ? this.products().find((x) => x.id === productId) : null;
+    return product ? product.unit_allows_fractions : true;
+  }
+  /** Concepto con cantidad decimal en una unidad que solo admite enteros. */
+  private firstFractionalRow(): string | null {
+    for (const row of this.items.controls) {
+      if (row.get('quantity')?.hasError('wholeNumber')) {
+        const product = this.products().find((x) => x.id === row.get('product_id')?.value);
+        return product ? `«${product.name}» se maneja por ${product.unit_name.toLowerCase()} completa: la cantidad debe ser un número entero.` : null;
+      }
+    }
+    return null;
   }
   get subtotal() {
     return this.items.controls.reduce(
@@ -179,6 +215,7 @@ export class QuoteFormPage {
   }
   selectProduct(i: number, id: string) {
     const product = this.products().find((x) => x.id === id);
+    applyQuantityRule(this.items.at(i).get('quantity')!, product ? product.unit_allows_fractions : true);
     if (product)
       this.items
         .at(i)
@@ -188,15 +225,88 @@ export class QuoteFormPage {
           unit_price: product.base_price,
         });
   }
+  /** Conceptos manuales (sin producto) con descripción capturada. */
+  manualRows(): ManualConcept[] {
+    return this.items.controls
+      .map((row, index) => ({ row, index }))
+      .filter(({ row }) => !row.get('product_id')?.value && String(row.get('description')?.value ?? '').trim().length >= 2)
+      .map(({ row, index }) => ({
+        index,
+        description: String(row.get('description')?.value).trim(),
+        detail: `Precio ${this.money(Number(row.get('unit_price')?.value || 0))}`,
+      }));
+  }
+  /** El precio del concepto se propone como precio de venta del nuevo producto. */
+  registerRow(): { name: string; price: number } | null {
+    const index = this.registerIndex();
+    if (index === null) return null;
+    const row = this.items.at(index);
+    return {
+      name: String(row.get('description')?.value ?? '').trim(),
+      price: Number(row.get('unit_price')?.value || 0),
+    };
+  }
+  openRegister(index: number) {
+    const row = this.items.at(index);
+    if (String(row.get('description')?.value ?? '').trim().length < 2) {
+      row.get('description')?.markAsTouched();
+      this.error.set('Escribe la descripción del concepto antes de registrarlo en el catálogo.');
+      return;
+    }
+    this.registerIndex.set(index);
+  }
+  registerFromList(index: number) {
+    this.reviewManual.set(false);
+    this.registerFromReview = true;
+    this.openRegister(index);
+  }
+  saveKeepingManual() {
+    this.reviewManual.set(false);
+    this.skipManualReview = true;
+    this.submit();
+  }
+  cancelRegister() {
+    this.registerIndex.set(null);
+    if (this.registerFromReview) {
+      this.registerFromReview = false;
+      this.reviewManual.set(true);
+    }
+  }
+  onRegistered({ product }: RegisteredConcept) {
+    const index = this.registerIndex();
+    this.registerIndex.set(null);
+    if (index === null) return;
+    const row = this.items.at(index);
+    this.products.update((items) => [...items, product]);
+    row.patchValue({ product_id: product.id, description: product.name });
+    applyQuantityRule(row.get('quantity')!, product.unit_allows_fractions);
+    this.notice.set(
+      `«${product.name}» se registró como ${product.item_type === 'product' ? 'producto' : 'servicio'} (${product.sku}).`,
+    );
+    // Desde la revisión al guardar: sigue con el siguiente concepto manual o guarda la cotización.
+    if (this.registerFromReview) {
+      this.registerFromReview = false;
+      if (this.manualRows().length) this.reviewManual.set(true);
+      else this.submit();
+    }
+  }
   submit() {
     if (
       this.form.invalid ||
       this.form.controls.valid_until.value < this.form.controls.issue_date.value
     ) {
       this.form.markAllAsTouched();
-      this.error.set('Revisa los campos, la vigencia y los descuentos por concepto.');
+      this.error.set(
+        this.firstFractionalRow() ?? 'Revisa los campos, la vigencia y los descuentos por concepto.',
+      );
       return;
     }
+    // Antes de guardar, ofrece registrar los conceptos manuales en el catálogo.
+    if (!this.skipManualReview && this.canRegisterProducts && this.manualRows().length) {
+      this.reviewManual.set(true);
+      return;
+    }
+    this.skipManualReview = false;
     const v = this.form.getRawValue();
     const body: SaveQuoteRequest = {
       ...v,
@@ -214,9 +324,10 @@ export class QuoteFormPage {
       error: (e: HttpErrorResponse) => {
         const detail = e.error?.detail;
         this.error.set(
-          detail?.code === 'PRODUCT_CURRENCY_MISMATCH'
+          fractionalQuantityMessage(e) ??
+          (detail?.code === 'PRODUCT_CURRENCY_MISMATCH'
             ? `El producto ${detail.product} está en ${detail.product_currency} y la cotización en ${detail.quote_currency}. Cambia la moneda o usa un concepto manual.`
-            : 'No fue posible guardar la cotización.',
+            : 'No fue posible guardar la cotización.'),
         );
         this.saving.set(false);
       },
@@ -237,6 +348,7 @@ export class QuoteFormPage {
       const product = productId ? this.products().find((x) => x.id === productId) : null;
       if (product && product.currency !== code) {
         row.patchValue({ product_id: '' });
+        applyQuantityRule(row.get('quantity')!, true);
         unlinked++;
       }
     }
@@ -264,6 +376,8 @@ export class QuoteFormPage {
             }),
           ),
         );
+        // Cada concepto del catálogo toma la regla de cantidades de su unidad.
+        this.items.controls.forEach((row) => applyQuantityRule(row.get('quantity')!, this.rowAllowsFractions(row)));
         this.form.patchValue({
           client_id: q.client_id,
           owner_user_id: q.owner_user_id,

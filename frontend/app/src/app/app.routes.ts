@@ -22,6 +22,9 @@ import {
   viewSuppliersGuard,
   createSuppliersGuard,
   updateSuppliersGuard,
+  viewPurchaseOrdersGuard,
+  createPurchaseOrdersGuard,
+  updatePurchaseOrdersGuard,
   viewRolesGuard,
   viewCompanySettingsGuard,
   viewUsersGuard,
@@ -207,6 +210,30 @@ export const routes: Routes = [
         canActivate: [updateSuppliersGuard],
         loadComponent: () =>
           import('./features/suppliers/supplier-form-page').then((c) => c.SupplierFormPage),
+      },
+      {
+        path: 'ordenes-compra',
+        canActivate: [viewPurchaseOrdersGuard],
+        loadComponent: () =>
+          import('./features/purchase-orders/purchase-order-list-page').then((c) => c.PurchaseOrderListPage),
+      },
+      {
+        path: 'ordenes-compra/nueva',
+        canActivate: [createPurchaseOrdersGuard],
+        loadComponent: () =>
+          import('./features/purchase-orders/purchase-order-form-page').then((c) => c.PurchaseOrderFormPage),
+      },
+      {
+        path: 'ordenes-compra/:orderId/editar',
+        canActivate: [updatePurchaseOrdersGuard],
+        loadComponent: () =>
+          import('./features/purchase-orders/purchase-order-form-page').then((c) => c.PurchaseOrderFormPage),
+      },
+      {
+        path: 'ordenes-compra/:orderId',
+        canActivate: [viewPurchaseOrdersGuard],
+        loadComponent: () =>
+          import('./features/purchase-orders/purchase-order-detail-page').then((c) => c.PurchaseOrderDetailPage),
       },
       {
         path: 'productos',

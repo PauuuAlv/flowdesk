@@ -91,6 +91,11 @@
           ><span class="nav-icon" aria-hidden="true">⇄</span>Proveedores</a
         >
       }
+      @if (canViewPurchaseOrders) {
+        <a routerLink="/panel/ordenes-compra" routerLinkActive="active" (click)="closeSidebar()"
+          ><span class="nav-icon" aria-hidden="true">▤</span>Órdenes de compra</a
+        >
+      }
       @if (canViewRoles) {
         <a routerLink="/panel/roles" routerLinkActive="active" (click)="closeSidebar()">
           <span class="nav-icon" aria-hidden="true">◇</span>

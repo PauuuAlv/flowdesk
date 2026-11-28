@@ -8,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
 from app.middleware.audit import AuditContextMiddleware
 from app.middleware.tenant import TenantContextMiddleware
-from app.api.v1 import activities, audit, auth, clients, company_settings, contacts, dashboard, data_transfer, notifications, opportunities, opportunity_stages, pipelines, platform_admin, platform_roles, product_catalogs, products, quotes, roles, suppliers, tenant_plan, users
+from app.api.v1 import activities, audit, auth, clients, company_settings, contacts, dashboard, data_transfer, notifications, opportunities, opportunity_stages, pipelines, platform_admin, platform_roles, product_catalogs, products, purchase_orders, quotes, roles, suppliers, tenant_plan, users
 
 logger = logging.getLogger("flowdesk")
 
@@ -95,6 +95,7 @@ app.include_router(dashboard.router, prefix="/api/dashboard", tags=["dashboard"]
 app.include_router(products.router, prefix="/api/products", tags=["products"])
 app.include_router(product_catalogs.router, prefix="/api/product-catalogs", tags=["product-catalogs"])
 app.include_router(suppliers.router, prefix="/api/suppliers", tags=["suppliers"])
+app.include_router(purchase_orders.router, prefix="/api/purchase-orders", tags=["purchase-orders"])
 app.include_router(
     suppliers.product_suppliers_router,
     prefix="/api/products/{product_id}/suppliers",
