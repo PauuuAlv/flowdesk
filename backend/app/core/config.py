@@ -20,6 +20,11 @@ class Settings(BaseSettings):
     SUPERADMIN_EMAIL: str
     SUPERADMIN_PASSWORD: str
 
+    # Recuperación operativa temporal de una cuenta de tenant. Estas variables
+    # deben permanecer vacías salvo durante un despliegue de recuperación.
+    TENANT_ADMIN_RECOVERY_EMAIL: str | None = None
+    TENANT_ADMIN_RECOVERY_PASSWORD: str | None = None
+
     # Dirección base para invitaciones y recuperación de contraseña
     FRONTEND_URL: str = "http://localhost"
     INVITATION_TOKEN_EXPIRE_DAYS: int = 7
