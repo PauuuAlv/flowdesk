@@ -1,24 +1,29 @@
-import { Component, DestroyRef, HostListener, inject, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, HostListener, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { catchError, filter, of, switchMap, timer } from 'rxjs';
+import { catchError, filter, merge, of, Subject, switchMap, timer } from 'rxjs';
 
 import { PERMISSIONS } from '../../core/models/permission.models';
 import { FlowdeskNotification } from '../../core/models/notification.models';
 import { NotificationService } from '../../core/services/notification.service';
+import { PushNotificationService } from '../../core/services/push-notification.service';
+import { KnownAccountsService } from '../../core/services/known-accounts.service';
 import { SessionService } from '../../core/services/session.service';
 
 @Component({
   selector: 'app-tenant-shell',
   imports: [RouterLink, RouterLinkActive, RouterOutlet],
   templateUrl: './tenant-shell.html',
-  styleUrls: ['./tenant-shell.scss', './tenant-shell.mobile.scss'],
+  styleUrls: ['./tenant-shell.scss', './tenant-shell.mobile.scss', './tenant-shell.push.scss'],
 })
 export class TenantShell {
   private readonly sessionService = inject(SessionService);
   private readonly router = inject(Router);
   private readonly notificationsService = inject(NotificationService);
   private readonly destroyRef = inject(DestroyRef);
+  protected readonly push = inject(PushNotificationService);
+  private readonly refreshNotifications = new Subject<void>();
+  protected readonly pushMessage = signal('');
 
   protected user = this.sessionService.getUser();
   protected readonly sidebarOpen = signal(false);
@@ -27,14 +32,14 @@ export class TenantShell {
   protected readonly notificationsLoading = signal(false);
   protected readonly notifications = signal<FlowdeskNotification[]>([]);
   protected readonly unreadCount = signal(0);
-  /** Submenú de "Productos y servicios" (catálogo, categorías, unidades y marcas). */
+  /** Submenú de "Productos y servicios" (productos, servicios, categorías, unidades y marcas). */
   protected readonly productsOpen = signal(false);
   protected readonly inProductsSection = signal(false);
 
   constructor() {
     // Al entrar a una página de la sección, su submenú se despliega solo.
     const syncSection = (url: string) => {
-      const inside = /^\/panel\/(productos|configuracion\/(categorias|unidades|marcas))(\/|\?|#|$)/.test(url);
+      const inside = /^\/panel\/(productos|servicios|configuracion\/(categorias|unidades|marcas))(\/|\?|#|$)/.test(url);
       this.inProductsSection.set(inside);
       if (inside) this.productsOpen.set(true);
     };
@@ -44,7 +49,7 @@ export class TenantShell {
       takeUntilDestroyed(this.destroyRef),
     ).subscribe((event) => syncSection(event.urlAfterRedirects));
     this.sessionService.userUpdates$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((user) => this.user = user);
-    timer(0, 60_000).pipe(
+    merge(timer(0, 60_000), this.refreshNotifications).pipe(
       switchMap(() => this.notificationsService.list().pipe(catchError(() => of(null)))),
       takeUntilDestroyed(this.destroyRef),
     ).subscribe((response) => {
@@ -53,6 +58,57 @@ export class TenantShell {
       this.unreadCount.set(response.unread_count);
       this.notificationsLoading.set(false);
     });
+    this.listenToServiceWorker();
+    // Sesiones abiertas antes de existir el selector de cuentas también quedan registradas.
+    inject(KnownAccountsService).remember(this.user);
+    void this.push.sync(this.user?.id ?? null).catch(() => undefined);
+  }
+
+  /** Mensajes de `public/sw.js`: llegó un push o se hizo clic en una notificación. */
+  private listenToServiceWorker(): void {
+    if (!('serviceWorker' in navigator)) return;
+    const onMessage = (event: MessageEvent) => {
+      const data = event.data as { type?: string; url?: string } | null;
+      if (data?.type === 'flowdesk:push') this.refreshNotifications.next();
+      if (data?.type === 'flowdesk:navigate' && data.url?.startsWith('/')) void this.router.navigateByUrl(data.url);
+    };
+    navigator.serviceWorker.addEventListener('message', onMessage);
+    this.destroyRef.onDestroy(() => navigator.serviceWorker.removeEventListener('message', onMessage));
+  }
+
+  protected async enablePush(): Promise<void> {
+    this.pushMessage.set('');
+    try {
+      const state = await this.push.enable();
+      if (state === 'subscribed') {
+        await this.sendTestPush();
+      } else if (state === 'denied') {
+        this.pushMessage.set('El navegador bloqueó las notificaciones. Habilítalas en la configuración del sitio.');
+      }
+    } catch {
+      this.pushMessage.set('No fue posible activar las notificaciones en este navegador.');
+    }
+  }
+
+  protected async sendTestPush(): Promise<void> {
+    try {
+      const result = await this.push.sendTest();
+      this.pushMessage.set(result.delivered > 0
+        ? 'Aviso de prueba enviado. Si no lo ves, revisa que Windows/tu sistema permita notificaciones del navegador.'
+        : 'El servicio push no aceptó el aviso. Desactiva y vuelve a activar las notificaciones.');
+    } catch {
+      this.pushMessage.set('No fue posible enviar el aviso de prueba.');
+    }
+  }
+
+  /** Pregunta inicial (primera sesión del usuario en este navegador). */
+  protected declinePush(): void {
+    this.push.declinePrompt();
+  }
+
+  protected async disablePush(): Promise<void> {
+    this.pushMessage.set('');
+    await this.push.disable().catch(() => undefined);
   }
 
   protected get companyName(): string {
@@ -110,6 +166,10 @@ export class TenantShell {
   protected get canViewProducts(): boolean {
     const p = this.user?.permissions ?? [];
     return p.includes(PERMISSIONS.productsView);
+  }
+  protected get canViewAudit(): boolean {
+    const p = this.user?.permissions ?? [];
+    return p.includes(PERMISSIONS.auditView);
   }
   protected get canManageProductCatalogs(): boolean {
     const p = this.user?.permissions ?? [];
@@ -170,9 +230,24 @@ export class TenantShell {
     return new Intl.DateTimeFormat('es-MX', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(value));
   }
 
-  protected logout(): void {
+  protected async logout(): Promise<void> {
+    // El servidor deja de enviar aquí los avisos de esta cuenta; la suscripción del
+    // navegador se conserva y se reactiva sola al volver a iniciar sesión.
+    await this.push.detach().catch(() => undefined);
     this.sessionService.clear();
     void this.router.navigate(['/iniciar-sesion']);
+  }
+
+  private readonly notificationsArea = viewChild<ElementRef<HTMLElement>>('notificationsArea');
+
+  /** Cierra el menú de notificaciones al hacer clic fuera de él (incluye el botón que lo abre). */
+  @HostListener('document:click', ['$event'])
+  protected closeNotificationsOnOutsideClick(event: MouseEvent): void {
+    if (!this.notificationsOpen()) return;
+    const area = this.notificationsArea()?.nativeElement;
+    // composedPath conserva el recorrido aunque el elemento pulsado ya se haya
+    // quitado del DOM (p. ej. "Marcar todas" desaparece al usarse).
+    if (area && !event.composedPath().includes(area)) this.notificationsOpen.set(false);
   }
 
   @HostListener('document:keydown.escape')

@@ -5,9 +5,12 @@
       <h1>Clientes</h1>
       <p>Centraliza los datos de contacto y conserva el estado de cada relación comercial.</p>
     </div>
-    @if (canCreate) {
-      <a class="primary-action" routerLink="/panel/clientes/nuevo">Nuevo cliente</a>
-    }
+    <div class="header-tools">
+      @if (canCreate) {
+        <a class="primary-action" routerLink="/panel/clientes/nuevo">Nuevo cliente</a>
+      }
+      <app-data-transfer entity="clients" (imported)="load()" />
+    </div>
   </header>
 
   @if (successMessage()) {
@@ -28,12 +31,12 @@
     </label>
     <label>
       <span>Estado</span>
-      <app-combobox
-        [options]="[{ value: 'all', label: 'Todos' }, { value: 'active', label: 'Activos' }, { value: 'inactive', label: 'Inactivos' }]"
-        [selectedValue]="statusFilter()"
+      <app-multi-select
+        [options]="[{ value: 'active', label: 'Activos' }, { value: 'inactive', label: 'Inactivos' }]"
+        [selected]="statusFilter()"
         ariaLabel="Estado"
-        placeholder="Estado"
-        (selected)="updateStatusFilter($event)"
+        placeholder="Todos los estados"
+        (selectedChange)="updateStatusFilter($event)"
       />
     </label>
   </div>

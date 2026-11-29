@@ -22,6 +22,7 @@ import {
   viewRolesGuard,
   viewCompanySettingsGuard,
   viewUsersGuard,
+  viewAuditGuard,
 } from './core/guards/auth.guard';
 
 export const routes: Routes = [
@@ -189,18 +190,42 @@ export const routes: Routes = [
       {
         path: 'productos',
         canActivate: [viewProductsGuard],
+        data: { itemType: 'product' },
         loadComponent: () =>
           import('./features/products/product-list-page').then((c) => c.ProductListPage),
       },
       {
         path: 'productos/nuevo',
         canActivate: [createProductsGuard],
+        data: { itemType: 'product' },
         loadComponent: () =>
           import('./features/products/product-form-page').then((c) => c.ProductFormPage),
       },
       {
         path: 'productos/:productId/editar',
         canActivate: [updateProductsGuard],
+        data: { itemType: 'product' },
+        loadComponent: () =>
+          import('./features/products/product-form-page').then((c) => c.ProductFormPage),
+      },
+      {
+        path: 'servicios',
+        canActivate: [viewProductsGuard],
+        data: { itemType: 'service' },
+        loadComponent: () =>
+          import('./features/products/product-list-page').then((c) => c.ProductListPage),
+      },
+      {
+        path: 'servicios/nuevo',
+        canActivate: [createProductsGuard],
+        data: { itemType: 'service' },
+        loadComponent: () =>
+          import('./features/products/product-form-page').then((c) => c.ProductFormPage),
+      },
+      {
+        path: 'servicios/:productId/editar',
+        canActivate: [updateProductsGuard],
+        data: { itemType: 'service' },
         loadComponent: () =>
           import('./features/products/product-form-page').then((c) => c.ProductFormPage),
       },
@@ -255,6 +280,12 @@ export const routes: Routes = [
         canActivate: [viewRolesGuard],
         loadComponent: () =>
           import('./features/roles/role-form-page').then((component) => component.RoleFormPage),
+      },
+      {
+        path: 'auditoria',
+        canActivate: [viewAuditGuard],
+        loadComponent: () =>
+          import('./features/audit/tenant-audit-page').then((c) => c.TenantAuditPage),
       },
       {
         path: 'perfil',

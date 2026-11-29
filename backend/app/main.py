@@ -1,12 +1,14 @@
+import asyncio
 import logging
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import settings
+from app.middleware.audit import AuditContextMiddleware
 from app.middleware.tenant import TenantContextMiddleware
-from app.api.v1 import activities, auth, clients, company_settings, contacts, dashboard, notifications, opportunities, opportunity_stages, pipelines, platform_admin, platform_roles, product_catalogs, products, quotes, roles, tenant_plan, users
+from app.api.v1 import activities, audit, auth, clients, company_settings, contacts, dashboard, data_transfer, notifications, opportunities, opportunity_stages, pipelines, platform_admin, platform_roles, product_catalogs, products, quotes, roles, tenant_plan, users
 
 logger = logging.getLogger("flowdesk")
 
@@ -28,7 +30,31 @@ async def lifespan(_app: FastAPI):
         db.rollback()
     finally:
         db.close()
-    yield
+
+    push_task = None
+    if settings.PUSH_WORKER_ENABLED:
+        push_task = asyncio.create_task(_push_dispatcher_loop())
+    try:
+        yield
+    finally:
+        if push_task:
+            push_task.cancel()
+            with suppress(asyncio.CancelledError):
+                await push_task
+
+
+async def _push_dispatcher_loop() -> None:
+    """Ejecuta el despachador (recordatorios + Web Push) periódicamente sin bloquear la API."""
+    from app.workers.push_dispatcher import run_cycle
+
+    interval = max(settings.PUSH_SCAN_INTERVAL_SECONDS, 15)
+    await asyncio.sleep(10)  # deja terminar el arranque antes del primer ciclo
+    while True:
+        try:
+            await asyncio.to_thread(run_cycle)
+        except Exception:
+            logger.exception("Falló el ciclo del despachador Web Push")
+        await asyncio.sleep(interval)
 
 
 app = FastAPI(
@@ -46,6 +72,9 @@ app.add_middleware(
 )
 
 app.add_middleware(TenantContextMiddleware)
+# Se agrega al final para que sea el más externo: el contexto de auditoría
+# (IP, navegador, endpoint, actor) existe antes que cualquier otra cosa.
+app.add_middleware(AuditContextMiddleware)
 
 
 app.include_router(auth.router, prefix="/api/auth", tags=["auth"])
@@ -66,6 +95,8 @@ app.include_router(dashboard.router, prefix="/api/dashboard", tags=["dashboard"]
 app.include_router(products.router, prefix="/api/products", tags=["products"])
 app.include_router(product_catalogs.router, prefix="/api/product-catalogs", tags=["product-catalogs"])
 app.include_router(tenant_plan.router, prefix="/api/tenant-plan", tags=["tenant-plan"])
+app.include_router(data_transfer.router, prefix="/api/data-transfer", tags=["data-transfer"])
+app.include_router(audit.router, prefix="/api/audit", tags=["audit"])
 
 
 @app.get("/health")
