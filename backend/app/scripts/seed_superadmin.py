@@ -15,7 +15,7 @@ from app.core.config import settings
 from app.core.database import SessionLocal
 from app.core.platform_permissions import SUPERADMIN_ROLE_KEY
 from app.models.platform_admin import PlatformAdmin
-from app.security.password import hash_password
+from app.security.password import hash_password, verify_password
 from app.services.platform_access import get_platform_template_role, sync_platform_access
 
 
@@ -32,8 +32,14 @@ def seed_superadmin() -> None:
             .first()
         )
         if existing:
-            # sync_platform_access ya la marcó como cuenta principal (Superadministrador activo).
-            print(f"[seed] PlatformAdmin '{settings.SUPERADMIN_EMAIL}' ya existe, no se crea de nuevo.")
+            # La cuenta principal se administra mediante variables de entorno. Si la
+            # contraseña configurada cambió, sincroniza el hash durante el arranque.
+            if not verify_password(settings.SUPERADMIN_PASSWORD, existing.hashed_password):
+                existing.hashed_password = hash_password(settings.SUPERADMIN_PASSWORD)
+                db.commit()
+                print(f"[seed] Contraseña de PlatformAdmin '{settings.SUPERADMIN_EMAIL}' sincronizada.")
+            else:
+                print(f"[seed] PlatformAdmin '{settings.SUPERADMIN_EMAIL}' ya está sincronizado.")
             return
 
         admin = PlatformAdmin(
