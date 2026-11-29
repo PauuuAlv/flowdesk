@@ -1,6 +1,5 @@
 <section class="page">
   <header><p>CATÁLOGO SAAS</p><h1>Planes</h1><span>Consulta la capacidad y las funciones disponibles en cada plan de Flowdesk.</span></header>
-  <div class="notice"><strong>Configuración protegida:</strong> los planes funcionan como plantillas globales. Las empresas conservan sus límites hasta que se les reasigne un plan.</div>
   @if (error()) { <div class="error">{{ error() }}</div> }
   @if (loading()) { <div class="empty">Cargando planes…</div> } @else {
     <div class="plans">@for (plan of plans(); track plan.key) {
