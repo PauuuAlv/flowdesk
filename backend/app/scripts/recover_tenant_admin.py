@@ -13,6 +13,7 @@ from app.models.user import User
 from app.repositories.user_repository import UserRepository
 from app.security.password import hash_password
 from app.services.access_control import get_template_role
+from sqlalchemy import func
 
 
 def recover_tenant_admin() -> None:
@@ -31,6 +32,16 @@ def recover_tenant_admin() -> None:
                 .filter((Tenant.billing_email == email) | (Tenant.contact_email == email))
                 .all()
             )
+            tenant_reference = (settings.TENANT_ADMIN_RECOVERY_TENANT or "").strip().lower()
+            if not tenants and tenant_reference:
+                tenants = (
+                    db.query(Tenant)
+                    .filter(
+                        (func.lower(Tenant.name) == tenant_reference)
+                        | (func.lower(Tenant.slug) == tenant_reference)
+                    )
+                    .all()
+                )
             if len(tenants) != 1:
                 print(
                     f"[recovery] No se pudo identificar un único tenant para '{email}' "

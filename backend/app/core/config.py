@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     # deben permanecer vacías salvo durante un despliegue de recuperación.
     TENANT_ADMIN_RECOVERY_EMAIL: str | None = None
     TENANT_ADMIN_RECOVERY_PASSWORD: str | None = None
+    TENANT_ADMIN_RECOVERY_TENANT: str | None = None
 
     # Dirección base para invitaciones y recuperación de contraseña
     FRONTEND_URL: str = "http://localhost"
