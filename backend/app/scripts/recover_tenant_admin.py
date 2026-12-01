@@ -73,6 +73,7 @@ def recover_tenant_admin() -> None:
             return
 
         user.hashed_password = hash_password(password)
+        user.status = "active"
         user.invitation_token_hash = None
         user.invitation_expires_at = None
         db.commit()
