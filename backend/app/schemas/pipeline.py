@@ -44,7 +44,10 @@ class PipelineResponse(BaseModel):
     is_default: bool
     is_active: bool
     color: str
+    # sales (oportunidades) | leads (seguimiento de prospectos)
+    kind: str = "sales"
     stage_count: int
+    # En el pipeline de prospectos cuentan prospectos en lugar de oportunidades.
     open_opportunities: int
     total_opportunities: int
     created_at: datetime

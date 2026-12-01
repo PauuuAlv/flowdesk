@@ -4,9 +4,14 @@ from app.models.base import BaseModel, TenantMixin
 
 
 class Pipeline(BaseModel, TenantMixin):
-    """Embudo de ventas de una empresa (RF-021/022). Cada uno tiene sus propias
-    etapas (opportunity_stages.pipeline_id) y cada oportunidad pertenece a uno.
-    Toda empresa tiene exactamente un pipeline predeterminado."""
+    """Embudo de una empresa (RF-021/022). Cada uno tiene sus propias etapas
+    (opportunity_stages.pipeline_id).
+
+    - kind="sales": pipelines de oportunidades; toda empresa tiene exactamente un
+      predeterminado ("Ventas").
+    - kind="leads": el pipeline de prospectos ("Prospectos"), uno por empresa y
+      creado de cajón. Sus etapas cerradas son "Convertido en cliente" (won) y
+      "Descartado" (lost)."""
 
     __tablename__ = "pipelines"
     __table_args__ = (
@@ -14,6 +19,10 @@ class Pipeline(BaseModel, TenantMixin):
         Index(
             "uq_pipeline_tenant_default", "tenant_id", unique=True,
             postgresql_where=text("is_default"),
+        ),
+        Index(
+            "uq_pipeline_tenant_leads", "tenant_id", unique=True,
+            postgresql_where=text("kind = 'leads'"),
         ),
     )
 
@@ -24,3 +33,5 @@ class Pipeline(BaseModel, TenantMixin):
     is_active = Column(Boolean, nullable=False, default=True)
     # Color (#rrggbb) con el que se distinguen sus actividades en el calendario.
     color = Column(String(7), nullable=False, default="#3b82f6", server_default="#3b82f6")
+    # sales (oportunidades) | leads (seguimiento de prospectos)
+    kind = Column(String(10), nullable=False, default="sales", server_default="sales", index=True)

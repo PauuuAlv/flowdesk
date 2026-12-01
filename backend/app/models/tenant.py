@@ -36,3 +36,9 @@ class Tenant(BaseModel):
     max_products = Column(Integer, nullable=False, default=100)
     subscription_started_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
     subscription_renews_at = Column(DateTime(timezone=True), nullable=True)
+    # Comisiones de vendedores: porcentaje por defecto y si se calcula sobre la
+    # utilidad o sobre la venta (sin IVA) de cada operación.
+    commission_rate = Column(Numeric(5, 2), nullable=False, default=10, server_default="10")
+    commission_basis = Column(String(10), nullable=False, default="profit", server_default="profit")
+    # Operaciones con partidas sin costo no confirmadas: warn (se suman con aviso) | exclude (no se suman).
+    missing_cost_policy = Column(String(10), nullable=False, default="warn", server_default="warn")

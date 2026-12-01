@@ -111,6 +111,12 @@ class PurchaseOrderResponse(BaseModel):
     status: PurchaseOrderStatus
     notes: str | None
     items: list[PurchaseOrderItemResponse]
+    # Cuentas por pagar (ver app/services/payables.py).
+    due_date: date
+    paid_amount: Decimal
+    balance: Decimal
+    payment_status: Literal["not_payable", "unpaid", "partial", "paid"]
+    days_overdue: int
     created_at: datetime
     updated_at: datetime
 

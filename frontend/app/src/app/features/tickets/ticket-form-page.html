@@ -1,0 +1,86 @@
+<section class="module">
+  <a class="back" [routerLink]="ticketId ? ['/panel/tickets', ticketId] : ['/panel/tickets']">← {{ ticketId ? 'Ticket' : 'Tickets' }}</a>
+  <header class="page-head">
+    <div>
+      <p class="eyebrow">Servicio</p>
+      <h1>{{ ticketId ? 'Editar ticket' : 'Nuevo ticket' }}</h1>
+      <p class="lead">Registra la solicitud del cliente y asígnala a quien la atenderá.</p>
+    </div>
+  </header>
+
+  @if (loading()) {
+    <div class="state">Cargando…</div>
+  } @else {
+    <section class="card">
+      <header><h2>Cliente</h2></header>
+      <div class="form-grid">
+        <label class="full"
+          ><span class="field-head"
+            >Cliente *
+            @if (canCreateClient) {
+              <a class="add-link" role="button" tabindex="0" (click)="quickClient.set(true)" (keydown.enter)="quickClient.set(true)">+ Nuevo cliente</a>
+            }</span
+          ><app-combobox [options]="clientOptions()" [selectedValue]="clientId()" placeholder="Busca el cliente" (selected)="selectClient($event)"
+        /></label>
+        <label
+          >Contacto que reporta<app-combobox
+            [options]="contactOptions()"
+            [selectedValue]="contactId()"
+            [disabled]="!clientId()"
+            [placeholder]="clientId() ? 'Opcional' : 'Elige primero el cliente'"
+            emptyText="El cliente no tiene contactos"
+            (selected)="contactId.set($event || null)"
+        /></label>
+        @if (canViewContracts) {
+          <label
+            >Contrato<app-combobox
+              [options]="contractOptions()"
+              [selectedValue]="contractId()"
+              [disabled]="!clientId()"
+              [placeholder]="clientId() ? 'Opcional' : 'Elige primero el cliente'"
+              emptyText="El cliente no tiene contratos vigentes"
+              (selected)="contractId.set($event || null)"
+          /></label>
+        }
+      </div>
+    </section>
+
+    <section class="card">
+      <header><h2>Solicitud</h2></header>
+      <div class="form-grid">
+        <label class="full">Título *<input [value]="title()" (input)="title.set(value($event))" maxlength="160" placeholder="Ej: La impresora no imprime desde la red" /></label>
+        <label class="full">Descripción<textarea rows="5" maxlength="10000" [value]="description()" (input)="description.set(value($event))" placeholder="Qué pasa, desde cuándo y qué se ha intentado"></textarea></label>
+        <label
+          >Categoría<select (change)="category.set($any(value($event)))">
+            @for (c of categories; track c[0]) {
+              <option [value]="c[0]" [selected]="c[0] === category()">{{ c[1] }}</option>
+            }
+          </select></label
+        >
+        <label
+          >Prioridad<select (change)="priority.set($any(value($event)))">
+            @for (p of priorities; track p[0]) {
+              <option [value]="p[0]" [selected]="p[0] === priority()">{{ p[1] }}</option>
+            }
+          </select></label
+        >
+        <label
+          >Responsable<app-combobox [options]="userOptions()" [selectedValue]="assigneeId() ?? ''" placeholder="Sin asignar" (selected)="assigneeId.set($event || null)"
+        /></label>
+        <label>Fecha límite<input type="date" [value]="dueDate()" (input)="dueDate.set(value($event))" /></label>
+      </div>
+    </section>
+
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+    <div class="actions form-actions">
+      <a class="btn ghost" [routerLink]="ticketId ? ['/panel/tickets', ticketId] : ['/panel/tickets']">Cancelar</a>
+      <button type="button" class="btn primary" [disabled]="busy()" (click)="save()">{{ busy() ? 'Guardando…' : 'Guardar ticket' }}</button>
+    </div>
+  }
+</section>
+
+@if (quickClient()) {
+  <app-quick-client-dialog (created)="clientCreated($event)" (closed)="quickClient.set(false)" />
+}

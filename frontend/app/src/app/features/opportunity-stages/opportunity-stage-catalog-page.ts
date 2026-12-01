@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import { Observable } from 'rxjs';
 
 import {
@@ -41,17 +42,33 @@ export class OpportunityStageCatalogPage {
   protected readonly pipelines = signal<Pipeline[]>([]);
   protected readonly selectedId = signal<string | null>(null);
   protected readonly selected = computed(() => this.pipelines().find((p) => p.id === this.selectedId()) ?? null);
+  /** El pipeline de prospectos: sus etapas de cierre (cliente / descartado) son fijas. */
+  protected readonly isLeads = computed(() => this.selected()?.kind === 'leads');
   protected readonly pipelineOptions = computed<ComboOption[]>(() =>
     this.pipelines().map((p) => ({
       value: p.id,
       label: p.name,
-      hint: p.is_default ? 'Predeterminado' : p.is_active ? undefined : 'Inactivo',
+      hint:
+        p.kind === 'leads' ? 'Pipeline de prospectos' : p.is_default ? 'Predeterminado' : p.is_active ? undefined : 'Inactivo',
     })),
   );
   protected readonly copyOptions = computed<ComboOption[]>(() => [
     { value: '', label: 'Etapas predeterminadas', hint: '6 etapas' },
-    ...this.pipelines().map((p) => ({ value: p.id, label: `Copiar de ${p.name}`, hint: `${p.stage_count} etapas` })),
+    ...this.pipelines()
+      .filter((p) => p.kind === 'sales')
+      .map((p) => ({ value: p.id, label: `Copiar de ${p.name}`, hint: `${p.stage_count} etapas` })),
   ]);
+  /** En el de prospectos solo se agregan etapas normales; las de cierre no cambian de tipo. */
+  protected readonly typeOptions = computed<ComboOption[]>(() => {
+    if (!this.isLeads()) return this.stageTypeOptions;
+    const editing = this.editing();
+    if (editing && editing.stage_type !== 'normal') {
+      return this.stageTypeOptions.filter((o) => o.value === editing.stage_type);
+    }
+    return this.stageTypeOptions.filter((o) => o.value === 'normal');
+  });
+  /** Desde Prospectos: `?pipeline=<id>` abre directo ese pipeline. */
+  private readonly requestedPipeline = inject(ActivatedRoute).snapshot.queryParamMap.get('pipeline');
   protected readonly dialog = signal<PipelineDialog>(null);
   protected readonly dialogError = signal('');
   protected readonly processing = signal(false);
@@ -119,10 +136,10 @@ export class OpportunityStageCatalogPage {
   }
 
   protected loadPipelines(selectId?: string): void {
-    this.service.pipelines(true).subscribe({
+    this.service.pipelines(true, true).subscribe({
       next: (items) => {
         this.pipelines.set(items);
-        const choice = preferredPipeline(items, selectId ?? this.selectedId());
+        const choice = preferredPipeline(items, selectId ?? this.selectedId() ?? this.requestedPipeline);
         this.selectedId.set(choice?.id ?? null);
         this.load();
       },
@@ -135,7 +152,8 @@ export class OpportunityStageCatalogPage {
 
   protected choosePipeline(id: string): void {
     this.selectedId.set(id);
-    rememberPipeline(id);
+    // El de prospectos no se recuerda: el tablero de oportunidades no lo usa.
+    if (this.pipelines().find((p) => p.id === id)?.kind !== 'leads') rememberPipeline(id);
     this.cancel();
     this.load();
   }
@@ -343,7 +361,14 @@ export class OpportunityStageCatalogPage {
     });
   }
 
+  /** En el de prospectos, las etapas de cierre no se desactivan. */
+  protected canToggle(stage: OpportunityStageCatalog): boolean {
+    return !(this.isLeads() && stage.stage_type !== 'normal');
+  }
+
   private message(error: HttpErrorResponse): string {
+    const detail = error.error?.detail;
+    if (detail && typeof detail === 'object' && detail.message) return detail.message;
     if (error.status === 409 && error.error?.detail === 'Stage has active opportunities')
       return 'No puedes desactivar una etapa que contiene oportunidades activas.';
     if (error.status === 409 && error.error?.detail === 'Opportunity stage limit reached')

@@ -12,16 +12,18 @@ from app.core.permissions import (
 )
 from app.models.role import Permission, Role, RolePermission
 from app.models.user import User
-from app.services.pipelines import DEFAULT_PIPELINE_NAME, create_pipeline
+from app.services.pipelines import DEFAULT_PIPELINE_NAME, create_pipeline, leads_pipeline
 from app.models.product_catalog import MeasurementUnit
 
 
 def create_opportunity_stage_templates(db: Session, tenant_id) -> None:
-    """Toda empresa nueva arranca con el pipeline predeterminado "Ventas" y sus etapas."""
+    """Toda empresa nueva arranca con el pipeline predeterminado "Ventas" y el de
+    "Prospectos", cada uno con sus etapas."""
     create_pipeline(
         db, tenant_id, name=DEFAULT_PIPELINE_NAME,
         description="Pipeline principal de la empresa", is_default=True,
     )
+    leads_pipeline(db, tenant_id)
 
 
 # (clave, nombre, abreviatura, tipo, admite fracciones): el tipo separa unidades

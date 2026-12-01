@@ -1,7 +1,8 @@
 """Exportación e importación masiva de información en CSV.
 
 Cada entidad (clientes, catálogos, productos, servicios, pipelines y etapas,
-oportunidades, actividades y cotizaciones) tiene un CSV propio con encabezados
+oportunidades, actividades y cotizaciones; los módulos de compras, inventario,
+cobranza, prospectos, contratos y tickets están en `data_transfer_ops`) tiene un CSV propio con encabezados
 en español. Las referencias entre entidades usan claves legibles (correo del
 cliente, nombre del pipeline, código del producto, folio…) en lugar de los
 identificadores internos, para que el archivo se pueda editar en Excel.
@@ -374,7 +375,8 @@ class Entity:
     view_permission: str
     import_permissions: tuple[str, ...]
     export: Callable[[Session, object], Iterable[dict]]
-    importer: Callable[[ImportContext, str, list[Row]], None]
+    # None = solo exportación (registros que genera el sistema).
+    importer: Callable[[ImportContext, str, list[Row]], None] | None
 
 
 def _slug_key(value: str) -> str:
@@ -559,13 +561,16 @@ def _ensure_capacity(ctx: ImportContext, resource: str) -> None:
 # ---- clientes
 
 CLIENT_COLUMNS = [("empresa", "Empresa"), ("contacto", "Contacto"), ("email", "Correo"), ("telefono", "Teléfono"),
+                  ("rfc", "RFC"), ("condiciones", "Condiciones de pago"), ("dias_credito", "Días de crédito"),
                   ("estado", "Estado"), ("notas", "Notas")]
+CLIENT_TERMS = {"cash": "Contado", "credit": "Crédito", "advance": "Anticipo"}
 
 
 def export_clients(db: Session, tenant_id):
     for c in db.query(Client).filter(Client.tenant_id == tenant_id).order_by(Client.company_name):
         yield {"empresa": c.company_name, "contacto": c.contact_name, "email": c.email, "telefono": c.phone or "",
-               "estado": STATUSES.get(c.status, c.status), "notas": c.notes or ""}
+               "rfc": c.tax_id or "", "condiciones": CLIENT_TERMS.get(c.payment_terms or "cash"),
+               "dias_credito": c.credit_days or 0, "estado": STATUSES.get(c.status, c.status), "notas": c.notes or ""}
 
 
 def import_clients(ctx: ImportContext, filename: str, rows: list[Row]):
@@ -584,13 +589,19 @@ def import_clients(ctx: ImportContext, filename: str, rows: list[Row]):
                 raise RowError(f"Revisa: {', '.join(names)}.")
             client = db.query(Client).filter(Client.tenant_id == ctx.tenant_id, func.lower(Client.email) == payload.email).first()
             status = row.choice("estado", "Estado", STATUSES, client.status if client else "active")
+            tax_id = (row.text("rfc", "RFC", max_len=20) or "").replace(" ", "").upper() or (client.tax_id if client else None)
+            terms = row.choice("condiciones", "Condiciones de pago", CLIENT_TERMS, (client.payment_terms if client else None) or "cash")
+            credit_days = row.integer("dias_credito", "Días de crédito", default=client.credit_days if client else 0,
+                                      min_value=0, max_value=365) if terms == "credit" else 0
             if client:
                 client.company_name, client.contact_name = payload.company_name, payload.contact_name
                 client.phone, client.notes, client.status = payload.phone, payload.notes, status
+                client.tax_id, client.payment_terms, client.credit_days = tax_id, terms, credit_days
                 return "updated"
             _ensure_capacity(ctx, "clients")
             db.add(Client(tenant_id=ctx.tenant_id, company_name=payload.company_name, contact_name=payload.contact_name,
-                          email=payload.email, phone=payload.phone, notes=payload.notes, status=status))
+                          email=payload.email, phone=payload.phone, notes=payload.notes, status=status, tax_id=tax_id,
+                          payment_terms=terms, credit_days=credit_days))
             return "created"
         ctx.run(filename, row, action)
 
@@ -607,7 +618,8 @@ HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 
 
 def export_pipelines(db: Session, tenant_id):
-    pipelines = db.query(Pipeline).filter(Pipeline.tenant_id == tenant_id).order_by(Pipeline.position, Pipeline.name).all()
+    # El pipeline de prospectos se configura en su pantalla; aquí solo los de oportunidades.
+    pipelines = db.query(Pipeline).filter(Pipeline.tenant_id == tenant_id, Pipeline.kind == "sales").order_by(Pipeline.position, Pipeline.name).all()
     for p in pipelines:
         stages = db.query(OpportunityStage).filter(OpportunityStage.pipeline_id == p.id).order_by(OpportunityStage.position).all()
         for s in stages:
@@ -645,9 +657,11 @@ def import_pipelines(ctx: ImportContext, filename: str, rows: list[Row]):
         def pipeline_action(row=first):
             name = row.text("pipeline", "Pipeline", required=True, min_len=2, max_len=80)
             pipeline = db.query(Pipeline).filter(Pipeline.tenant_id == ctx.tenant_id, func.lower(Pipeline.name) == name.lower()).first()
+            if pipeline is not None and pipeline.kind == "leads":
+                raise RowError(f"«{name}» es el pipeline de prospectos; sus etapas se configuran en Pipelines y etapas.")
             created = pipeline is None
             if created:
-                count = db.query(func.count(Pipeline.id)).filter(Pipeline.tenant_id == ctx.tenant_id).scalar() or 0
+                count = db.query(func.count(Pipeline.id)).filter(Pipeline.tenant_id == ctx.tenant_id, Pipeline.kind == "sales").scalar() or 0
                 if count >= MAX_PIPELINES_PER_TENANT:
                     raise RowError(f"Solo se permiten {MAX_PIPELINES_PER_TENANT} pipelines por empresa.")
                 pipeline = Pipeline(tenant_id=ctx.tenant_id, name=name, position=count + 1, is_default=False, is_active=True,
@@ -779,7 +793,7 @@ def import_opportunities(ctx: ImportContext, filename: str, rows: list[Row]):
             name = row.text("nombre", "Nombre", required=True, min_len=3, max_len=140)
             client = ctx.client_by_email(row.text("cliente_email", "Correo del cliente"))
             pipeline_name = row.text("pipeline", "Pipeline")
-            pipelines = db.query(Pipeline).filter(Pipeline.tenant_id == ctx.tenant_id)
+            pipelines = db.query(Pipeline).filter(Pipeline.tenant_id == ctx.tenant_id, Pipeline.kind == "sales")
             if pipeline_name:
                 pipeline = pipelines.filter(func.lower(Pipeline.name) == pipeline_name.lower()).first()
                 if not pipeline:
@@ -858,7 +872,7 @@ def export_activities(db: Session, tenant_id):
         yield {
             "id": str(a.id), "titulo": a.title, "tipo": ACTIVITY_TYPES.get(a.activity_type, a.activity_type),
             "estado": ACTIVITY_STATUSES.get(a.status, a.status), "fecha_programada": _fmt_dt(a.scheduled_at),
-            "cliente_email": a.client.email, "cliente": a.client.company_name,
+            "cliente_email": a.client.email if a.client else "", "cliente": a.subject_name,
             "oportunidad_id": str(a.opportunity_id) if a.opportunity_id else "", "oportunidad": a.opportunity.name if a.opportunity else "",
             "responsable_email": a.owner.email, "responsable": a.owner.full_name or a.owner.email,
             "descripcion": a.description or "", "completada_en": _fmt_dt(a.completed_at),
@@ -918,6 +932,19 @@ QUOTE_COLUMNS = [
 
 def _folio(q: Quote) -> str:
     return f"{q.prefix or 'COT'}-{q.issue_date.year}-{q.sequence:04d}"
+
+
+def _quote_lines_in_use(db: Session, quote: Quote) -> bool:
+    from app.models.delivery import DeliveryItem
+    from app.models.purchase_order import PurchaseOrderItem
+
+    ids = [x.id for x in quote.items]
+    if not ids:
+        return False
+    return bool(
+        db.query(PurchaseOrderItem.id).filter(PurchaseOrderItem.quote_item_id.in_(ids)).first()
+        or db.query(DeliveryItem.id).filter(DeliveryItem.quote_item_id.in_(ids)).first()
+    )
 
 
 def export_quotes(db: Session, tenant_id):
@@ -1000,6 +1027,12 @@ def import_quotes(ctx: ImportContext, filename: str, rows: list[Row]):
                 notes=first.long_text("notas", "Notas", 1000), discount=discount_total, tax_rate=0, subtotal=subtotal, tax=0,
                 total=(subtotal - discount_total).quantize(MONEY, ROUND_HALF_UP))
             if item:
+                if _quote_lines_in_use(db, item):
+                    # Sus partidas ya tienen órdenes de compra o entregas ligadas: se
+                    # conservan (y con ellas moneda y totales) para no romper esa relación.
+                    for key in ("client_id", "opportunity_id", "owner_user_id", "issue_date", "valid_until", "status", "notes"):
+                        setattr(item, key, values[key])
+                    return "updated"
                 for key, value in values.items():
                     setattr(item, key, value)
                 item.items = lines
@@ -1056,7 +1089,7 @@ def can_view(entity: Entity, permissions: set[str]) -> bool:
 
 
 def can_import(entity: Entity, permissions: set[str]) -> bool:
-    return all(p in permissions for p in entity.import_permissions)
+    return entity.importer is not None and all(p in permissions for p in entity.import_permissions)
 
 
 def export_entity(db: Session, tenant_id, entity: Entity) -> bytes:
@@ -1109,7 +1142,8 @@ def read_zip(content: bytes) -> dict[str, bytes]:
     except zipfile.BadZipFile:
         raise FileError("El archivo no es un ZIP válido.")
     found: dict[str, bytes] = {}
-    by_name = {e.filename: e.key for e in ENTITIES.values()}
+    # Los CSV de solo exportación (entregas, kárdex…) se ignoran al importar un ZIP.
+    by_name = {e.filename: e.key for e in ENTITIES.values() if e.importer is not None}
     for info in archive.infolist():
         name = info.filename.rsplit("/", 1)[-1].lower()
         if name in by_name and info.file_size <= MAX_FILE_BYTES:
@@ -1117,3 +1151,12 @@ def read_zip(content: bytes) -> dict[str, bytes]:
     if not found:
         raise FileError("El ZIP no contiene ninguno de los CSV esperados.")
     return found
+
+
+# Módulos de compras, operación, finanzas y servicio (definidos aparte para no
+# alargar este archivo). Se agregan al final: dependen de proveedores, productos,
+# clientes y cotizaciones, que ya se importaron antes en el mismo ZIP.
+from app.services.data_transfer_ops import NEW_ENTITIES  # noqa: E402
+
+for _entity in NEW_ENTITIES:
+    ENTITIES[_entity.key] = _entity

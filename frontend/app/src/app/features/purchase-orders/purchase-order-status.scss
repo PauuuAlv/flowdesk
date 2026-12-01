@@ -2,25 +2,44 @@
 // enviada ya vienen en los estilos de cotizaciones).
 .badge[data-status='partial'] {
   background: #fff6e5;
-  color: #8a5a12;
+  color: var(--flowdesk-warning-ink);
 }
 .badge[data-status='received'] {
-  background: #e4f5ea;
-  color: #17673b;
+  background: var(--flowdesk-success-bg);
+  color: var(--flowdesk-success-ink);
 }
 .badge[data-status='cancelled'] {
-  background: #fff0ed;
-  color: #963a30;
+  background: var(--flowdesk-danger-bg);
+  color: var(--flowdesk-danger-ink);
 }
 .status[data-status='partial'] {
   background: #fff6e5;
-  color: #8a5a12;
+  color: var(--flowdesk-warning-ink);
 }
 .status[data-status='received'] {
-  background: #e4f5ea;
-  color: #17673b;
+  background: var(--flowdesk-success-bg);
+  color: var(--flowdesk-success-ink);
 }
 .status[data-status='cancelled'] {
-  background: #fff0ed;
-  color: #963a30;
+  background: var(--flowdesk-danger-bg);
+  color: var(--flowdesk-danger-ink);
+}
+
+// Estado de pago en la lista de órdenes.
+.pay {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.75rem;
+  font-style: normal;
+  font-weight: 750;
+  color: var(--flowdesk-muted);
+}
+.pay[data-pay='paid'] {
+  color: var(--flowdesk-success-ink);
+}
+.pay[data-pay='partial'] {
+  color: var(--flowdesk-warning-ink);
+}
+.pay[data-pay='overdue'] {
+  color: var(--flowdesk-danger-ink);
 }

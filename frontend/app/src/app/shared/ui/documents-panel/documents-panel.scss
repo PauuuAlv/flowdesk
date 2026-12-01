@@ -1,0 +1,76 @@
+:host {
+  display: block;
+  margin-top: 1.25rem;
+}
+.upload-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+}
+.upload-row label {
+  display: grid;
+  gap: 0.3rem;
+  color: var(--flowdesk-navy);
+  font-size: 0.8rem;
+  font-weight: 750;
+}
+.upload-row .grow {
+  flex: 1 1 14rem;
+}
+.upload-row input:not([type='file']) {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--flowdesk-border);
+  border-radius: 0.45rem;
+  font: inherit;
+  font-weight: 400;
+}
+.upload-button {
+  position: relative;
+  display: inline-flex !important;
+}
+.upload-button.busy {
+  opacity: 0.6;
+}
+.upload-button input[type='file'] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.upload-button:focus-within {
+  outline: 2px solid var(--flowdesk-copper);
+  outline-offset: 2px;
+}
+.doc-list {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.doc-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.8rem;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--flowdesk-border);
+  border-radius: 0.55rem;
+}
+.doc-list .link {
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.doc-list small {
+  color: var(--flowdesk-muted);
+}
+.doc-list .description {
+  flex-basis: 100%;
+}
+.doc-list .danger {
+  margin-left: auto;
+}

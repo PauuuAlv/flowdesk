@@ -106,7 +106,7 @@ def list_assignees(db: Session = Depends(get_db), current_user: User = Depends(r
 def create_opportunity(payload: SaveOpportunityRequest, db: Session = Depends(get_db), current_user: User = Depends(require_permission("opportunities.create"))):
     client, owner = _related_or_404(db, current_user.tenant_id, payload.client_id, payload.owner_user_id)
     pipeline = (
-        pipeline_or_404(db, current_user.tenant_id, payload.pipeline_id, active_only=True)
+        pipeline_or_404(db, current_user.tenant_id, payload.pipeline_id, active_only=True, kind="sales")
         if payload.pipeline_id else default_pipeline(db, current_user.tenant_id)
     )
     stage = _stage_or_404(db, current_user.tenant_id, payload.stage, pipeline.id)
@@ -135,7 +135,7 @@ def update_opportunity(opportunity_id: uuid.UUID, payload: SaveOpportunityReques
     # Cambiar de pipeline exige una etapa del nuevo pipeline.
     pipeline = item.pipeline
     if payload.pipeline_id and payload.pipeline_id != str(item.pipeline_id):
-        pipeline = pipeline_or_404(db, current_user.tenant_id, payload.pipeline_id, active_only=True)
+        pipeline = pipeline_or_404(db, current_user.tenant_id, payload.pipeline_id, active_only=True, kind="sales")
     _stage_or_404(db, current_user.tenant_id, payload.stage, pipeline.id, active_only=False)
     item.pipeline_id = pipeline.id
     for key, value in payload.model_dump(exclude={"client_id", "owner_user_id", "currency", "pipeline_id"}).items(): setattr(item, key, value)

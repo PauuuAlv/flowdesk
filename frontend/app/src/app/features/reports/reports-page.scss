@@ -1,0 +1,20 @@
+.period {
+  align-items: flex-end;
+}
+.description {
+  margin: 0 0 1rem;
+}
+.label-cell {
+  min-width: 12rem;
+}
+.label-cell .bar {
+  max-width: 18rem;
+}
+.review-flag {
+  display: block;
+  color: var(--flowdesk-danger-ink, #9a3412);
+  font-weight: 700;
+}
+.warning p {
+  margin: 0 0 0.3rem;
+}

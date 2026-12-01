@@ -1,4 +1,5 @@
 import { ComboOption } from '../../shared/ui/combobox/combobox';
+import { OrderPaymentStatus } from './payment.models';
 import { paymentTermsLabel } from './supplier.models';
 
 export type PurchaseOrderStatus = 'draft' | 'sent' | 'partial' | 'received' | 'cancelled';
@@ -60,6 +61,12 @@ export interface PurchaseOrder {
   status: PurchaseOrderStatus;
   notes: string | null;
   items: PurchaseOrderItem[];
+  /** Cuentas por pagar. */
+  due_date: string;
+  paid_amount: number | string;
+  balance: number | string;
+  payment_status: OrderPaymentStatus;
+  days_overdue: number;
   created_at: string;
   updated_at: string;
 }

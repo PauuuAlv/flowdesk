@@ -56,7 +56,7 @@ nav span { width: 1rem; text-align: center; color: #9fc4d5; }
 .profile-menu { position: absolute; top: calc(100% + .65rem); right: 0; z-index: 40; width: 15.5rem; padding: .45rem; box-sizing: border-box; color: var(--flowdesk-ink); background: #fff; border: 1px solid var(--flowdesk-border); border-radius: .65rem; box-shadow: 0 1rem 2.5rem rgb(20 42 56 / 18%); }
 .profile-summary { display: grid; gap: .2rem; padding: .75rem .8rem; border-bottom: 1px solid var(--flowdesk-border); }
 .profile-summary span { overflow: hidden; color: var(--flowdesk-muted); font-size: .75rem; text-overflow: ellipsis; white-space: nowrap; }
-.profile-summary em { justify-self: start; margin-top: .3rem; padding: .15rem .5rem; color: #7a4b00; background: #fff0cf; border-radius: 2rem; font-size: .62rem; font-style: normal; font-weight: 800; text-transform: uppercase; }
+.profile-summary em { justify-self: start; margin-top: .3rem; padding: .15rem .5rem; color: var(--flowdesk-warning-ink); background: var(--flowdesk-warning-bg); border-radius: 2rem; font-size: .62rem; font-style: normal; font-weight: 800; text-transform: uppercase; }
 .profile-menu a, .profile-menu button { display: block; width: 100%; padding: .7rem .8rem; color: var(--flowdesk-ink); background: transparent; border: 0; border-radius: .4rem; font: inherit; font-size: .83rem; text-align: left; text-decoration: none; cursor: pointer; }
 .profile-menu a:hover, .profile-menu button:hover { background: var(--flowdesk-bg); }
 .profile-menu button { margin-top: .2rem; color: var(--flowdesk-danger); border-top: 1px solid var(--flowdesk-border); border-radius: 0 0 .4rem .4rem; }

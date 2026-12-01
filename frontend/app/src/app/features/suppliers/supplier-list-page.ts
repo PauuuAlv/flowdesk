@@ -1,3 +1,4 @@
+import { DataTransfer } from '../../shared/ui/data-transfer/data-transfer';
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
@@ -9,7 +10,7 @@ import { MultiSelect } from '../../shared/ui/multi-select/multi-select';
 
 @Component({
   selector: 'app-supplier-list-page',
-  imports: [RouterLink, MultiSelect],
+  imports: [RouterLink, MultiSelect, DataTransfer],
   templateUrl: './supplier-list-page.html',
   // Mismo diseño de tarjetas que la lista de clientes.
   styleUrl: '../clients/client-list-page.scss',

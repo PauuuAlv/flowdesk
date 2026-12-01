@@ -1,3 +1,4 @@
+import { DataTransfer } from '../../shared/ui/data-transfer/data-transfer';
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
@@ -13,10 +14,11 @@ import { PurchaseOrderService } from '../../core/services/purchase-order.service
 import { SessionService } from '../../core/services/session.service';
 import { ComboOption } from '../../shared/ui/combobox/combobox';
 import { MultiSelect } from '../../shared/ui/multi-select/multi-select';
+import { ORDER_PAYMENT_STATUS_LABELS } from '../../core/models/payment.models';
 
 @Component({
   selector: 'app-purchase-order-list-page',
-  imports: [RouterLink, MultiSelect],
+  imports: [RouterLink, MultiSelect, DataTransfer],
   templateUrl: './purchase-order-list-page.html',
   // Mismo diseño de lista que las cotizaciones, más los colores de sus estados.
   styleUrls: ['../quotes/quote-list-page.scss', './purchase-order-status.scss'],
@@ -94,6 +96,14 @@ export class PurchaseOrderListPage {
 
   money(value: number | string, currency: string): string {
     return formatMoney(value, currency);
+  }
+
+  /** "Pagada", "Pago parcial", "Vencida hace N días"… */
+  paymentLabel(order: PurchaseOrder): string {
+    if (order.payment_status !== 'paid' && order.days_overdue > 0) {
+      return `Pago vencido (${order.days_overdue} ${order.days_overdue === 1 ? 'día' : 'días'})`;
+    }
+    return ORDER_PAYMENT_STATUS_LABELS[order.payment_status];
   }
 
   label(status: PurchaseOrderStatus): string {

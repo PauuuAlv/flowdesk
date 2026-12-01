@@ -18,7 +18,7 @@ class ActivityAssignmentNotificationTests(unittest.TestCase):
         self.db = MagicMock()
         self.db.query.return_value.filter.return_value.first.return_value = self.beto
         self.activity = MagicMock(id=uuid.uuid4(), tenant_id=uuid.uuid4(), title="Llamar",
-            client=MagicMock(company_name="ACME"), owner_user_id=self.ana.id)
+            client=MagicMock(company_name="ACME"), subject_name="ACME", owner_user_id=self.ana.id)
 
     def _added(self):
         return {call.args[0].user_id: call.args[0] for call in self.db.add.call_args_list}

@@ -1,0 +1,164 @@
+// Tablas, etiquetas de estado, formularios y barras de las pantallas de módulo.
+// Va junto con module-page.scss (se separó para respetar el límite de tamaño por hoja).
+
+// Tabla de datos con desplazamiento horizontal en pantallas angostas.
+.table-wrap {
+  overflow-x: auto;
+  background: #fff;
+  border: 1px solid var(--flowdesk-border);
+  border-radius: 0.8rem;
+}
+.card .table-wrap {
+  border-radius: 0.55rem;
+}
+table.data {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+table.data th {
+  padding: 0.7rem 0.85rem;
+  color: var(--flowdesk-muted);
+  background: var(--flowdesk-surface-alt);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+table.data td {
+  padding: 0.7rem 0.85rem;
+  border-top: 1px solid var(--flowdesk-border);
+  color: var(--flowdesk-navy);
+  vertical-align: top;
+}
+table.data .num {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+table.data td small {
+  display: block;
+  color: var(--flowdesk-muted);
+  font-size: 0.78rem;
+}
+table.data tr.muted td {
+  color: var(--flowdesk-muted);
+}
+table.data tr.highlight td {
+  background: var(--flowdesk-warning-bg);
+}
+table.data tfoot td {
+  background: var(--flowdesk-surface-alt);
+  font-weight: 800;
+}
+.positive {
+  color: var(--flowdesk-success-ink) !important;
+}
+.negative {
+  color: var(--flowdesk-danger-ink) !important;
+}
+
+// Etiquetas de estado.
+.badge {
+  display: inline-block;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  background: var(--flowdesk-subtle);
+  color: var(--flowdesk-navy);
+  font-size: 0.74rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.badge.good,
+.badge[data-status='delivered'],
+.badge[data-status='paid'] {
+  color: var(--flowdesk-success-ink);
+  background: var(--flowdesk-success-bg);
+}
+.badge.warn,
+.badge[data-status='in_transit'],
+.badge[data-status='pending'] {
+  color: var(--flowdesk-warning-ink);
+  background: var(--flowdesk-warning-bg);
+}
+.badge.bad,
+.badge[data-status='cancelled'] {
+  color: var(--flowdesk-danger-ink);
+  background: var(--flowdesk-danger-bg);
+}
+.badge[data-status='scheduled'] {
+  color: var(--flowdesk-info);
+  background: var(--flowdesk-info-bg);
+}
+
+// Campos de formulario fuera de diálogos.
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem;
+}
+.form-grid label {
+  display: grid;
+  gap: 0.3rem;
+  color: var(--flowdesk-navy);
+  font-size: 0.8rem;
+  font-weight: 750;
+}
+.form-grid .full {
+  grid-column: 1 / -1;
+}
+.form-grid input,
+.form-grid select,
+.form-grid textarea,
+table.data input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--flowdesk-border);
+  border-radius: 0.45rem;
+  font: inherit;
+  font-weight: 400;
+}
+.form-grid textarea {
+  min-height: 4.5rem;
+  resize: vertical;
+}
+.dialog-grid textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 4rem;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--flowdesk-border);
+  border-radius: 0.45rem;
+  font: inherit;
+  font-weight: 400;
+}
+.dialog-actions .danger {
+  color: #fff;
+  background: var(--flowdesk-danger);
+}
+
+// Barras de comparación simples (reportes).
+.bar {
+  position: relative;
+  height: 0.5rem;
+  min-width: 4rem;
+  margin-top: 0.3rem;
+  overflow: hidden;
+  background: var(--flowdesk-subtle);
+  border-radius: 999px;
+}
+.bar i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--flowdesk-copper);
+  border-radius: 999px;
+}
+
+@media (max-width: 760px) {
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -49,6 +49,9 @@ class QuoteItemResponse(BaseModel):
 class QuoteResponse(BaseModel):
     id:str;folio:str;tenant_name:str;client_id:str;client_name:str;client_contact:str;client_email:str;opportunity_id:str|None;opportunity_name:str|None;owner_user_id:str;owner_name:str;owner_email:str|None=None
     issue_date:date;valid_until:date;currency:str;discount:Decimal;tax_rate:Decimal;subtotal:Decimal;tax:Decimal;total:Decimal;status:QuoteStatus;notes:str|None;items:list[QuoteItemResponse];created_at:datetime;updated_at:datetime
+    # Versiones: de qué cotización parte esta y cuáles se generaron a partir de ella.
+    source_quote_id:str|None=None;source_quote_folio:str|None=None
+    revisions:list[dict]=[]
 
 
 def calculate_totals(payload:SaveQuoteRequest):

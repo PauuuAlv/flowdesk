@@ -26,7 +26,7 @@ h2 {
   color: var(--flowdesk-navy);
 }
 h1 {
-  font-size: clamp(2rem, 5vw, 3.2rem);
+  font-size: var(--flowdesk-font-h1);
   letter-spacing: -0.04em;
 }
 .page-heading p:last-child,
@@ -42,9 +42,9 @@ h1 {
 .message.error {
   padding: 0.8rem 1rem;
   margin-bottom: 1rem;
-  color: #842b22;
-  background: #fff1ef;
-  border: 1px solid #efb8b1;
+  color: var(--flowdesk-danger-ink);
+  background: var(--flowdesk-danger-bg);
+  border: 1px solid var(--flowdesk-danger-border);
   border-radius: 0.55rem;
   font-size: 0.82rem;
 }
@@ -85,7 +85,7 @@ h1 {
   padding: 0.75rem 0.85rem;
   color: var(--flowdesk-ink);
   background: #fff;
-  border: 1px solid #cbd1d8;
+  border: 1px solid var(--flowdesk-border-strong);
   border-radius: 0.45rem;
   outline: none;
 }
@@ -149,7 +149,7 @@ h1 {
 }
 .loading-card i {
   height: 2rem;
-  background: #edf0f2;
+  background: var(--flowdesk-subtle);
   border-radius: 0.4rem;
 }
 .loading-card i:nth-child(3) {
@@ -170,4 +170,9 @@ h1 {
     flex: 1;
     text-align: center;
   }
+}
+
+.field-note {
+  color: var(--flowdesk-muted);
+  font-size: 0.76rem;
 }

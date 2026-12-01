@@ -19,7 +19,7 @@
     <form [formGroup]="form" (ngSubmit)="submit()">
       <div class="card grid">
         <label
-          >Cliente *<app-combobox
+          ><span class="field-head">Cliente *@if (canQuickClient) {<a class="add-link" role="button" tabindex="0" (click)="quickClient.set(true)" (keydown.enter)="quickClient.set(true)">+ Nuevo cliente</a>}</span><app-combobox
             formControlName="client_id"
             [options]="clientOptions()"
             placeholder="Escribe para buscar un cliente"
@@ -94,7 +94,14 @@
                 aria-label="Descuento por concepto en porcentaje"
                 title="Descuento por concepto (%)"
               /><strong>{{ money(rowAmount(row)) }}</strong
-              ><button type="button" (click)="remove(i)" [disabled]="items.length === 1">×</button>
+              ><button
+                type="button"
+                (click)="remove(i)"
+                [attr.aria-label]="items.length === 1 ? 'Limpiar concepto' : 'Quitar concepto'"
+                [title]="items.length === 1 ? 'Limpiar concepto' : 'Quitar concepto'"
+              >
+                ×
+              </button>
               @if (!row.get('product_id')?.value && canRegisterProducts) {
                 <p class="row-note">
                   Concepto manual.
@@ -141,4 +148,8 @@
     (saveAnyway)="saveKeepingManual()"
     (closed)="reviewManual.set(false)"
   />
+}
+
+@if (quickClient()) {
+  <app-quick-client-dialog (created)="clientCreated($event)" (closed)="quickClient.set(false)" />
 }

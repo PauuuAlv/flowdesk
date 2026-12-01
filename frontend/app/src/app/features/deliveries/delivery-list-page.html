@@ -1,0 +1,142 @@
+<section class="module">
+  <header class="page-head">
+    <div>
+      <p class="eyebrow">Operación</p>
+      <h1>Entregas</h1>
+      <p class="lead">Lo vendido que se entrega al cliente, con quién lo recibió y sus evidencias.</p>
+    </div>
+    <div class="actions">
+      <app-data-transfer entity="deliveries" />
+      @if (canCreate) {
+        <a class="btn primary" routerLink="/panel/entregas/nueva">Programar entrega</a>
+      }
+    </div>
+  </header>
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+
+  @if (loading()) {
+    <div class="state">Cargando…</div>
+  } @else {
+    <div class="summary-cards">
+      <article>
+        <small>Abiertas</small>
+        <strong>{{ counts().open }}</strong>
+        <span>Programadas o en camino</span>
+      </article>
+      <article [class.warn]="counts().today > 0">
+        <small>Para hoy</small>
+        <strong>{{ counts().today }}</strong>
+        <span>{{ today }}</span>
+      </article>
+      <article [class.bad]="counts().late > 0">
+        <small>Atrasadas</small>
+        <strong>{{ counts().late }}</strong>
+        <span>Su fecha ya pasó</span>
+      </article>
+      <article class="good">
+        <small>Entregadas</small>
+        <strong>{{ counts().delivered }}</strong>
+        <span>Con quién recibió</span>
+      </article>
+    </div>
+
+    @if (pending().length && canCreate) {
+      <section class="card">
+        <header>
+          <div>
+            <h2>Por programar</h2>
+            <p>Cotizaciones aceptadas con partidas que todavía no tienen entrega.</p>
+          </div>
+        </header>
+        <div class="table-wrap">
+          <table class="data">
+            <thead>
+              <tr>
+                <th>Cotización</th>
+                <th>Cliente</th>
+                <th>Vendedor</th>
+                <th class="num">Partidas pendientes</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (q of pending(); track q.quote_id) {
+                <tr>
+                  <td><a class="link" [routerLink]="['/panel/cotizaciones', q.quote_id]">{{ q.quote_folio }}</a><small>{{ q.issue_date }}</small></td>
+                  <td>{{ q.client_name }}</td>
+                  <td>{{ q.owner_name }}</td>
+                  <td class="num">{{ pendingItems(q) }} de {{ q.items.length }}</td>
+                  <td class="num">
+                    <a class="btn ghost small" routerLink="/panel/entregas/nueva" [queryParams]="{ cotizacion: q.quote_id }">Programar</a>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+
+    <div class="toolbar">
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" [class.active]="tab() === 'open'" (click)="tab.set('open')">Abiertas ({{ counts().open }})</button>
+        <button type="button" role="tab" [class.active]="tab() === 'delivered'" (click)="tab.set('delivered')">Entregadas ({{ counts().delivered }})</button>
+        <button type="button" role="tab" [class.active]="tab() === 'cancelled'" (click)="tab.set('cancelled')">Canceladas ({{ counts().cancelled }})</button>
+        <button type="button" role="tab" [class.active]="tab() === 'all'" (click)="tab.set('all')">Todas</button>
+      </div>
+      <div class="filters">
+        <input type="search" placeholder="Folio, cliente, cotización…" aria-label="Buscar" [value]="search()" (input)="search.set(value($event))" />
+        <button type="button" class="btn ghost small" (click)="export()" [disabled]="!visible().length">Exportar CSV</button>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table class="data">
+        <thead>
+          <tr>
+            <th>Entrega</th>
+            <th>Cliente</th>
+            <th>Fecha</th>
+            <th>Responsable</th>
+            <th>Estado</th>
+            <th class="num">Evidencias</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (d of visible(); track d.id) {
+            <tr [class.highlight]="isLate(d)">
+              <td>
+                <a class="link" [routerLink]="['/panel/entregas', d.id]">{{ d.folio }}</a>
+                <small>{{ d.quote_folio }} · {{ d.items_count }} {{ d.items_count === 1 ? 'partida' : 'partidas' }}</small>
+              </td>
+              <td>{{ d.client_name }}</td>
+              <td>
+                {{ d.scheduled_date }}
+                @if (isLate(d)) {
+                  <small class="negative">Atrasada</small>
+                }
+              </td>
+              <td>{{ d.owner_name }}</td>
+              <td>
+                <span class="badge" [attr.data-status]="d.status">{{ statusLabels[d.status] }}</span>
+                @if (d.received_by) {
+                  <small>Recibió {{ d.received_by }}</small>
+                }
+              </td>
+              <td class="num">{{ d.evidences_count }}</td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="6" class="hint">
+                {{ deliveries().length ? 'No hay entregas en esta vista.' : 'Aún no hay entregas. Prográmalas desde una cotización aceptada.' }}
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

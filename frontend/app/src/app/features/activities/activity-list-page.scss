@@ -26,7 +26,7 @@ h2 {
   color: var(--flowdesk-navy);
 }
 h1 {
-  font-size: clamp(2rem, 5vw, 3.2rem);
+  font-size: var(--flowdesk-font-h1);
   letter-spacing: -0.04em;
 }
 header p:last-child,
@@ -43,9 +43,9 @@ header a {
 }
 .error {
   padding: 0.8rem;
-  color: #842b22;
-  background: #fff1ef;
-  border: 1px solid #efb8b1;
+  color: var(--flowdesk-danger-ink);
+  background: var(--flowdesk-danger-bg);
+  border: 1px solid var(--flowdesk-danger-border);
   border-radius: 0.5rem;
 }
 .filters {
@@ -136,8 +136,8 @@ article.flash {
   font-weight: 750;
 }
 .schedule .completed {
-  background: #e4f5ea;
-  color: #17673b;
+  background: var(--flowdesk-success-bg);
+  color: var(--flowdesk-success-ink);
 }
 .schedule .cancelled {
   background: #eceff1;
@@ -224,6 +224,54 @@ article.flash {
   align-items: center;
   gap: 0.75rem;
 }
+/* Switch "Solo mis actividades" / todas las del equipo. */
+.scope-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: var(--flowdesk-navy);
+  font-size: 0.85rem;
+  font-weight: 750;
+  cursor: pointer;
+  user-select: none;
+}
+.scope-switch input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.scope-switch .track {
+  position: relative;
+  width: 2.4rem;
+  height: 1.35rem;
+  flex: none;
+  background: var(--flowdesk-border);
+  border-radius: 999px;
+  transition: background 0.15s ease;
+}
+.scope-switch .thumb {
+  position: absolute;
+  top: 0.15rem;
+  left: 0.15rem;
+  width: 1.05rem;
+  height: 1.05rem;
+  background: #fff;
+  border-radius: 50%;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 25%);
+  transition: transform 0.15s ease;
+}
+.scope-switch input:checked + .track {
+  background: var(--flowdesk-navy);
+}
+.scope-switch input:checked + .track .thumb {
+  transform: translateX(1.05rem);
+}
+.scope-switch input:focus-visible + .track {
+  outline: 2px solid var(--flowdesk-info);
+  outline-offset: 2px;
+}
 .view-toggle {
   display: inline-flex;
   padding: 0.2rem;
@@ -256,7 +304,7 @@ article.flash {
 }
 .filter-actions button {
   padding: 0.4rem 0.75rem;
-  color: #275d78;
+  color: var(--flowdesk-info);
   background: #f2f8fb;
   border: 1px solid #cfe2ec;
   border-radius: 999px;
@@ -265,9 +313,9 @@ article.flash {
   cursor: pointer;
 }
 .filter-actions .clear {
-  color: #842b22;
+  color: var(--flowdesk-danger-ink);
   background: #fff;
-  border-color: #efb8b1;
+  border-color: var(--flowdesk-danger-border);
 }
 .filter-actions .count {
   margin-left: auto;

@@ -6,6 +6,7 @@
       <p>Lo que le pides a tus proveedores, cuándo llega y qué ya se recibió.</p>
     </div>
     <div class="header-tools">
+      <app-data-transfer entity="purchase_orders" (imported)="load()" />
       @if (canCreate) {
         <a routerLink="/panel/ordenes-compra/nueva">Nueva orden</a>
       }
@@ -59,7 +60,13 @@
               }
             </small>
           </div>
-          <span>{{ o.issue_date }} — {{ o.expected_date || 'Entrega por confirmar' }}</span
+          <span
+            >{{ o.issue_date }} — {{ o.expected_date || 'Entrega por confirmar' }}
+            @if (o.payment_status !== 'not_payable') {
+              <em class="pay" [attr.data-pay]="o.days_overdue > 0 && o.payment_status !== 'paid' ? 'overdue' : o.payment_status">
+                {{ paymentLabel(o) }}
+              </em>
+            }</span
           ><b>{{ money(o.total, o.currency) }}</b
           ><span class="badge" [attr.data-status]="o.status">{{ label(o.status) }}</span>
           <div class="actions">

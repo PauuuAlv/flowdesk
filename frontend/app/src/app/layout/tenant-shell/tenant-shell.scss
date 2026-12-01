@@ -71,15 +71,15 @@ nav::-webkit-scrollbar-thumb {
   text-transform: uppercase;
 }
 .modules-label {
-  margin-top: 1.8rem;
+  margin-top: 1.2rem;
 }
 nav a,
 .nav-item {
   display: flex;
-  min-height: 2.9rem;
+  min-height: 2.5rem;
   align-items: center;
   gap: 0.75rem;
-  padding: 0.7rem;
+  padding: 0.55rem 0.7rem;
   color: #dce5ea;
   border-radius: 0.55rem;
   font-size: 0.9rem;
@@ -241,7 +241,7 @@ nav .nav-submenu a {
 .notifications-menu > header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .9rem 1rem; border-bottom: 1px solid var(--flowdesk-border); }
 .notifications-menu header div { display: grid; }
 .notifications-menu header small { color: var(--flowdesk-muted); font-size: .68rem; }
-.notifications-menu header button { padding: .3rem; color: #275d78; background: transparent; border: 0; font-size: .68rem; font-weight: 750; cursor: pointer; }
+.notifications-menu header button { padding: .3rem; color: var(--flowdesk-info); background: transparent; border: 0; font-size: .68rem; font-weight: 750; cursor: pointer; }
 .notifications-list { max-height: 25rem; overflow: auto; }
 .notification-item { display: grid; width: 100%; grid-template-columns: auto 1fr; gap: .7rem; padding: .85rem 1rem; color: var(--flowdesk-ink); background: #fff; border: 0; border-bottom: 1px solid var(--flowdesk-border); text-align: left; cursor: pointer; }
 .notification-item:hover { background: var(--flowdesk-bg); }

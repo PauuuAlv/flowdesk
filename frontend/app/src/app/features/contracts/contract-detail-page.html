@@ -1,0 +1,162 @@
+<section class="module">
+  <a class="back" routerLink="/panel/contratos">← Contratos</a>
+
+  @if (loading()) {
+    <div class="state">Cargando…</div>
+  } @else if (contract(); as c) {
+    <header class="page-head">
+      <div>
+        <p class="eyebrow">Contrato · <span class="badge" [attr.data-contract]="c.effective_status">{{ statusLabels[c.effective_status] }}</span></p>
+        <h1>{{ c.folio }}</h1>
+        <p class="lead">{{ c.title }} · {{ c.client_name }}</p>
+      </div>
+      @if (canUpdate && c.status === 'active') {
+        <div class="actions">
+          <a class="btn ghost" [routerLink]="['/panel/contratos', c.id, 'editar']">Editar</a>
+          <button type="button" class="btn ghost danger-text" (click)="open('cancel')">Cancelar contrato</button>
+          @if (c.open_renewal_id) {
+            <button type="button" class="btn ghost" (click)="open('decline')">No se renovará</button>
+            <button type="button" class="btn primary" (click)="open('complete')">Completar renovación</button>
+          } @else {
+            <button type="button" class="btn primary" (click)="open('start')">Iniciar renovación</button>
+          }
+        </div>
+      }
+    </header>
+
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+    @if (c.effective_status === 'expiring' || c.effective_status === 'expired') {
+      <p class="warning">
+        El contrato {{ daysLabel(c.days_to_end) }}.
+        {{ c.open_renewal_id ? 'La renovación está en proceso.' : 'Inicia la renovación para darle seguimiento.' }}
+      </p>
+    }
+    @if (c.status === 'cancelled') {
+      <p class="warning">Contrato cancelado: {{ c.cancel_reason }}</p>
+    }
+    @if (c.renewed_by_id) {
+      <p class="notice">Este contrato se renovó. <a class="link" [routerLink]="['/panel/contratos', c.renewed_by_id]">Ver el contrato nuevo</a></p>
+    }
+
+    <section class="card">
+      <dl class="facts">
+        <div><dt>Cliente</dt><dd><a class="link" [routerLink]="['/panel/clientes', c.client_id, 'editar']">{{ c.client_name }}</a></dd></div>
+        <div><dt>Vigencia</dt><dd>{{ c.start_date }} → {{ c.end_date }}</dd></div>
+        <div><dt>Monto sin IVA</dt><dd>{{ money(c.amount) }}</dd></div>
+        <div><dt>Facturación</dt><dd>{{ billingLabels[c.billing_frequency] }}</dd></div>
+        <div><dt>Aviso de renovación</dt><dd>{{ c.renewal_notice_days }} días antes{{ c.auto_renew ? ' · renovación automática' : '' }}</dd></div>
+        <div><dt>Responsable</dt><dd>{{ c.owner_name }}</dd></div>
+        @if (c.quote_folio) {
+          <div><dt>Cotización</dt><dd><a class="link" [routerLink]="['/panel/cotizaciones', c.quote_id]">{{ c.quote_folio }}</a></dd></div>
+        }
+        @if (c.renewed_from_id) {
+          <div><dt>Renueva a</dt><dd><a class="link" [routerLink]="['/panel/contratos', c.renewed_from_id]">Contrato anterior</a></dd></div>
+        }
+      </dl>
+    </section>
+
+    <section class="card">
+      <header><h2>Términos y condiciones</h2></header>
+      <p class="terms">{{ c.terms || 'Sin términos registrados.' }}</p>
+    </section>
+
+    @if (canTickets) {
+      <section class="card">
+        <header>
+          <div>
+            <h2>Tickets del contrato</h2>
+            <p>Solicitudes de soporte ligadas a este contrato.</p>
+          </div>
+          @if (canCreateTicket && c.status === 'active') {
+            <a class="btn ghost small" routerLink="/panel/tickets/nuevo" [queryParams]="{ cliente: c.client_id, contrato: c.id }">Nuevo ticket</a>
+          }
+        </header>
+        @for (t of tickets(); track t.id) {
+          <p class="ticket-row">
+            <a class="link" [routerLink]="['/panel/tickets', t.id]">{{ t.folio }}</a> · {{ t.title }}
+            <span class="badge" [attr.data-status]="t.status === 'open' ? 'scheduled' : t.status === 'in_progress' ? 'in_transit' : 'delivered'">{{ ticketLabels[t.status] }}</span>
+          </p>
+        } @empty {
+          <p class="hint">Sin tickets.</p>
+        }
+      </section>
+    }
+
+    <app-documents-panel entityType="contract" [entityId]="c.id" title="Documentos del contrato" />
+  } @else {
+    <p class="error">{{ error() || 'Contrato no encontrado.' }}</p>
+  }
+</section>
+
+@if (dialog() === 'cancel') {
+  <div class="modal-backdrop" role="presentation" (click)="dialog.set(null)">
+    <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="c-cancel" (click)="$event.stopPropagation()">
+      <h2 id="c-cancel">Cancelar contrato</h2>
+      <p>El contrato deja de estar vigente y su renovación en curso se cierra.</p>
+      <div class="dialog-grid">
+        <label class="full">Motivo *<input [value]="reason()" (input)="reason.set(value($event))" maxlength="300" /></label>
+      </div>
+      @if (formError()) { <p class="error" role="alert">{{ formError() }}</p> }
+      <div class="dialog-actions">
+        <button type="button" class="secondary" (click)="dialog.set(null)">Volver</button>
+        <button type="button" class="danger" [disabled]="busy()" (click)="confirmCancel()">Cancelar contrato</button>
+      </div>
+    </section>
+  </div>
+}
+
+@if (dialog() === 'start') {
+  <div class="modal-backdrop" role="presentation" (click)="dialog.set(null)">
+    <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="c-start" (click)="$event.stopPropagation()">
+      <h2 id="c-start">Iniciar renovación</h2>
+      <p>La renovación queda "en proceso" mientras se negocia con el cliente.</p>
+      <div class="dialog-grid">
+        <label class="full">Notas<textarea maxlength="2000" [value]="notes()" (input)="notes.set(value($event))" placeholder="Ej: enviar propuesta con ajuste de precio"></textarea></label>
+      </div>
+      @if (formError()) { <p class="error" role="alert">{{ formError() }}</p> }
+      <div class="dialog-actions">
+        <button type="button" class="secondary" (click)="dialog.set(null)">Cancelar</button>
+        <button type="button" class="primary" [disabled]="busy()" (click)="confirmStart()">Iniciar</button>
+      </div>
+    </section>
+  </div>
+}
+
+@if (dialog() === 'complete') {
+  <div class="modal-backdrop" role="presentation" (click)="dialog.set(null)">
+    <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="c-complete" (click)="$event.stopPropagation()">
+      <h2 id="c-complete">Completar renovación</h2>
+      <p>Se genera un contrato nuevo con las mismas condiciones y el actual queda como renovado.</p>
+      <div class="dialog-grid">
+        <label>Inicio *<input type="date" [value]="newStart()" (input)="newStart.set(value($event))" /></label>
+        <label>Fin *<input type="date" [value]="newEnd()" (input)="newEnd.set(value($event))" /></label>
+        <label class="full">Monto sin IVA ({{ contract()?.currency }}) *<input type="number" min="0" step="0.01" [value]="newAmount()" (input)="newAmount.set(+value($event))" /></label>
+        <label class="full">Notas<input [value]="notes()" (input)="notes.set(value($event))" maxlength="300" /></label>
+      </div>
+      @if (formError()) { <p class="error" role="alert">{{ formError() }}</p> }
+      <div class="dialog-actions">
+        <button type="button" class="secondary" (click)="dialog.set(null)">Cancelar</button>
+        <button type="button" class="primary" [disabled]="busy()" (click)="confirmComplete()">Generar contrato nuevo</button>
+      </div>
+    </section>
+  </div>
+}
+
+@if (dialog() === 'decline') {
+  <div class="modal-backdrop" role="presentation" (click)="dialog.set(null)">
+    <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="c-decline" (click)="$event.stopPropagation()">
+      <h2 id="c-decline">No se renovará</h2>
+      <p>La renovación se cierra; el contrato sigue vigente hasta su fecha de fin.</p>
+      <div class="dialog-grid">
+        <label class="full">Motivo *<input [value]="reason()" (input)="reason.set(value($event))" maxlength="300" /></label>
+      </div>
+      @if (formError()) { <p class="error" role="alert">{{ formError() }}</p> }
+      <div class="dialog-actions">
+        <button type="button" class="secondary" (click)="dialog.set(null)">Volver</button>
+        <button type="button" class="danger" [disabled]="busy()" (click)="confirmDecline()">Cerrar renovación</button>
+      </div>
+    </section>
+  </div>
+}

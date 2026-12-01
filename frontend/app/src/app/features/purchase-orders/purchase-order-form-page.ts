@@ -6,6 +6,7 @@ import { forkJoin } from 'rxjs';
 
 import { CURRENCY_OPTIONS, DEFAULT_CURRENCY, formatMoney } from '../../core/models/currency.models';
 import { PERMISSIONS } from '../../core/models/permission.models';
+import { QuickSupplierDialog } from '../../shared/ui/quick-supplier-dialog/quick-supplier-dialog';
 import { Product } from '../../core/models/product.models';
 import { SavePurchaseOrderRequest } from '../../core/models/purchase-order.models';
 import { Quote, QuoteItem } from '../../core/models/quote.models';
@@ -62,7 +63,7 @@ type RowControl = AbstractControl;
  */
 @Component({
   selector: 'app-purchase-order-form-page',
-  imports: [ReactiveFormsModule, RouterLink, Combobox, RegisterConceptDialog, ManualConceptsReview],
+  imports: [ReactiveFormsModule, RouterLink, Combobox, RegisterConceptDialog, ManualConceptsReview, QuickSupplierDialog],
   templateUrl: './purchase-order-form-page.html',
   // Mismo diseño que el formulario de cotizaciones, más notas por concepto y el diálogo.
   styleUrls: ['../quotes/quote-form-page.scss', './purchase-order-form-page.scss'],
@@ -79,6 +80,13 @@ export class PurchaseOrderFormPage {
 
   readonly id = this.route.snapshot.paramMap.get('orderId');
   readonly suppliers = signal<Supplier[]>([]);
+  /** Alta rápida de proveedor sin salir de la orden. */
+  readonly quickSupplier = signal(false);
+  supplierCreated(supplier: Supplier): void {
+    this.suppliers.update((rows) => [...rows, supplier].sort((a, b) => a.company_name.localeCompare(b.company_name, 'es')));
+    this.quickSupplier.set(false);
+    this.form.controls.supplier_id.setValue(supplier.id);
+  }
   readonly products = signal<Product[]>([]);
   readonly quotes = signal<Quote[]>([]);
   /** Qué proveedor surte qué producto y a qué costo (proveedores activos). */
@@ -92,6 +100,7 @@ export class PurchaseOrderFormPage {
   readonly quantityStep = quantityStep;
   readonly quantityMin = quantityMin;
   readonly canRegisterProducts = this.has(PERMISSIONS.productsCreate);
+  readonly canCreateSuppliers = this.has(PERMISSIONS.suppliersCreate);
   readonly canLinkSuppliers = this.has(PERMISSIONS.suppliersUpdate);
 
   // Selección actual como señales, para que los filtros se recalculen solos.
@@ -258,7 +267,10 @@ export class PurchaseOrderFormPage {
         this.quotes.set(quotes);
         this.offers.set(offers);
         if (this.id) this.load(this.id);
-        else this.loading.set(false);
+        else {
+          this.prefillShortages();
+          this.loading.set(false);
+        }
       },
       error: () => this.fail(),
     });
@@ -290,8 +302,11 @@ export class PurchaseOrderFormPage {
     this.items.push(this.item());
   }
 
+  /** Quita el concepto; si es el único, limpia sus campos (y los filtros que dependen de él). */
   remove(index: number): void {
     if (this.items.length > 1) this.items.removeAt(index);
+    else this.items.setControl(0, this.item());
+    this.items.markAsDirty();
   }
 
   rowAmount(row: RowControl): number {
@@ -380,22 +395,48 @@ export class PurchaseOrderFormPage {
     if (this.items.length === 1 && !this.items.at(0).get('product_id')?.value && !this.items.at(0).get('description')?.value) {
       this.items.clear();
     }
-    for (const quoteItem of pending) {
-      const product = this.products().find((p) => p.id === quoteItem.product_id);
-      const offer = this.offerFor(quoteItem.product_id!);
-      const row = this.item({
-        product_id: quoteItem.product_id,
-        quote_item_id: quoteItem.id,
-        description: quoteItem.description,
-        supplier_sku: offer?.supplier_sku ?? '',
-        quantity: quoteItem.quantity,
-        unit_cost: offer ? Number(offer.cost) : 0,
-        tax_rate: product ? Number(product.tax_rate) : 16,
-      });
-      applyQuantityRule(row.controls.quantity, product?.unit_allows_fractions ?? true);
-      this.items.push(row);
-    }
+    for (const quoteItem of pending) this.items.push(this.quoteRow(quoteItem, Number(quoteItem.quantity)));
     this.notice.set(`Se agregaron ${pending.length} concepto${pending.length === 1 ? '' : 's'} de la cotización.`);
+  }
+
+  /** Concepto de la orden a partir de una partida de la cotización. */
+  private quoteRow(quoteItem: QuoteItem, quantity: number) {
+    const product = this.products().find((p) => p.id === quoteItem.product_id);
+    const offer = this.offerFor(quoteItem.product_id!);
+    const row = this.item({
+      product_id: quoteItem.product_id,
+      quote_item_id: quoteItem.id,
+      description: quoteItem.description,
+      supplier_sku: offer?.supplier_sku ?? '',
+      quantity,
+      unit_cost: offer ? Number(offer.cost) : 0,
+      tax_rate: product ? Number(product.tax_rate) : 16,
+    });
+    applyQuantityRule(row.controls.quantity, product?.unit_allows_fractions ?? true);
+    return row;
+  }
+
+  /**
+   * Desde Entregas: `?cotizacion=<id>&faltantes=<partida>:<cantidad>,…` precarga la
+   * orden con lo que falta en existencia para surtir esa cotización.
+   */
+  private prefillShortages(): void {
+    const params = this.route.snapshot.queryParamMap;
+    const quote = this.quotes().find((q) => q.id === params.get('cotizacion'));
+    const missing = new Map<string, number>();
+    for (const pair of (params.get('faltantes') ?? '').split(',')) {
+      const [itemId, quantity] = pair.split(':');
+      if (itemId && Number(quantity) > 0) missing.set(itemId, Number(quantity));
+    }
+    if (!quote || !missing.size) return;
+    const rows = quote.items.filter((x) => x.product_id && missing.has(x.id));
+    if (!rows.length) return;
+    this.form.controls.quote_id.setValue(quote.id);
+    this.items.clear();
+    for (const quoteItem of rows) this.items.push(this.quoteRow(quoteItem, missing.get(quoteItem.id)!));
+    this.notice.set(
+      `Se agregaron ${rows.length} concepto${rows.length === 1 ? '' : 's'} que faltan en existencia para la entrega. Elige el proveedor.`,
+    );
   }
 
   // --- Registrar un concepto manual en el catálogo -----------------------------

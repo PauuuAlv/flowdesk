@@ -6,6 +6,7 @@
       <p>Registra a quién le compras, sus condiciones de pago, tiempos de entrega y costos.</p>
     </div>
     <div class="header-tools">
+      <app-data-transfer entity="suppliers" [also]="['supplier_prices']" (imported)="load()" />
       @if (canCreate) {
         <a class="primary-action" routerLink="/panel/proveedores/nuevo">Nuevo proveedor</a>
       }

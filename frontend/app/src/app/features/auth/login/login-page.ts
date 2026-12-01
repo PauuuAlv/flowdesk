@@ -143,6 +143,12 @@ export class LoginPage {
       return 'Tu empresa está inhabilitada. Contacta al administrador de Flowdesk.';
     if (error.status === 401)
       return 'Correo o contraseña incorrectos. Verifica tus datos e intenta de nuevo.';
+    if (error.status === 429) {
+      // Límite de intentos (RNF-008): el servidor indica cuántos segundos esperar.
+      const seconds = Number(error.error?.detail?.retry_after ?? error.headers?.get('Retry-After') ?? 0);
+      const minutes = Math.max(1, Math.ceil(seconds / 60));
+      return `Demasiados intentos fallidos. Por seguridad, espera ${minutes} ${minutes === 1 ? 'minuto' : 'minutos'} antes de volver a intentar.`;
+    }
     return 'No fue posible iniciar sesión. Intenta nuevamente.';
   }
 }

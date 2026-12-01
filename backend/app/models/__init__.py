@@ -21,6 +21,12 @@ from app.models.notification import Notification
 from app.models.push_subscription import PushSubscription
 from app.models.supplier import Supplier, SupplierProduct
 from app.models.purchase_order import PurchaseOrder, PurchaseOrderItem
+from app.models.supplier_payment import SupplierPayment
+from app.models.delivery import Delivery, DeliveryEvidence, DeliveryItem
+from app.models.inventory import InventoryMovement
+from app.models.finance import CommissionPayment, OperationExpense
+from app.models.client_payment import ClientPayment
+from app.models.crm_service import Contract, Document, Lead, RefreshSession, Renewal, Ticket, TicketComment
 
 __all__ = [
     "PasswordResetToken",
@@ -55,4 +61,19 @@ __all__ = [
     "SupplierProduct",
     "PurchaseOrder",
     "PurchaseOrderItem",
+    "SupplierPayment",
+    "Delivery",
+    "DeliveryItem",
+    "DeliveryEvidence",
+    "InventoryMovement",
+    "OperationExpense",
+    "CommissionPayment",
+    "Lead",
+    "Contract",
+    "Renewal",
+    "Ticket",
+    "TicketComment",
+    "Document",
+    "RefreshSession",
+    "ClientPayment",
 ]

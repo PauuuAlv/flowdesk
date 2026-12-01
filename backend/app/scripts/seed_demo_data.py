@@ -3,11 +3,18 @@
 Uso (dentro del contenedor backend):
     python -m app.scripts.seed_demo_data            # empresa 'lenovo'
     python -m app.scripts.seed_demo_data <slug>     # otra empresa
+    python -m app.scripts.seed_demo_data <slug> --pagos
+        # solo agrega pagos de prueba a las órdenes demo que aún no tienen
+    python -m app.scripts.seed_demo_data <slug> --operaciones
+        # solo agrega inventario, entregas, gastos y una comisión de prueba
+    python -m app.scripts.seed_demo_data <slug> --cobros
+        # solo agrega inventario, entregas, gastos y una comisión de prueba
 
 Crea: vendedores, marcas, categorías, productos y servicios, clientes con
 contactos, proveedores con su lista de precios, oportunidades en todas las
 etapas (con historial), actividades (pasadas y próximas), cotizaciones en
-todos los estados y órdenes de compra.
+todos los estados, órdenes de compra, pagos a proveedores, inventario,
+entregas, gastos de operación y una comisión liquidada.
 
 Es idempotente: si la empresa ya tiene el cliente marcador
 (compras@demo-abarrotes-lupita.mx) no hace nada.
@@ -38,11 +45,23 @@ from app.models.purchase_order import PurchaseOrder, PurchaseOrderItem
 from app.models.quote import Quote, QuoteItem
 from app.models.role import Role
 from app.models.supplier import Supplier, SupplierProduct
+from app.models.supplier_payment import SupplierPayment
+from app.models.delivery import Delivery, DeliveryItem
+from app.models.finance import CommissionPayment, OperationExpense
+from app.models.client_payment import ClientPayment
+from app.models.inventory import InventoryMovement
 from app.models.tenant import Tenant
 from app.models.user import User
 from app.security.password import hash_password
+from app.services import inventory, payables
+from app.services import profitability
 
 MARKER_EMAIL = "compras@demo-abarrotes-lupita.mx"
+DEMO_ORDER_NOTE = "Orden de compra de prueba."
+DEMO_PAYMENT_NOTE = "Pago de prueba."
+DEMO_OPERATION_NOTE = "Dato de prueba."
+DEMO_COLLECTION_NOTE = "Cobro de prueba."
+DEMO_QUOTE_NOTE = "Precios sujetos a disponibilidad. Entrega de 3 a 5 días hábiles."
 DEMO_PASSWORD = "Demo1234!"
 MONEY = Decimal("0.01")
 rng = random.Random(20261127)
@@ -351,7 +370,7 @@ def seed(slug: str) -> None:
             quote = Quote(tenant_id=tid, sequence=sequence, prefix=tenant.quote_prefix or "COT", client_id=opp.client_id,
                           opportunity_id=opp.id, owner_user_id=opp.owner_user_id, issue_date=issue,
                           valid_until=issue + timedelta(days=validity), currency="MXN", tax_rate=0, status=status,
-                          notes="Precios sujetos a disponibilidad. Entrega de 3 a 5 días hábiles.")
+                          notes=DEMO_QUOTE_NOTE)
             subtotal = discount_total = Decimal("0")
             for position, product in enumerate(rng.sample(mxn_products, rng.randint(1, 5)), 1):
                 qty = Decimal(rng.choice([1, 1, 2, 3, 5, 10]))
@@ -383,7 +402,7 @@ def seed(slug: str) -> None:
                                   quote_id=quote.id if quote else None, owner_user_id=rng.choice(sellers).id,
                                   issue_date=issue, expected_date=issue + timedelta(days=supplier.lead_time_days or 5),
                                   currency="MXN", payment_terms=supplier.payment_terms, credit_days=supplier.credit_days,
-                                  status=status, notes="Orden de compra de prueba.")
+                                  status=status, notes=DEMO_ORDER_NOTE)
             subtotal = tax = Decimal("0")
             for position, (product, qty, cost, quote_item_id) in enumerate(lines, 1):
                 amount = money(qty * cost)
@@ -415,6 +434,12 @@ def seed(slug: str) -> None:
                      for sku in rng.sample(skus, min(len(skus), rng.randint(1, 3)))]
             build_order(supplier, lines, None, po_statuses[(index + 2) % len(po_statuses)])
 
+        db.flush()
+        add_demo_payments(db, tid)
+        db.flush()
+        add_demo_collections(db, tid)
+        db.flush()
+        add_demo_operations(db, tid)
         db.commit()
         print(
             f"[demo] '{tenant.name}' lista: {len(clients)} clientes, {len(products)} productos, "
@@ -428,5 +453,272 @@ def seed(slug: str) -> None:
         db.close()
 
 
+def add_demo_payments(db, tenant_id) -> int:
+    """Pagos de prueba para que cuentas por pagar no muestre todo vencido.
+
+    Solo toca órdenes demo (nota DEMO_ORDER_NOTE) enviadas o recibidas que aún
+    no tienen pagos:
+    - Recibida: pagada completa en su vencimiento (o hoy, si vence después).
+    - Recibida parcialmente: anticipo del 50 %.
+    - Enviada con condición de anticipo: pagada completa al emitirse.
+    - Enviada a crédito o contado: sin pagos (queda por pagar).
+    """
+    orders = db.query(PurchaseOrder).filter(
+        PurchaseOrder.tenant_id == tenant_id,
+        PurchaseOrder.notes == DEMO_ORDER_NOTE,
+        PurchaseOrder.status.in_(["sent", "partial", "received"]),
+    ).order_by(PurchaseOrder.sequence).all()
+    created = 0
+    for order in orders:
+        if order.payments:
+            continue
+        if order.status == "received":
+            amount, paid_on = order.total, min(payables.due_date(order), TODAY)
+        elif order.status == "partial":
+            amount, paid_on = money(order.total / 2), min(order.issue_date + timedelta(days=3), TODAY)
+        elif order.payment_terms == "advance":
+            amount, paid_on = order.total, order.issue_date
+        else:
+            continue
+        if amount <= 0:
+            continue
+        order.payments.append(SupplierPayment(
+            tenant_id=tenant_id, supplier_id=order.supplier_id, payment_date=max(paid_on, order.issue_date),
+            amount=amount, currency=order.currency, method="transfer",
+            reference=f"SPEI-DEMO-{order.sequence:04d}", notes=DEMO_PAYMENT_NOTE, status="applied",
+        ))
+        created += 1
+    return created
+
+
+def add_demo_operations(db, tenant_id) -> dict:
+    """Inventario, entregas, gastos y una comisión de prueba (idempotente).
+
+    - Recepciones de órdenes demo sin entrada de inventario → entradas.
+    - Existencia mínima en algunos productos (uno queda "por reabastecer").
+    - Para las cotizaciones aceptadas sin entregas: la primera se entrega (si
+      hay existencias) y la segunda queda programada para mañana.
+    - Un gasto de flete en las dos primeras operaciones y la comisión
+      liquidada de la primera.
+    """
+    created = {"entradas": 0, "minimos": 0, "entregas": 0, "gastos": 0, "comisiones": 0}
+    tenant = db.query(Tenant).filter(Tenant.id == tenant_id).one()
+    actor = db.query(User).filter_by(tenant_id=tenant_id, status="active").first()
+
+    orders = db.query(PurchaseOrder).filter(
+        PurchaseOrder.tenant_id == tenant_id,
+        PurchaseOrder.notes == DEMO_ORDER_NOTE,
+        PurchaseOrder.status.in_(["partial", "received"]),
+    ).order_by(PurchaseOrder.sequence).all()
+    for order in orders:
+        if db.query(InventoryMovement.id).filter(InventoryMovement.purchase_order_id == order.id).first():
+            continue
+        folio = f"{order.prefix or 'OC'}-{order.issue_date.year}-{order.sequence:04d}"
+        for item in order.items:
+            if item.received_quantity > 0 and inventory.tracks_stock(item.product):
+                inventory.apply_movement(
+                    db, item.product, item.received_quantity, movement_type="in", source="purchase_receipt",
+                    tenant_id=tenant_id, user_id=actor.id if actor else None,
+                    movement_date=min(order.expected_date or order.issue_date, TODAY),
+                    unit_cost=item.unit_cost, currency=order.currency, purchase_order_id=order.id, reference=folio,
+                )
+                created["entradas"] += 1
+    db.flush()
+
+    has_minimums = db.query(Product.id).filter(Product.tenant_id == tenant_id, Product.min_stock > 0).first()
+    stocked = [] if has_minimums else db.query(Product).filter(
+        Product.tenant_id == tenant_id, Product.item_type == "product", Product.stock_quantity > 0,
+    ).order_by(Product.stock_quantity, Product.name).all()
+    if stocked:
+        # El de menor existencia queda justo en su mínimo (aviso de reabastecer);
+        # a otros cinco se les pone un mínimo que todavía no alcanzan.
+        stocked[0].min_stock = stocked[0].stock_quantity
+        created["minimos"] += 1
+        for product in [p for p in stocked[1:] if p.stock_quantity > 2][:5]:
+            product.min_stock = Decimal("2")
+            created["minimos"] += 1
+
+    # Solo cotizaciones creadas por este script (no toca las capturadas a mano).
+    quotes = db.query(Quote).filter(
+        Quote.tenant_id == tenant_id, Quote.status == "accepted", Quote.notes == DEMO_QUOTE_NOTE,
+    ).order_by(Quote.sequence).all()
+    sequence = db.query(Delivery.sequence).filter_by(tenant_id=tenant_id).order_by(Delivery.sequence.desc()).limit(1).scalar() or 0
+    has_demo_deliveries = db.query(Delivery.id).filter(
+        Delivery.tenant_id == tenant_id, Delivery.notes == DEMO_OPERATION_NOTE,
+    ).first()
+    candidates = [] if has_demo_deliveries else [
+        q for q in quotes if not db.query(Delivery.id).filter(Delivery.quote_id == q.id).first()
+    ]
+    delivered_one = scheduled_one = False
+    for quote in candidates:
+        lines = [i for i in quote.items if i.quantity > 0]
+        stock_ok = all(
+            not inventory.tracks_stock(i.product) or i.product.stock_quantity >= i.quantity for i in lines
+        )
+        if not delivered_one and not stock_ok:
+            continue
+        sequence += 1
+        delivery = Delivery(
+            tenant_id=tenant_id, sequence=sequence, prefix="ENT", quote_id=quote.id, client_id=quote.client_id,
+            owner_user_id=quote.owner_user_id, address="Av. Revolución 300, Col. Centro, Pachuca, Hgo.",
+            contact_name=quote.client.contact_name, contact_phone=quote.client.phone, notes=DEMO_OPERATION_NOTE,
+            scheduled_date=TODAY if not delivered_one else TODAY + timedelta(days=1), status="scheduled",
+            items=[
+                DeliveryItem(quote_item_id=i.id, product_id=i.product_id, position=n, description=i.description,
+                             quantity=i.quantity)
+                for n, i in enumerate(lines, 1)
+            ],
+        )
+        db.add(delivery)
+        db.flush()
+        if not delivered_one:
+            folio = f"ENT-{TODAY.year}-{sequence:04d}"
+            for item in delivery.items:
+                if inventory.tracks_stock(item.product):
+                    inventory.apply_movement(
+                        db, item.product, -item.quantity, movement_type="out", source="delivery",
+                        tenant_id=tenant_id, user_id=actor.id if actor else None, movement_date=TODAY,
+                        delivery_id=delivery.id, reference=folio, notes=f"Entrega a {quote.client.company_name}",
+                    )
+            delivery.status = "delivered"
+            delivery.delivered_at = NOW
+            delivery.received_by = quote.client.contact_name
+            delivered_one = True
+        else:
+            scheduled_one = True
+        created["entregas"] += 1
+        if delivered_one and scheduled_one:
+            break
+
+    for quote in quotes[:2]:
+        if db.query(OperationExpense.id).filter(OperationExpense.quote_id == quote.id).first():
+            continue
+        db.add(OperationExpense(
+            tenant_id=tenant_id, quote_id=quote.id, expense_date=quote.issue_date + timedelta(days=3),
+            category="freight", description="Flete de entrega", amount=money(quote.total * Decimal("0.02") or 350),
+            currency=quote.currency, notes=DEMO_OPERATION_NOTE,
+        ))
+        created["gastos"] += 1
+    db.flush()
+
+    if quotes and not db.query(CommissionPayment.id).filter(CommissionPayment.tenant_id == tenant_id).first():
+        # La comisión liquidada de ejemplo es la de una operación con costo completo.
+        complete = [op for op in profitability.operations(db, tenant, quotes) if not op.has_missing_cost]
+        op = complete[0] if complete else None
+        if op and op.commission_amount > 0:
+            db.add(CommissionPayment(
+                tenant_id=tenant_id, quote_id=op.quote.id, user_id=op.quote.owner_user_id, basis=op.commission_basis,
+                base_amount=op.commission_base, rate=op.commission_rate, amount=op.commission_amount,
+                currency=op.currency, paid_date=TODAY, reference="NOMINA-DEMO", notes=DEMO_OPERATION_NOTE,
+                status="applied",
+            ))
+            created["comisiones"] += 1
+    return created
+
+
+def add_demo_collections(db, tenant_id) -> int:
+    """Cobros de prueba de las ventas demo (idempotente).
+
+    - Condiciones de pago de clientes demo: la mitad a crédito 30 días.
+    - Ventas con comisión ya liquidada: cobradas por completo (la comisión solo
+      se liquida con la venta cobrada).
+    - Del resto, alternando: una cobrada completa, una con anticipo del 50 % y
+      una sin cobrar.
+    """
+    if db.query(ClientPayment.id).filter(
+        ClientPayment.tenant_id == tenant_id, ClientPayment.notes == DEMO_COLLECTION_NOTE
+    ).first():
+        return 0
+    quotes = db.query(Quote).filter(
+        Quote.tenant_id == tenant_id, Quote.status == "accepted", Quote.notes == DEMO_QUOTE_NOTE,
+    ).order_by(Quote.sequence).all()
+    for index, client in enumerate({q.client_id: q.client for q in quotes}.values()):
+        if index % 2 == 0:
+            client.payment_terms, client.credit_days = "credit", 30
+    paid_commissions = {
+        row[0] for row in db.query(CommissionPayment.quote_id).filter(
+            CommissionPayment.tenant_id == tenant_id, CommissionPayment.status == "applied"
+        ).all()
+    }
+    created = 0
+    for index, quote in enumerate(quotes):
+        plan = "full" if quote.id in paid_commissions else ("full", "half", "none")[index % 3]
+        if plan == "none":
+            continue
+        amounts = [money(quote.total)] if plan == "full" else [money(quote.total / 2)]
+        if plan == "full" and quote.id not in paid_commissions:
+            half = money(quote.total / 2)
+            amounts = [half, money(quote.total) - half]
+        for n, amount in enumerate(amounts):
+            db.add(ClientPayment(
+                tenant_id=tenant_id, quote_id=quote.id, client_id=quote.client_id,
+                payment_date=min(quote.issue_date + timedelta(days=5 + 20 * n), TODAY), amount=amount,
+                currency=quote.currency, method="transfer", reference=f"SPEI-CLI-{quote.sequence:04d}-{n + 1}",
+                notes=DEMO_COLLECTION_NOTE, status="applied",
+            ))
+            created += 1
+    return created
+
+
+def seed_collections(slug: str) -> None:
+    db = SessionLocal()
+    try:
+        tenant = db.query(Tenant).filter(Tenant.slug == slug).first()
+        if not tenant:
+            print(f"[demo] No existe la empresa con slug '{slug}'.")
+            return
+        created = add_demo_collections(db, tenant.id)
+        db.commit()
+        print(f"[demo] '{tenant.name}': {created} cobros de prueba agregados.")
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()
+
+
+def seed_operations(slug: str) -> None:
+    db = SessionLocal()
+    try:
+        tenant = db.query(Tenant).filter(Tenant.slug == slug).first()
+        if not tenant:
+            print(f"[demo] No existe la empresa con slug '{slug}'.")
+            return
+        created = add_demo_operations(db, tenant.id)
+        db.commit()
+        print(f"[demo] '{tenant.name}': " + ", ".join(f"{v} {k}" for k, v in created.items()) + ".")
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()
+
+
+def seed_payments(slug: str) -> None:
+    db = SessionLocal()
+    try:
+        tenant = db.query(Tenant).filter(Tenant.slug == slug).first()
+        if not tenant:
+            print(f"[demo] No existe la empresa con slug '{slug}'.")
+            return
+        created = add_demo_payments(db, tenant.id)
+        db.commit()
+        print(f"[demo] '{tenant.name}': {created} pagos de prueba agregados.")
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()
+
+
 if __name__ == "__main__":
-    seed(sys.argv[1] if len(sys.argv) > 1 else "lenovo")
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    target = args[0] if args else "lenovo"
+    if "--pagos" in sys.argv:
+        seed_payments(target)
+    elif "--operaciones" in sys.argv:
+        seed_operations(target)
+    elif "--cobros" in sys.argv:
+        seed_collections(target)
+    else:
+        seed(target)

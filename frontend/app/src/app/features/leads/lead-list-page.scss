@@ -1,0 +1,40 @@
+.actions-cell {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.4rem 0.7rem;
+  min-width: 14rem;
+}
+.status-select {
+  padding: 0.4rem 0.5rem;
+  border: 1px solid var(--flowdesk-border);
+  border-radius: 0.45rem;
+  background: #fff;
+  font: inherit;
+  font-size: 0.82rem;
+}
+/* En seguimiento: el color de su etapa en el pipeline. */
+.badge[data-lead='open'] {
+  color: var(--stage, var(--flowdesk-info));
+  background: color-mix(in srgb, var(--stage, var(--flowdesk-info)) 14%, #fff);
+}
+.badge[data-lead='converted'] {
+  color: var(--flowdesk-success-ink);
+  background: var(--flowdesk-success-bg);
+}
+.badge[data-lead='discarded'] {
+  color: var(--flowdesk-danger-ink);
+  background: var(--flowdesk-danger-bg);
+}
+.wide-dialog {
+  width: min(40rem, 100%);
+}
+.choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+}
+.filters input[type='search'] {
+  min-width: 14rem;
+}

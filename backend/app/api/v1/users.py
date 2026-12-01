@@ -17,6 +17,7 @@ from app.schemas.access_control import (
 )
 from app.schemas.user import InviteUserRequest, InviteUserResponse
 from app.security.permissions import require_permission
+from app.security.user_auth import get_current_user
 from app.services.email import EmailService, get_email_service
 from app.services.saas_limits import ensure_tenant_capacity
 from app.security.tokens import generate_raw_token, hash_token
@@ -47,6 +48,22 @@ def _serialize_member(user: User) -> TenantMemberResponse:
         role_name=role.name if role else "Sin rol",
         status=_member_status(user.status),
     )
+
+
+@router.get("/options")
+def user_options(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> list[dict]:
+    """Personas activas de la empresa para elegir responsable en un formulario
+    (solo id y nombre; el detalle de usuarios sigue protegido por users.view)."""
+    users = (
+        db.query(User)
+        .filter(User.tenant_id == current_user.tenant_id, User.status == "active")
+        .order_by(User.full_name, User.email)
+        .all()
+    )
+    return [{"id": str(u.id), "name": u.full_name or u.email} for u in users]
 
 
 @router.get("", response_model=list[TenantMemberResponse])

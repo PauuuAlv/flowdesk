@@ -42,6 +42,11 @@ export class AuthService {
     return this.http.post<TokenResponse>(`${this.baseUrl}/refresh`, request);
   }
 
+  /** Revoca el refresh token en el servidor (cierre de sesión real). */
+  logout(refreshToken: string): Observable<void> {
+    return this.http.post<void>(`${this.baseUrl}/logout`, { refresh_token: refreshToken });
+  }
+
   me(): Observable<UserMeResponse> {
     return this.http.get<UserMeResponse>(`${this.baseUrl}/me`);
   }

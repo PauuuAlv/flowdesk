@@ -21,6 +21,10 @@ class DashboardMetrics(BaseModel):
     overdue_activities: int
     pending_quotes: int
     accepted_quotes_value: list[MoneyTotal]
+    open_tickets: int = 0
+    urgent_tickets: int = 0
+    new_leads: int = 0
+    contracts_to_renew: int = 0
 
 
 class PipelineStage(BaseModel):
@@ -51,8 +55,19 @@ class DashboardQuote(BaseModel):
     status: str
 
 
+class DashboardTicket(BaseModel):
+    id: str
+    folio: str
+    title: str
+    client_name: str
+    priority: str
+    status: str
+    assignee_name: str | None
+
+
 class DashboardResponse(BaseModel):
     metrics: DashboardMetrics
     pipeline: list[PipelineStage]
     upcoming_activities: list[DashboardActivity]
     recent_quotes: list[DashboardQuote]
+    open_tickets: list[DashboardTicket] = []

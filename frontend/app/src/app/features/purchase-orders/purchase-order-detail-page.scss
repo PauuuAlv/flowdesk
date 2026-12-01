@@ -8,11 +8,11 @@ header button.primary {
 }
 header button.ghost {
   color: var(--flowdesk-navy) !important;
-  background: #eef1f3;
+  background: var(--flowdesk-subtle);
 }
 header button.danger {
-  color: #963a30 !important;
-  background: #fff0ed;
+  color: var(--flowdesk-danger-ink) !important;
+  background: var(--flowdesk-danger-bg);
 }
 .notice,
 .error {
@@ -22,14 +22,14 @@ header button.danger {
   font-size: 0.85rem;
 }
 .notice {
-  color: #245f3d;
-  background: #eef8f1;
-  border: 1px solid #b9ddc5;
+  color: var(--flowdesk-success-ink);
+  background: var(--flowdesk-success-bg);
+  border: 1px solid var(--flowdesk-success-border);
 }
 .error {
-  color: #842b22;
-  background: #fff1ef;
-  border: 1px solid #efb8b1;
+  color: var(--flowdesk-danger-ink);
+  background: var(--flowdesk-danger-bg);
+  border: 1px solid var(--flowdesk-danger-border);
 }
 .parties a {
   color: var(--flowdesk-navy-light);
@@ -41,7 +41,7 @@ header button.danger {
   font-size: 0.75rem;
 }
 td.complete {
-  color: #17673b;
+  color: var(--flowdesk-success-ink);
   font-weight: 750;
 }
 
@@ -78,7 +78,7 @@ td.complete {
   font-size: 0.88rem;
 }
 .dialog .error {
-  color: #842b22;
+  color: var(--flowdesk-danger-ink);
 }
 .receive-list {
   display: grid;
@@ -117,13 +117,13 @@ td.complete {
 }
 .dialog-actions .secondary {
   color: var(--flowdesk-navy) !important;
-  background: #eef1f3;
+  background: var(--flowdesk-subtle);
 }
 .dialog-actions .primary {
   background: var(--flowdesk-navy);
 }
 .dialog-actions .danger {
-  background: #b0432f;
+  background: var(--flowdesk-danger);
 }
 
 .send-summary {
@@ -133,7 +133,7 @@ td.complete {
   margin: 0 0 1rem;
   padding: 0.85rem 1rem;
   font-size: 0.85rem;
-  background: #f6f8fa;
+  background: var(--flowdesk-surface-alt);
   border: 1px solid var(--flowdesk-border);
   border-radius: 0.55rem;
 }
@@ -146,7 +146,7 @@ td.complete {
   overflow-wrap: anywhere;
 }
 .send-summary .missing {
-  color: #963a30;
+  color: var(--flowdesk-danger-ink);
   font-style: normal;
 }
 .send-message {

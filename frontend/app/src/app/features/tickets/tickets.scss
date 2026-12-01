@@ -1,0 +1,116 @@
+.badge[data-priority='low'] {
+  color: var(--flowdesk-muted);
+  background: var(--flowdesk-subtle);
+}
+.badge[data-priority='normal'] {
+  color: var(--flowdesk-info);
+  background: var(--flowdesk-info-bg);
+}
+.badge[data-priority='high'] {
+  color: var(--flowdesk-warning-ink);
+  background: var(--flowdesk-warning-bg);
+}
+.badge[data-priority='urgent'] {
+  color: #fff;
+  background: var(--flowdesk-danger);
+}
+.badge[data-ticket='open'] {
+  color: var(--flowdesk-info);
+  background: var(--flowdesk-info-bg);
+}
+.badge[data-ticket='in_progress'] {
+  color: var(--flowdesk-warning-ink);
+  background: var(--flowdesk-warning-bg);
+}
+.badge[data-ticket='resolved'] {
+  color: var(--flowdesk-success-ink);
+  background: var(--flowdesk-success-bg);
+}
+.badge[data-ticket='closed'] {
+  color: var(--flowdesk-muted);
+  background: var(--flowdesk-subtle);
+}
+.filters input[type='search'] {
+  min-width: 14rem;
+}
+.form-actions {
+  justify-content: flex-end;
+  margin-top: 1rem;
+}
+.description {
+  margin: 0;
+  color: var(--flowdesk-navy);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.timeline {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+.timeline li {
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--flowdesk-border);
+  border-left: 4px solid var(--flowdesk-info);
+  border-radius: 0.55rem;
+}
+.timeline li.internal {
+  border-left-color: #d78d36;
+  background: #fffaf2;
+}
+.timeline li.system {
+  border-left-color: var(--flowdesk-border);
+  background: var(--flowdesk-surface-alt);
+}
+.timeline .meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.75rem;
+  margin-bottom: 0.35rem;
+  color: var(--flowdesk-muted);
+  font-size: 0.78rem;
+}
+.timeline .meta strong {
+  color: var(--flowdesk-navy);
+}
+.timeline p {
+  margin: 0;
+  color: var(--flowdesk-navy);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.reply textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 5rem;
+  padding: 0.7rem;
+  border: 1px solid var(--flowdesk-border);
+  border-radius: 0.45rem;
+  font: inherit;
+  resize: vertical;
+}
+.reply-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin-top: 0.6rem;
+}
+.reply-actions label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--flowdesk-navy);
+  font-size: 0.85rem;
+  font-weight: 650;
+}
+.reply-actions select {
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--flowdesk-border);
+  border-radius: 0.45rem;
+  background: #fff;
+  font: inherit;
+}

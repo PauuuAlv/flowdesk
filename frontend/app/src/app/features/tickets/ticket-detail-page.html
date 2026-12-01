@@ -1,0 +1,119 @@
+<section class="module">
+  <a class="back" routerLink="/panel/tickets">← Tickets</a>
+
+  @if (loading()) {
+    <div class="state">Cargando…</div>
+  } @else if (ticket(); as t) {
+    <header class="page-head">
+      <div>
+        <p class="eyebrow">
+          Ticket · <span class="badge" [attr.data-ticket]="t.status">{{ statusLabels[t.status] }}</span>
+          <span class="badge" [attr.data-priority]="t.priority">{{ priorityLabels[t.priority] }}</span>
+        </p>
+        <h1>{{ t.folio }}</h1>
+        <p class="lead">{{ t.title }}</p>
+      </div>
+      @if (canUpdate) {
+        <div class="actions">
+          <a class="btn ghost" [routerLink]="['/panel/tickets', t.id, 'editar']">Editar o reasignar</a>
+          @if (t.status === 'open') {
+            <button type="button" class="btn ghost" (click)="quickStatus('in_progress')">Atender</button>
+          }
+          @if (t.status === 'open' || t.status === 'in_progress') {
+            <button type="button" class="btn primary" (click)="quickStatus('resolved')">Marcar resuelto</button>
+          }
+          @if (t.status === 'resolved') {
+            <button type="button" class="btn ghost" (click)="quickStatus('closed')">Cerrar</button>
+            <button type="button" class="btn ghost" (click)="quickStatus('in_progress')">Reabrir</button>
+          }
+        </div>
+      }
+    </header>
+
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+    @if (t.is_overdue) {
+      <p class="warning">El ticket pasó su fecha límite ({{ t.due_date }}).</p>
+    }
+
+    <section class="card">
+      <dl class="facts">
+        <div><dt>Cliente</dt><dd><a class="link" [routerLink]="['/panel/clientes', t.client_id, 'editar']">{{ t.client_name }}</a></dd></div>
+        <div><dt>Contacto</dt><dd>{{ t.contact_name || '—' }}</dd></div>
+        @if (t.contract_folio) {
+          <div><dt>Contrato</dt><dd><a class="link" [routerLink]="['/panel/contratos', t.contract_id]">{{ t.contract_folio }}</a></dd></div>
+        }
+        <div><dt>Categoría</dt><dd>{{ categoryLabels[t.category] }}</dd></div>
+        <div><dt>Responsable</dt><dd>{{ t.assignee_name || 'Sin asignar' }}</dd></div>
+        <div><dt>Reportó</dt><dd>{{ t.reporter_name }} · {{ when(t.created_at) }}</dd></div>
+        <div><dt>Fecha límite</dt><dd>{{ t.due_date || 'Sin fecha' }}</dd></div>
+        @if (t.resolved_at) {
+          <div><dt>Resuelto</dt><dd>{{ when(t.resolved_at) }}</dd></div>
+        }
+      </dl>
+    </section>
+
+    @if (t.description) {
+      <section class="card">
+        <header><h2>Descripción</h2></header>
+        <p class="description">{{ t.description }}</p>
+      </section>
+    }
+
+    <section class="card">
+      <header>
+        <div>
+          <h2>Seguimiento</h2>
+          <p>Comentarios y cambios de estado, del más antiguo al más reciente.</p>
+        </div>
+      </header>
+      @if (t.comments.length) {
+        <ul class="timeline">
+          @for (c of t.comments; track c.id) {
+            <li [class.internal]="c.is_internal && c.status_change !== 'assignment'" [class.system]="c.status_change === 'assignment'">
+              <div class="meta">
+                <strong>{{ c.user_name }}</strong>
+                <span>{{ when(c.created_at) }}</span>
+                @if (c.is_internal && c.status_change !== 'assignment') {
+                  <span>Nota interna</span>
+                }
+                @if (statusChange(c)) {
+                  <span>{{ statusChange(c) }}</span>
+                }
+              </div>
+              <p>{{ c.body }}</p>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="hint">Aún no hay seguimiento.</p>
+      }
+
+      @if (canUpdate) {
+        <div class="reply">
+          <textarea aria-label="Comentario" maxlength="5000" placeholder="Escribe el seguimiento…" [value]="body()" (input)="body.set(value($event))"></textarea>
+          <div class="reply-actions">
+            <label
+              >Estado
+              <select (change)="nextStatus.set($any(value($event)))">
+                <option value="" [selected]="!nextStatus()">Sin cambio ({{ statusLabels[t.status] }})</option>
+                @for (s of statuses; track s[0]) {
+                  @if (s[0] !== t.status) {
+                    <option [value]="s[0]" [selected]="s[0] === nextStatus()">{{ s[1] }}</option>
+                  }
+                }
+              </select></label
+            >
+            <label><input type="checkbox" [checked]="internal()" (change)="internal.set(!internal())" /> Nota interna</label>
+            <button type="button" class="btn navy" [disabled]="busy()" (click)="send()">{{ busy() ? 'Guardando…' : 'Agregar seguimiento' }}</button>
+          </div>
+        </div>
+      }
+    </section>
+
+    <app-documents-panel entityType="ticket" [entityId]="t.id" title="Archivos del ticket" />
+  } @else {
+    <p class="error">{{ error() || 'Ticket no encontrado.' }}</p>
+  }
+</section>

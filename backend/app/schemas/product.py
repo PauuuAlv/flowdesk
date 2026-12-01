@@ -67,6 +67,8 @@ class ProductResponse(ProductPayload):
     unit_abbreviation: str
     # Si la cantidad puede llevar decimales (según su unidad de medida).
     unit_allows_fractions: bool
+    stock_quantity: Decimal = Decimal("0")
+    min_stock: Decimal = Decimal("0")
     brand_name: str | None
     status: ProductStatus
     created_at: datetime

@@ -11,13 +11,14 @@ import {
 } from '../../core/models/purchase-order.models';
 import { PurchaseOrderService } from '../../core/services/purchase-order.service';
 import { SessionService } from '../../core/services/session.service';
+import { PurchaseOrderPayments } from './purchase-order-payments';
 import { fractionalQuantityMessage, quantityStep } from '../../core/validators/quantity.validator';
 
 type PendingAction = 'sent' | 'cancelled' | null;
 
 @Component({
   selector: 'app-purchase-order-detail-page',
-  imports: [RouterLink],
+  imports: [RouterLink, PurchaseOrderPayments],
   templateUrl: './purchase-order-detail-page.html',
   // Mismo diseño que el detalle de cotización, más estados y diálogos propios.
   styleUrls: ['../quotes/quote-detail-page.scss', './purchase-order-status.scss', './purchase-order-detail-page.scss'],
@@ -45,6 +46,7 @@ export class PurchaseOrderDetailPage {
   readonly canUpdate = this.has(PERMISSIONS.purchaseOrdersUpdate);
   readonly canStatus = this.has(PERMISSIONS.purchaseOrdersStatus);
   readonly canReceive = this.has(PERMISSIONS.purchaseOrdersReceive);
+  readonly canViewPayments = this.has(PERMISSIONS.paymentsView);
   readonly paymentLabel = purchaseOrderPaymentLabel;
   readonly quantityStep = quantityStep;
 

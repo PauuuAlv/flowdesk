@@ -13,6 +13,20 @@
     </button>
     @if (menuOpen()) {
       <div class="kebab-menu" role="menu">
+        @if (also().length) {
+          @for (o of options(); track o.key) {
+            @if (o.canExport) {
+              <button type="button" role="menuitem" [disabled]="exporting()" (click)="menuOpen.set(false); exportData(o.key)">
+                <span aria-hidden="true">↓</span>Exportar {{ o.label }}
+              </button>
+            }
+            @if (o.canImport) {
+              <button type="button" role="menuitem" (click)="menuOpen.set(false); openImport(o.key)">
+                <span aria-hidden="true">↑</span>Importar {{ o.label }}
+              </button>
+            }
+          }
+        } @else {
         @if (canExport()) {
           <button type="button" role="menuitem" [disabled]="exporting()" (click)="menuOpen.set(false); exportData()">
             <span aria-hidden="true">↓</span>{{ exporting() ? 'Exportando…' : 'Exportar CSV' }}
@@ -22,6 +36,7 @@
           <button type="button" role="menuitem" (click)="menuOpen.set(false); openImport()">
             <span aria-hidden="true">↑</span>Importar CSV
           </button>
+        }
         }
       </div>
     }
@@ -58,8 +73,8 @@
       @if (isAll()) {
         <p>
           Sube el ZIP que genera <strong>Exportar todo</strong> (puedes editar sus CSV o quitar los que no quieras
-          actualizar). Se procesan en orden: catálogos, productos, servicios, clientes, pipelines, oportunidades,
-          actividades y cotizaciones.
+          actualizar). Se procesan en orden: catálogos, productos, clientes, pipelines, oportunidades, actividades,
+          cotizaciones, proveedores, compras, inventario, prospectos, contratos, tickets y cobranza.
         </p>
       } @else {
         <p>{{ info()?.hint }}</p>

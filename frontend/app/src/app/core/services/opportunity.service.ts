@@ -31,8 +31,11 @@ export class OpportunityService {
       params: { include_inactive: includeInactive, search, ...(pipelineId ? { pipeline_id: pipelineId } : {}) },
     });
   }
-  pipelines(includeInactive = false): Observable<Pipeline[]> {
-    return this.http.get<Pipeline[]>('/api/pipelines', { params: { include_inactive: includeInactive } });
+  /** Pipelines de oportunidades; `includeLeads` agrega el de prospectos (para configurar sus etapas). */
+  pipelines(includeInactive = false, includeLeads = false): Observable<Pipeline[]> {
+    return this.http.get<Pipeline[]>('/api/pipelines', {
+      params: { include_inactive: includeInactive, include_leads: includeLeads },
+    });
   }
   savePipeline(body: SavePipelineRequest, id?: string): Observable<Pipeline> {
     return id

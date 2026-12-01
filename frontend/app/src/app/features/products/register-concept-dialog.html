@@ -16,7 +16,7 @@
         ><span class="field-head"
           >Unidad *
           @if (canManageCatalogs) {
-            <button type="button" class="add-link" (click)="openQuickAdd('unit', $event)">+ Nueva</button>
+            <a class="add-link" role="button" tabindex="0" (click)="openQuickAdd('unit', $event)" (keydown.enter)="openQuickAdd('unit', $event)">+ Nueva</a>
           }</span
         ><select (change)="unitId.set(value($event))">
           @for (unit of unitsFor(itemType()); track unit.id) {
@@ -30,7 +30,7 @@
         ><span class="field-head"
           >Categoría
           @if (canManageCatalogs) {
-            <button type="button" class="add-link" (click)="openQuickAdd('category', $event)">+ Nueva</button>
+            <a class="add-link" role="button" tabindex="0" (click)="openQuickAdd('category', $event)" (keydown.enter)="openQuickAdd('category', $event)">+ Nueva</a>
           }</span
         ><select (change)="categoryId.set(value($event))">
           <option value="" [selected]="!categoryId()">Sin categoría</option>
@@ -43,7 +43,7 @@
         ><span class="field-head"
           >Marca
           @if (canManageCatalogs) {
-            <button type="button" class="add-link" (click)="openQuickAdd('brand', $event)">+ Nueva</button>
+            <a class="add-link" role="button" tabindex="0" (click)="openQuickAdd('brand', $event)" (keydown.enter)="openQuickAdd('brand', $event)">+ Nueva</a>
           }</span
         ><select (change)="brandId.set(value($event))">
           <option value="" [selected]="!brandId()">Sin marca</option>

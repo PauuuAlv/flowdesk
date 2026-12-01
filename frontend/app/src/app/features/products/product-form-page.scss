@@ -23,7 +23,7 @@ header {
 }
 h1 {
   margin: 0;
-  font-size: clamp(2rem, 4vw, 3.2rem);
+  font-size: var(--flowdesk-font-h1);
 }
 header p:last-child,
 .section-title p {
@@ -31,14 +31,14 @@ header p:last-child,
 }
 header > a,
 .form-actions a {
-  color: #275d78;
+  color: var(--flowdesk-info);
   font-weight: 750;
   text-decoration: none;
 }
 .message {
   padding: 0.85rem 1rem;
-  color: #98372f;
-  background: #fdecea;
+  color: var(--flowdesk-danger-ink);
+  background: var(--flowdesk-danger-bg);
   border-radius: 0.5rem;
 }
 .card {
@@ -107,7 +107,7 @@ label small {
   padding: 0 0.8rem;
   place-items: center;
   color: var(--flowdesk-muted);
-  background: #f4f7f8;
+  background: var(--flowdesk-surface-alt);
 }
 .prefix input,
 .suffix input {
@@ -119,7 +119,7 @@ label small {
   flex: 0 0 6.25rem;
   width: 6.25rem;
   color: var(--flowdesk-navy-light);
-  background: #f4f7f8;
+  background: var(--flowdesk-surface-alt);
   border: 0;
   border-left: 1px solid var(--flowdesk-border);
   border-radius: 0;
@@ -171,7 +171,7 @@ label > span.field-head {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--flowdesk-navy-light, #275d78);
+  color: var(--flowdesk-navy-light, var(--flowdesk-info));
   font-size: 0.74rem;
   font-weight: 750;
   cursor: pointer;

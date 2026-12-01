@@ -8,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
 from app.middleware.audit import AuditContextMiddleware
 from app.middleware.tenant import TenantContextMiddleware
-from app.api.v1 import activities, audit, auth, clients, company_settings, contacts, dashboard, data_transfer, notifications, opportunities, opportunity_stages, pipelines, platform_admin, platform_roles, product_catalogs, products, purchase_orders, quotes, roles, suppliers, tenant_plan, users
+from app.api.v1 import activities, audit, auth, clients, collections, company_settings, contacts, contracts, dashboard, data_transfer, deliveries, documents, leads, tickets, inventory, notifications, opportunities, opportunity_stages, pipelines, platform_admin, platform_roles, product_catalogs, products, profitability, purchase_orders, quotes, reports, roles, supplier_payments, suppliers, tenant_plan, users
 
 logger = logging.getLogger("flowdesk")
 
@@ -96,6 +96,23 @@ app.include_router(products.router, prefix="/api/products", tags=["products"])
 app.include_router(product_catalogs.router, prefix="/api/product-catalogs", tags=["product-catalogs"])
 app.include_router(suppliers.router, prefix="/api/suppliers", tags=["suppliers"])
 app.include_router(purchase_orders.router, prefix="/api/purchase-orders", tags=["purchase-orders"])
+app.include_router(
+    supplier_payments.order_payments_router,
+    prefix="/api/purchase-orders/{order_id}/payments",
+    tags=["supplier-payments"],
+)
+app.include_router(supplier_payments.payables_router, prefix="/api/payables", tags=["supplier-payments"])
+app.include_router(inventory.router, prefix="/api/inventory", tags=["inventory"])
+app.include_router(deliveries.router, prefix="/api/deliveries", tags=["deliveries"])
+app.include_router(profitability.router, prefix="/api/profitability", tags=["profitability"])
+app.include_router(reports.router, prefix="/api/reports", tags=["reports"])
+app.include_router(leads.router, prefix="/api/leads", tags=["leads"])
+app.include_router(collections.quote_router, prefix="/api/quotes/{quote_id}/collections", tags=["collections"])
+app.include_router(collections.receivables_router, prefix="/api/receivables", tags=["collections"])
+app.include_router(contracts.router, prefix="/api/contracts", tags=["contracts"])
+app.include_router(contracts.renewals_router, prefix="/api/renewals", tags=["contracts"])
+app.include_router(tickets.router, prefix="/api/tickets", tags=["tickets"])
+app.include_router(documents.router, prefix="/api/documents", tags=["documents"])
 app.include_router(
     suppliers.product_suppliers_router,
     prefix="/api/products/{product_id}/suppliers",

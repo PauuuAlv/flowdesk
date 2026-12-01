@@ -1,0 +1,133 @@
+<section class="module">
+  <header class="page-head">
+    <div>
+      <p class="eyebrow">Comercial</p>
+      <h1>Contratos</h1>
+      <p class="lead">Acuerdos con clientes, su vigencia y las renovaciones por atender.</p>
+    </div>
+    <div class="actions">
+      <app-data-transfer entity="contracts" (imported)="load()" />
+      @if (canCreate) {
+        <a class="btn primary" routerLink="/panel/contratos/nuevo">Nuevo contrato</a>
+      }
+    </div>
+  </header>
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+  @if (notice()) {
+    <p class="notice" role="status">{{ notice() }}</p>
+  }
+
+  @if (loading()) {
+    <div class="state">Cargando…</div>
+  } @else {
+    <div class="summary-cards">
+      <article class="good"><small>Vigentes</small><strong>{{ counts().active }}</strong><span>Fuera del periodo de aviso</span></article>
+      <article [class.warn]="counts().expiring > 0"><small>Por renovar</small><strong>{{ counts().expiring }}</strong><span>Dentro de su aviso de renovación</span></article>
+      <article [class.bad]="counts().expired > 0"><small>Vencidos</small><strong>{{ counts().expired }}</strong><span>Activos con fecha de fin pasada</span></article>
+      <article><small>Renovaciones abiertas</small><strong>{{ pendingRenewals() }}</strong><span>Pendientes o en proceso</span></article>
+    </div>
+
+    <div class="toolbar">
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" [class.active]="tab() === 'contracts'" (click)="tab.set('contracts')">Contratos</button>
+        <button type="button" role="tab" [class.active]="tab() === 'renewals'" (click)="tab.set('renewals')">Renovaciones ({{ pendingRenewals() }})</button>
+      </div>
+      @if (tab() === 'contracts') {
+        <div class="filters">
+          <input type="search" placeholder="Folio, título o cliente" aria-label="Buscar" [value]="search()" (input)="search.set(value($event))" />
+          <select aria-label="Estado" (change)="statusFilter.set($any(value($event)))">
+            <option value="current">Activos (vigentes, por renovar y vencidos)</option>
+            <option value="active">Vigentes</option>
+            <option value="expiring">Por renovar</option>
+            <option value="expired">Vencidos</option>
+            <option value="renewed">Renovados</option>
+            <option value="cancelled">Cancelados</option>
+            <option value="all">Todos</option>
+          </select>
+          <button type="button" class="btn ghost small" (click)="export()" [disabled]="!visible().length">Exportar CSV</button>
+        </div>
+      }
+    </div>
+
+    @if (tab() === 'contracts') {
+      <div class="table-wrap">
+        <table class="data">
+          <thead>
+            <tr>
+              <th>Contrato</th>
+              <th>Cliente</th>
+              <th>Vigencia</th>
+              <th class="num">Monto</th>
+              <th>Estado</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (c of visible(); track c.id) {
+              <tr [class.highlight]="c.effective_status === 'expiring' || c.effective_status === 'expired'">
+                <td>
+                  <a class="link" [routerLink]="['/panel/contratos', c.id]">{{ c.folio }}</a>
+                  <small>{{ c.title }}</small>
+                </td>
+                <td>{{ c.client_name }}<small>{{ c.owner_name }}</small></td>
+                <td>{{ c.start_date }} → {{ c.end_date }}<small>{{ c.status === 'active' ? daysLabel(c.days_to_end) : '' }}</small></td>
+                <td class="num">{{ money(c.amount, c.currency) }}<small>{{ billingLabels[c.billing_frequency] }}</small></td>
+                <td><span class="badge" [attr.data-contract]="c.effective_status">{{ statusLabels[c.effective_status] }}</span></td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="5" class="hint">
+                  {{ contracts().length ? 'No hay contratos con estos filtros.' : 'Aún no hay contratos. Genéralos desde una cotización aceptada o con «Nuevo contrato».' }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <div class="table-wrap">
+        <table class="data">
+          <thead>
+            <tr>
+              <th>Contrato</th>
+              <th>Cliente</th>
+              <th>Fin</th>
+              <th class="num">Monto</th>
+              <th>Renovación</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of renewals(); track (r.id ?? r.contract_id)) {
+              <tr [class.highlight]="r.status === 'pending'">
+                <td><a class="link" [routerLink]="['/panel/contratos', r.contract_id]">{{ r.contract_folio }}</a><small>{{ r.contract_title }}</small></td>
+                <td>{{ r.client_name }}<small>{{ r.owner_name }}</small></td>
+                <td>{{ r.end_date }}<small>{{ r.status === 'pending' || r.status === 'in_progress' ? daysLabel(r.days_to_end) : '' }}</small></td>
+                <td class="num">{{ money(r.amount, r.currency) }}</td>
+                <td>
+                  <span class="badge" [attr.data-renewal]="r.status">{{ renewalLabels[r.status] }}</span>
+                  @if (r.outcome_notes) {
+                    <small>{{ r.outcome_notes }}</small>
+                  }
+                </td>
+                <td class="num">
+                  @if (r.status === 'pending' && canUpdate) {
+                    <button type="button" class="btn navy small" [disabled]="busy()" (click)="startRenewal(r)">Iniciar renovación</button>
+                  } @else if (r.status === 'in_progress') {
+                    <a class="link" [routerLink]="['/panel/contratos', r.contract_id]">Completar</a>
+                  } @else if (r.new_contract_id) {
+                    <a class="link" [routerLink]="['/panel/contratos', r.new_contract_id]">Ver contrato nuevo</a>
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="6" class="hint">No hay contratos por renovar. Aquí aparecen cuando entran en su periodo de aviso.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+</section>

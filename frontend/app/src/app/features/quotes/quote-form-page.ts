@@ -1,3 +1,4 @@
+import { QuickClientDialog } from '../../shared/ui/quick-client-dialog/quick-client-dialog';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -25,7 +26,7 @@ import {
 } from '../../core/validators/quantity.validator';
 @Component({
   selector: 'app-quote-form-page',
-  imports: [ReactiveFormsModule, RouterLink, Combobox, RegisterConceptDialog, ManualConceptsReview],
+  imports: [ReactiveFormsModule, RouterLink, Combobox, RegisterConceptDialog, ManualConceptsReview, QuickClientDialog],
   templateUrl: './quote-form-page.html',
   styleUrl: './quote-form-page.scss',
 })
@@ -40,6 +41,17 @@ export class QuoteFormPage {
   private router = inject(Router);
   id = this.route.snapshot.paramMap.get('quoteId');
   clients = signal<Client[]>([]);
+  /** Alta rápida de cliente sin salir del formulario. */
+  protected readonly quickClient = signal(false);
+  protected readonly canQuickClient = Boolean(
+    inject(SessionService).getUser()?.permissions?.includes(PERMISSIONS.clientsCreate),
+  );
+  protected clientCreated(client: Client): void {
+    this.clients.update((rows) => [...rows, client].sort((a, b) => a.company_name.localeCompare(b.company_name, 'es')));
+    this.quickClient.set(false);
+    this.form.controls.client_id.setValue(client.id);
+    this.form.controls.client_id.markAsDirty();
+  }
   opportunities = signal<Opportunity[]>([]);
   users = signal<OpportunityAssignee[]>([]);
   products = signal<Product[]>([]);
@@ -210,8 +222,11 @@ export class QuoteFormPage {
   add() {
     this.items.push(this.item());
   }
+  /** Quita el concepto; si es el único, limpia sus campos (y los filtros que dependen de él). */
   remove(i: number) {
     if (this.items.length > 1) this.items.removeAt(i);
+    else this.items.setControl(0, this.item());
+    this.items.markAsDirty();
   }
   selectProduct(i: number, id: string) {
     const product = this.products().find((x) => x.id === id);

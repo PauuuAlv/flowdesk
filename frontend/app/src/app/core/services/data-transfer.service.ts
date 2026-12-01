@@ -14,7 +14,20 @@ export type DataEntity =
   | 'pipelines'
   | 'opportunities'
   | 'activities'
-  | 'quotes';
+  | 'quotes'
+  | 'suppliers'
+  | 'supplier_prices'
+  | 'purchase_orders'
+  | 'supplier_payments'
+  | 'stock'
+  | 'leads'
+  | 'contracts'
+  | 'tickets'
+  | 'client_payments'
+  | 'expenses'
+  | 'deliveries'
+  | 'inventory_movements'
+  | 'commissions';
 
 export interface DataEntityInfo {
   key: DataEntity;
@@ -23,6 +36,8 @@ export interface DataEntityInfo {
   view: PermissionCode;
   import: PermissionCode[];
   hint: string;
+  /** Registros que genera el sistema: se exportan pero no se importan. */
+  exportOnly?: boolean;
 }
 
 export const DATA_ENTITIES: DataEntityInfo[] = [
@@ -51,7 +66,43 @@ export const DATA_ENTITIES: DataEntityInfo[] = [
     hint: 'Con ID se actualizan; sin ID se crean. Las fechas usan el formato AAAA-MM-DD HH:MM.' },
   { key: 'quotes', label: 'Cotizaciones', view: PERMISSIONS.quotesView,
     import: [PERMISSIONS.quotesCreate, PERMISSIONS.quotesUpdate],
-    hint: 'Una fila por partida; las filas con el mismo folio forman una cotización. Los totales se recalculan.' },
+    hint: 'Una fila por partida; las filas con el mismo folio forman una cotización. Si sus partidas ya tienen compras o entregas, se conservan.' },
+  { key: 'suppliers', label: 'Proveedores', view: PERMISSIONS.suppliersView,
+    import: [PERMISSIONS.suppliersCreate, PERMISSIONS.suppliersUpdate],
+    hint: 'Se identifican por su RFC (o por su nombre si no tienen RFC).' },
+  { key: 'supplier_prices', label: 'Precios de proveedores', view: PERMISSIONS.suppliersView,
+    import: [PERMISSIONS.suppliersUpdate],
+    hint: 'Una fila por proveedor y producto: costo, clave del proveedor, días de entrega y pedido mínimo.' },
+  { key: 'purchase_orders', label: 'Órdenes de compra', view: PERMISSIONS.purchaseOrdersView,
+    import: [PERMISSIONS.purchaseOrdersCreate, PERMISSIONS.purchaseOrdersUpdate],
+    hint: 'Una fila por partida. Se crean como borrador; las ya enviadas o recibidas no se modifican.' },
+  { key: 'supplier_payments', label: 'Pagos a proveedores', view: PERMISSIONS.paymentsView,
+    import: [PERMISSIONS.paymentsCreate],
+    hint: 'Por folio de la orden. Solo se agregan; uno con la misma referencia (o fecha y monto) se omite.' },
+  { key: 'stock', label: 'Existencias de inventario', view: PERMISSIONS.inventoryView,
+    import: [PERMISSIONS.inventoryAdjust],
+    hint: 'Por código de producto. Si la existencia cambia se registra un ajuste por conteo en el kárdex.' },
+  { key: 'inventory_movements', label: 'Kárdex de inventario', view: PERMISSIONS.inventoryView, import: [],
+    hint: 'Historial de entradas, salidas y ajustes. Solo exportación.', exportOnly: true },
+  { key: 'deliveries', label: 'Entregas', view: PERMISSIONS.deliveriesView, import: [],
+    hint: 'Una fila por partida entregada o programada. Solo exportación.', exportOnly: true },
+  { key: 'leads', label: 'Prospectos', view: PERMISSIONS.leadsView,
+    import: [PERMISSIONS.leadsCreate, PERMISSIONS.leadsUpdate],
+    hint: 'Se identifican por su correo (o nombre y empresa). La conversión se hace desde el sistema.' },
+  { key: 'contracts', label: 'Contratos', view: PERMISSIONS.contractsView,
+    import: [PERMISSIONS.contractsCreate, PERMISSIONS.contractsUpdate],
+    hint: 'Con folio se actualizan; sin folio se crean. El cliente se indica por su correo.' },
+  { key: 'tickets', label: 'Tickets de soporte', view: PERMISSIONS.ticketsView,
+    import: [PERMISSIONS.ticketsCreate, PERMISSIONS.ticketsUpdate],
+    hint: 'Con folio se actualizan; sin folio se crean. El seguimiento (comentarios) no se importa.' },
+  { key: 'client_payments', label: 'Cobros de clientes', view: PERMISSIONS.collectionsView,
+    import: [PERMISSIONS.collectionsCreate],
+    hint: 'Por folio de la cotización aceptada. Solo se agregan, sin duplicar ni exceder el saldo.' },
+  { key: 'expenses', label: 'Gastos de operación', view: PERMISSIONS.profitabilityView,
+    import: [PERMISSIONS.expensesManage],
+    hint: 'Por folio de la cotización aceptada. Uno igual (fecha, monto y concepto) se omite.' },
+  { key: 'commissions', label: 'Comisiones liquidadas', view: PERMISSIONS.profitabilityView, import: [],
+    hint: 'Liquidaciones y anulaciones de comisiones. Solo exportación.', exportOnly: true },
 ];
 
 export interface ImportResult {

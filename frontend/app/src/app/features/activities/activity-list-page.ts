@@ -61,7 +61,7 @@ export class ActivityListPage {
     { value: 'cancelled', label: 'Canceladas' },
   ];
   protected readonly clientOptions = computed<ComboOption[]>(() =>
-    this.distinct(this.items().map((x) => ({ value: x.client_id, label: x.client_name }))),
+    this.distinct(this.items().map((x) => ({ value: this.subjectKey(x), label: x.client_name }))),
   );
   protected readonly ownerOptions = computed<ComboOption[]>(() =>
     this.distinct(this.items().map((x) => ({ value: x.owner_user_id, label: x.owner_name }))),
@@ -81,6 +81,11 @@ export class ActivityListPage {
   protected readonly canCreate = this.has(PERMISSIONS.activitiesCreate);
   protected readonly canUpdate = this.has(PERMISSIONS.activitiesUpdate);
   protected readonly canComplete = this.has(PERMISSIONS.activitiesComplete);
+  /** Con permiso de ver, crear o editar actividades se pueden ver también las del equipo. */
+  protected readonly canViewAll =
+    this.has(PERMISSIONS.activitiesView) || this.canUpdate || this.canCreate;
+  /** Switch: de cajón, al entrar a la pantalla, solo las asignadas a mí. */
+  protected readonly onlyMine = signal(true);
   /** Actividad cuyo panel de recordatorios está abierto. */
   protected readonly remindersOpen = signal<string | null>(null);
   protected readonly remindersSaving = signal(false);
@@ -97,7 +102,7 @@ export class ActivityListPage {
       return (
         (!status.length || status.some((s) => (s === 'overdue' ? this.overdue(x) : x.status === s))) &&
         (!this.type().length || this.type().includes(x.activity_type)) &&
-        (!this.client().length || this.client().includes(x.client_id)) &&
+        (!this.client().length || this.client().includes(this.subjectKey(x))) &&
         (!this.owner().length || this.owner().includes(x.owner_user_id)) &&
         (!from || day >= from) &&
         (!to || day <= to) &&
@@ -146,7 +151,8 @@ export class ActivityListPage {
   }
   protected load() {
     this.loading.set(true);
-    this.service.list().subscribe({
+    this.error.set('');
+    this.service.list(this.onlyMine() ? 'mine' : 'all').subscribe({
       next: (x) => {
         this.items.set(x);
         this.loading.set(false);
@@ -181,6 +187,19 @@ export class ActivityListPage {
     this.owner.set([]);
     this.dateFrom.set('');
     this.dateTo.set('');
+  }
+  /** Cliente o prospecto de la actividad, para el filtro. */
+  private subjectKey(x: Activity): string {
+    return x.client_id ?? `lead:${x.lead_id}`;
+  }
+  protected toggleOnlyMine() {
+    this.onlyMine.update((value) => !value);
+    this.owner.set([]);
+    this.load();
+  }
+  /** Completar/cancelar: con permiso, o el responsable sus propias actividades. */
+  protected canChangeStatus(item: Activity): boolean {
+    return this.canComplete || item.owner_user_id === this.user?.id;
   }
   protected setView(view: 'list' | 'calendar') {
     this.view.set(view);

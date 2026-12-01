@@ -68,9 +68,9 @@
 .error {
   padding: 0.7rem 0.9rem;
   margin: 0 0 1rem;
-  color: #842b22;
-  background: #fff1ef;
-  border: 1px solid #efb8b1;
+  color: var(--flowdesk-danger-ink);
+  background: var(--flowdesk-danger-bg);
+  border: 1px solid var(--flowdesk-danger-border);
   border-radius: 0.5rem;
   font-size: 0.85rem;
 }
@@ -88,7 +88,7 @@
 }
 .dialog-actions .secondary {
   color: var(--flowdesk-navy);
-  background: #eef1f3;
+  background: var(--flowdesk-subtle);
 }
 .dialog-actions .primary {
   color: #fff;
@@ -106,7 +106,7 @@
   padding: 0;
   border: 0;
   background: none;
-  color: var(--flowdesk-navy-light, #275d78);
+  color: var(--flowdesk-navy-light, var(--flowdesk-info));
   font-size: 0.74rem;
   font-weight: 750;
   cursor: pointer;

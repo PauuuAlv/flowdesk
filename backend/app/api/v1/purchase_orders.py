@@ -42,6 +42,7 @@ from app.schemas.purchase_order import (
 from app.security.permissions import require_permission
 from app.services.audit_report import resolve_timezone
 from app.services.quantities import allows_fractions, ensure_quantity_allowed
+from app.services import inventory, payables
 from app.services.email import EmailAddress, EmailAttachment, EmailService, get_email_service
 
 router = APIRouter()
@@ -109,6 +110,11 @@ def _serialize(order: PurchaseOrder) -> PurchaseOrderResponse:
         total=order.total,
         status=order.status,
         notes=order.notes,
+        due_date=payables.due_date(order),
+        paid_amount=payables.paid_amount(order),
+        balance=payables.balance(order),
+        payment_status=payables.payment_status(order),
+        days_overdue=payables.days_overdue(order, payables.local_today()),
         items=[
             PurchaseOrderItemResponse(
                 id=str(x.id),
@@ -304,6 +310,9 @@ def update_purchase_order_status(
     allowed = {"draft": {"sent", "cancelled"}, "sent": {"cancelled"}}
     if payload.status not in allowed.get(order.status, set()):
         raise HTTPException(409, "Invalid purchase order status transition")
+    # Con pagos aplicados no se cancela: primero hay que anularlos.
+    if payload.status == "cancelled" and payables.paid_amount(order) > 0:
+        raise HTTPException(409, "Purchase order has payments")
     order.status = payload.status
     db.commit()
     db.refresh(order)
@@ -339,6 +348,25 @@ def receive_purchase_order(
     complete = all(x.received_quantity >= x.quantity for x in order.items)
     order.status = "received" if complete else "partial"
     folio = _serialize(order).folio
+    # Lo recibido entra al inventario al costo de la orden (solo productos).
+    today = payables.local_today()
+    for line in payload.items:
+        item = items[line.item_id]
+        if line.quantity > 0 and inventory.tracks_stock(item.product):
+            inventory.apply_movement(
+                db,
+                item.product,
+                line.quantity,
+                movement_type="in",
+                source="purchase_receipt",
+                tenant_id=user.tenant_id,
+                user_id=user.id,
+                movement_date=today,
+                unit_cost=item.unit_cost,
+                currency=order.currency,
+                purchase_order_id=order.id,
+                reference=folio,
+            )
     record_event(
         db,
         "purchase_order.received",

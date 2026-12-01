@@ -50,9 +50,9 @@ h2 {
 .error {
   padding: 0.65rem 0.8rem;
   margin: 0 0 1rem;
-  color: #842b22;
-  background: #fff1ef;
-  border: 1px solid #efb8b1;
+  color: var(--flowdesk-danger-ink);
+  background: var(--flowdesk-danger-bg);
+  border: 1px solid var(--flowdesk-danger-border);
   border-radius: 0.5rem;
   font-size: 0.82rem;
 }
@@ -69,7 +69,7 @@ h2 {
 }
 .quick-actions .secondary {
   color: var(--flowdesk-navy);
-  background: #eef1f3;
+  background: var(--flowdesk-subtle);
 }
 .quick-actions .primary {
   color: #fff;

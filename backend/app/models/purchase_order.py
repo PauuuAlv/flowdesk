@@ -40,6 +40,13 @@ class PurchaseOrder(BaseModel, TenantMixin):
     supplier = relationship("Supplier", lazy="joined")
     quote = relationship("Quote", lazy="joined")
     owner = relationship("User", lazy="joined")
+    payments = relationship(
+        "SupplierPayment",
+        back_populates="purchase_order",
+        cascade="all, delete-orphan",
+        lazy="selectin",
+        order_by="SupplierPayment.payment_date",
+    )
     items = relationship(
         "PurchaseOrderItem",
         cascade="all, delete-orphan",

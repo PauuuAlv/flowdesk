@@ -27,7 +27,7 @@ h3 {
   color: var(--flowdesk-navy);
 }
 h1 {
-  font-size: clamp(2rem, 5vw, 3.2rem);
+  font-size: var(--flowdesk-font-h1);
   letter-spacing: -0.04em;
 }
 header p:last-child,
@@ -45,9 +45,9 @@ header a,
 }
 .error {
   padding: 0.8rem;
-  color: #842b22;
-  background: #fff1ef;
-  border: 1px solid #efb8b1;
+  color: var(--flowdesk-danger-ink);
+  background: var(--flowdesk-danger-bg);
+  border: 1px solid var(--flowdesk-danger-border);
   border-radius: 0.5rem;
 }
 .filters {

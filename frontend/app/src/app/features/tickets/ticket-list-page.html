@@ -1,0 +1,85 @@
+<section class="module">
+  <header class="page-head">
+    <div>
+      <p class="eyebrow">Servicio</p>
+      <h1>Tickets de soporte</h1>
+      <p class="lead">Solicitudes de los clientes, quién las atiende y en qué van.</p>
+    </div>
+    <div class="actions">
+      <app-data-transfer entity="tickets" (imported)="load()" />
+      @if (canCreate) {
+        <a class="btn primary" routerLink="/panel/tickets/nuevo">Nuevo ticket</a>
+      }
+    </div>
+  </header>
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+
+  @if (loading()) {
+    <div class="state">Cargando…</div>
+  } @else {
+    <div class="summary-cards">
+      <article><small>Abiertos</small><strong>{{ counts().open }}</strong><span>{{ counts().unassigned }} sin responsable</span></article>
+      <article [class.bad]="counts().urgent > 0"><small>Urgentes o altos</small><strong>{{ counts().urgent }}</strong><span>Por atender primero</span></article>
+      <article [class.warn]="counts().overdue > 0"><small>Vencidos</small><strong>{{ counts().overdue }}</strong><span>Pasaron su fecha límite</span></article>
+      <article><small>Asignados a mí</small><strong>{{ counts().mine }}</strong><span>Abiertos</span></article>
+    </div>
+
+    <div class="toolbar">
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" [class.active]="tab() === 'open'" (click)="tab.set('open')">Abiertos ({{ counts().open }})</button>
+        <button type="button" role="tab" [class.active]="tab() === 'mine'" (click)="tab.set('mine')">Míos ({{ counts().mine }})</button>
+        <button type="button" role="tab" [class.active]="tab() === 'resolved'" (click)="tab.set('resolved')">Resueltos y cerrados</button>
+        <button type="button" role="tab" [class.active]="tab() === 'all'" (click)="tab.set('all')">Todos</button>
+      </div>
+      <div class="filters">
+        <input type="search" placeholder="Folio, título o cliente" aria-label="Buscar" [value]="search()" (input)="search.set(value($event))" />
+        <app-multi-select [options]="priorityOptions" [selected]="priorities()" ariaLabel="Prioridad" placeholder="Cualquier prioridad" (selectedChange)="priorities.set($event)" />
+        <button type="button" class="btn ghost small" (click)="export()" [disabled]="!visible().length">Exportar CSV</button>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table class="data">
+        <thead>
+          <tr>
+            <th>Ticket</th>
+            <th>Cliente</th>
+            <th>Prioridad</th>
+            <th>Responsable</th>
+            <th>Estado</th>
+            <th class="num">Seguimiento</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (t of visible(); track t.id) {
+            <tr [class.highlight]="t.is_overdue">
+              <td>
+                <a class="link" [routerLink]="['/panel/tickets', t.id]">{{ t.folio }}</a>
+                <small>{{ t.title }}</small>
+              </td>
+              <td>{{ t.client_name }}<small>{{ categoryLabels[t.category] }}{{ t.contract_folio ? ' · ' + t.contract_folio : '' }}</small></td>
+              <td><span class="badge" [attr.data-priority]="t.priority">{{ priorityLabels[t.priority] }}</span></td>
+              <td>{{ t.assignee_name || 'Sin asignar' }}</td>
+              <td>
+                <span class="badge" [attr.data-ticket]="t.status">{{ statusLabels[t.status] }}</span>
+                @if (t.is_overdue) {
+                  <small class="negative">Vencido ({{ t.due_date }})</small>
+                }
+              </td>
+              <td class="num">{{ t.comments_count }} {{ t.comments_count === 1 ? 'comentario' : 'comentarios' }}<small>Creado {{ age(t) }}</small></td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="6" class="hint">
+                {{ tickets().length ? 'No hay tickets en esta vista.' : 'Aún no hay tickets de soporte.' }}
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

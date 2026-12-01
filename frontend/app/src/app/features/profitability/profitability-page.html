@@ -1,0 +1,280 @@
+<section class="module">
+  <header class="page-head">
+    <div>
+      <p class="eyebrow">Finanzas</p>
+      <h1>Utilidad y comisiones</h1>
+      <p class="lead">Cuánto deja cada venta aceptada después de compras y gastos, y la comisión de cada vendedor.</p>
+    </div>
+    <div class="actions">
+      <app-data-transfer entity="expenses" [also]="['commissions']" (imported)="load()" />
+    </div>
+  </header>
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+  @if (notice()) {
+    <p class="notice" role="status">{{ notice() }}</p>
+  }
+
+  <div class="toolbar">
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" [class.active]="tab() === 'operations'" (click)="showTab('operations')">Operaciones</button>
+      <button type="button" role="tab" [class.active]="tab() === 'commissions'" (click)="showTab('commissions')">Comisiones liquidadas</button>
+      <button type="button" role="tab" [class.active]="tab() === 'settings'" (click)="showTab('settings')">Porcentajes de comisión</button>
+    </div>
+    @if (tab() === 'operations') {
+      <div class="filters">
+        <label class="inline">Del <input type="date" [value]="from()" (change)="from.set(value($event)); load()" /></label>
+        <label class="inline">al <input type="date" [value]="to()" (change)="to.set(value($event)); load()" /></label>
+      </div>
+    }
+  </div>
+
+  @if (tab() === 'operations') {
+    @if (loading()) {
+      <div class="state">Calculando…</div>
+    } @else {
+      @if (pendingReview().length) {
+        <div class="warning">
+          <strong>{{ pendingReview().length }} {{ pendingReview().length === 1 ? 'operación tiene' : 'operaciones tienen' }} partidas sin costo registrado.</strong>
+          {{
+            missingCostPolicy() === 'exclude'
+              ? 'No se suman a la utilidad hasta que captures su costo o confirmes que es correcta.'
+              : 'Su venta cuenta como utilidad completa y puede estar sobrestimada. Captura su costo o confirma que es correcta.'
+          }}
+          <ul>
+            @for (o of pendingReview(); track o.quote_id) {
+              <li>
+                <a class="link" [routerLink]="['/panel/utilidad', o.quote_id]">{{ o.quote_folio }}</a> · {{ o.owner_name }} con {{ o.client_name }}:
+                {{ money(o.missing_sale_amount, o.currency) }} vendidos sin costo
+              </li>
+            }
+          </ul>
+        </div>
+      }
+      <div class="summary-cards">
+        @for (t of visibleTotals(); track t.currency) {
+          <article>
+            <small>Venta · {{ t.currency }}</small>
+            <strong>{{ money(t.revenue, t.currency) }}</strong>
+            <span>{{ t.operations }} {{ t.operations === 1 ? 'operación' : 'operaciones' }} · sin IVA</span>
+          </article>
+          <article>
+            <small>Costo + gastos · {{ t.currency }}</small>
+            <strong>{{ money(+t.purchase_cost + +t.expenses, t.currency) }}</strong>
+            <span>Compras {{ money(t.purchase_cost, t.currency) }} · gastos {{ money(t.expenses, t.currency) }}</span>
+          </article>
+          <article [class.good]="+t.profit > 0" [class.bad]="+t.profit < 0">
+            <small>Utilidad vendida · {{ t.currency }}</small>
+            <strong>{{ money(t.profit, t.currency) }}</strong>
+            <span
+              >Margen {{ t.margin ?? '—' }}% · si se cobra todo
+              @if (t.excluded) {
+                · {{ t.excluded }} sin costo fuera de la suma
+              } @else if (t.pending_review) {
+                · {{ t.pending_review }} con costo incompleto
+              }
+            </span>
+          </article>
+          <article [class.good]="+t.realized_profit > 0" [class.bad]="+t.realized_profit < 0">
+            <small>Utilidad realizada · {{ t.currency }}</small>
+            <strong>{{ money(t.realized_profit, t.currency) }}</strong>
+            <span>Con lo cobrado · faltan {{ money(t.receivable, t.currency) }} por cobrar</span>
+          </article>
+          <article [class.warn]="+t.commission_pending > 0">
+            <small>Comisiones · {{ t.currency }}</small>
+            <strong>{{ money(t.commission_pending, t.currency) }}</strong>
+            <span>listas para liquidar · {{ money(t.commission_awaiting, t.currency) }} esperando cobro · {{ money(t.commission_paid, t.currency) }} liquidadas</span>
+          </article>
+        } @empty {
+          <article>
+            <small>Operaciones</small>
+            <strong>Sin ventas aceptadas</strong>
+            <span>En el periodo elegido</span>
+          </article>
+        }
+      </div>
+
+      <div class="toolbar">
+        <div class="filters">
+          <app-multi-select [options]="sellerOptions()" [selected]="sellers()" ariaLabel="Vendedor" placeholder="Todos los vendedores" (selectedChange)="sellers.set($event)" />
+          <app-multi-select [options]="commissionOptions" [selected]="commissionFilter()" ariaLabel="Comisión" placeholder="Cualquier comisión" (selectedChange)="commissionFilter.set($event)" />
+        </div>
+        <button type="button" class="btn ghost small" (click)="export()" [disabled]="!visible().length">Exportar CSV</button>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data">
+          <thead>
+            <tr>
+              <th>Operación</th>
+              <th>Vendedor</th>
+              <th class="num">Venta</th>
+              <th class="num">Costo</th>
+              <th class="num">Gastos</th>
+              <th class="num">Cobrado</th>
+              <th class="num">Utilidad</th>
+              <th class="num">Margen</th>
+              <th class="num">Comisión</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (o of visible(); track o.quote_id) {
+              <tr>
+                <td>
+                  <a class="link" [routerLink]="['/panel/utilidad', o.quote_id]">{{ o.quote_folio }}</a>
+                  <small>{{ o.client_name }} · {{ o.issue_date }}</small>
+                  @if (o.needs_cost_review) {
+                    <a class="negative review-link" [routerLink]="['/panel/utilidad', o.quote_id]" title="Hay partidas sin costo registrado"
+                      >⚠ Costo incompleto · revisar</a
+                    >
+                  } @else if (o.has_missing_cost && o.profit_confirmed) {
+                    <small title="Alguien confirmó que la utilidad es correcta">✓ Utilidad confirmada</small>
+                  }
+                </td>
+                <td>{{ o.owner_name }}</td>
+                <td class="num">{{ money(o.revenue, o.currency) }}</td>
+                <td class="num">{{ money(o.purchase_cost, o.currency) }}</td>
+                <td class="num">{{ money(o.expenses, o.currency) }}</td>
+                <td class="num">
+                  {{ money(o.collected, o.currency) }}
+                  <small [class.negative]="+o.balance > 0">{{ +o.balance > 0 ? 'Saldo ' + money(o.balance, o.currency) : 'Cobrada' }}</small>
+                </td>
+                <td class="num" [class.positive]="+o.profit > 0" [class.negative]="+o.profit < 0"><strong>{{ money(o.profit, o.currency) }}</strong></td>
+                <td class="num">{{ o.margin !== null ? o.margin + '%' : '—' }}</td>
+                <td class="num">
+                  {{ money(o.commission_amount, o.currency) }}
+                  <small><span class="badge" [attr.data-status]="o.commission_status">{{ commissionLabels[o.commission_status] }}</span></small>
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="9" class="hint">No hay operaciones (cotizaciones aceptadas) con estos filtros.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  } @else if (tab() === 'commissions') {
+    <div class="table-wrap">
+      <table class="data">
+        <thead>
+          <tr>
+            <th>Fecha de pago</th>
+            <th>Vendedor</th>
+            <th>Operación</th>
+            <th class="num">Base</th>
+            <th class="num">%</th>
+            <th class="num">Comisión</th>
+            <th>Referencia</th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (!paymentsLoaded()) {
+            <tr><td colspan="7" class="hint">Cargando…</td></tr>
+          }
+          @for (p of payments(); track p.id) {
+            <tr [class.muted]="p.status === 'voided'">
+              <td>{{ p.paid_date }}</td>
+              <td>{{ p.user_name }}</td>
+              <td><a class="link" [routerLink]="['/panel/utilidad', p.quote_id]">{{ p.quote_folio }}</a><small>{{ p.client_name }}</small></td>
+              <td class="num">{{ money(p.base_amount, p.currency) }}<small>{{ p.basis === 'profit' ? 'utilidad' : 'venta' }}</small></td>
+              <td class="num">{{ +p.rate }}%</td>
+              <td class="num"><strong [class.strike]="p.status === 'voided'">{{ money(p.amount, p.currency) }}</strong></td>
+              <td>
+                {{ p.reference ?? '—' }}
+                @if (p.status === 'voided') {
+                  <small class="negative">Anulada: {{ p.void_reason }}</small>
+                }
+              </td>
+            </tr>
+          } @empty {
+            @if (paymentsLoaded()) {
+              <tr><td colspan="7" class="hint">Aún no se liquidan comisiones. Se liquidan desde el detalle de cada operación.</td></tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    @if (settings(); as s) {
+      <section class="card">
+        <header>
+          <div>
+            <h2>Comisión de la empresa</h2>
+            <p>Se aplica a todos los vendedores que no tengan un porcentaje propio.</p>
+          </div>
+        </header>
+        <div class="form-grid">
+          <label
+            >Porcentaje (%)<input type="number" min="0" max="100" step="0.5" [value]="rate()" [disabled]="!canManageCommissions" (input)="rate.set(+value($event))"
+          /></label>
+          <label
+            >Se calcula sobre<select [disabled]="!canManageCommissions" (change)="basis.set($any(value($event)))">
+              <option value="profit" [selected]="basis() === 'profit'">La utilidad de la operación</option>
+              <option value="sales" [selected]="basis() === 'sales'">La venta sin IVA</option>
+            </select></label
+          >
+          <label class="full"
+            >Operaciones con conceptos sin costo<select
+              [disabled]="!canManageCommissions"
+              (change)="missingCostPolicy.set($any(value($event)))"
+            >
+              <option value="warn" [selected]="missingCostPolicy() === 'warn'">Sumarlas a la utilidad, con advertencia, hasta revisarlas</option>
+              <option value="exclude" [selected]="missingCostPolicy() === 'exclude'">No sumarlas a la utilidad hasta capturar su costo o confirmarlas</option>
+            </select>
+            <small class="hint"
+              >Una partida sin costo (concepto manual o producto sin costo ni proveedor) hace que su venta cuente como utilidad completa. En el detalle de
+              la operación puedes capturar su costo o confirmar que la utilidad es la correcta.</small
+            ></label
+          >
+        </div>
+      </section>
+      <section class="card">
+        <header>
+          <div>
+            <h2>Porcentaje por vendedor</h2>
+            <p>Déjalo vacío para usar el de la empresa ({{ rate() }}%).</p>
+          </div>
+        </header>
+        <div class="table-wrap">
+          <table class="data">
+            <thead>
+              <tr><th>Usuario</th><th>Rol</th><th class="num">Porcentaje propio</th></tr>
+            </thead>
+            <tbody>
+              @for (u of s.users; track u.user_id) {
+                <tr>
+                  <td>{{ u.name }}<small>{{ u.email }}</small></td>
+                  <td>{{ u.role ?? '—' }}</td>
+                  <td class="num rate-cell">
+                    <input
+                      type="number"
+                      min="0"
+                      max="100"
+                      step="0.5"
+                      [value]="userRates()[u.user_id] ?? ''"
+                      [placeholder]="rate() + ' (empresa)'"
+                      [disabled]="!canManageCommissions"
+                      (input)="setUserRate(u.user_id, value($event))"
+                      [attr.aria-label]="'Porcentaje de ' + u.name"
+                    />
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+      @if (canManageCommissions) {
+        <div class="actions end">
+          <button type="button" class="btn primary" [disabled]="saving()" (click)="saveSettings()">{{ saving() ? 'Guardando…' : 'Guardar porcentajes' }}</button>
+        </div>
+      } @else {
+        <p class="hint">Solo quien puede configurar comisiones cambia estos porcentajes.</p>
+      }
+    } @else {
+      <div class="state">Cargando…</div>
+    }
+  }
+</section>

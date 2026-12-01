@@ -44,7 +44,7 @@ header button {
 }
 h1 {
   margin: 0;
-  font-size: clamp(2.1rem, 5vw, 3.5rem);
+  font-size: var(--flowdesk-font-h1);
   letter-spacing: -0.035em;
 }
 .intro > p:last-child,
@@ -70,9 +70,9 @@ button {
   border-radius: 0.55rem;
 }
 .message.error {
-  color: #842b22;
-  background: #fff1ef;
-  border: 1px solid #efb8b1;
+  color: var(--flowdesk-danger-ink);
+  background: var(--flowdesk-danger-bg);
+  border: 1px solid var(--flowdesk-danger-border);
 }
 .metrics {
   display: grid;
@@ -151,7 +151,7 @@ app-multi-select {
   padding: 0.72rem 0.8rem;
   color: var(--flowdesk-ink);
   background: #fff;
-  border: 1px solid #cbd1d8;
+  border: 1px solid var(--flowdesk-border-strong);
   border-radius: 0.45rem;
   font: inherit;
 }
@@ -186,26 +186,26 @@ app-multi-select {
 }
 .tenant-top > strong {
   align-self: flex-start;
-  color: #275d78;
+  color: var(--flowdesk-info);
 }
 .status {
   display: inline-block;
   padding: 0.25rem 0.5rem;
   border-radius: 2rem;
-  color: #17663a;
-  background: #e9f7ef;
+  color: var(--flowdesk-success-ink);
+  background: var(--flowdesk-success-bg);
   font-size: 0.68rem;
   font-weight: 800;
   text-transform: uppercase;
 }
 .status.trial {
-  color: #805300;
-  background: #fff3d4;
+  color: var(--flowdesk-warning-ink);
+  background: var(--flowdesk-warning-bg);
 }
 .status.suspended,
 .status.cancelled {
-  color: #982f28;
-  background: #fdecea;
+  color: var(--flowdesk-danger-ink);
+  background: var(--flowdesk-danger-bg);
 }
 .usage {
   display: grid;
@@ -232,7 +232,7 @@ app-multi-select {
 .usage em {
   display: block;
   height: 100%;
-  background: #275d78;
+  background: var(--flowdesk-info);
   border-radius: inherit;
 }
 .subscription-data {
@@ -253,13 +253,13 @@ app-multi-select {
 .saving {
   display: block;
   margin-top: 0.6rem;
-  color: #275d78;
+  color: var(--flowdesk-info);
 }
 .details {
   display: block;
   padding: 0.75rem;
   margin-top: 0.8rem;
-  color: #275d78;
+  color: var(--flowdesk-info);
   border: 1px solid #aac2cf;
   border-radius: 0.45rem;
   font-size: 0.8rem;
@@ -358,7 +358,7 @@ select:disabled, app-combobox.is-disabled {
   align-self: start;
   padding: 1.5rem;
   background: #f4f8f6;
-  border: 1px solid #b8ddc4;
+  border: 1px solid var(--flowdesk-success-border);
   border-radius: 0.7rem;
 }
 .result h3 {

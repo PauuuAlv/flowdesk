@@ -28,6 +28,9 @@ def _serialize(client: Client) -> ClientResponse:
         contact_name=client.contact_name,
         email=client.email,
         phone=client.phone,
+        tax_id=client.tax_id,
+        payment_terms=client.payment_terms or "cash",
+        credit_days=client.credit_days or 0,
         status=client.status,
         notes=client.notes,
         created_at=client.created_at,
@@ -74,6 +77,9 @@ def create_client(
         contact_name=payload.contact_name,
         email=str(payload.email),
         phone=payload.phone,
+        tax_id=payload.tax_id,
+        payment_terms=payload.payment_terms,
+        credit_days=payload.credit_days if payload.payment_terms == "credit" else 0,
         notes=payload.notes,
         status="active",
     )
@@ -112,6 +118,8 @@ def update_client(
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Client email already exists")
     for field, value in payload.model_dump().items():
         setattr(client, field, value)
+    if client.payment_terms != "credit":
+        client.credit_days = 0
     ContactService(db).sync_primary_from_client(current_user.tenant_id, client)
     try:
         db.commit()
@@ -134,3 +142,68 @@ def update_client_status(
     db.commit()
     db.refresh(client)
     return _serialize(client)
+
+
+@router.get("/{client_id}/history")
+def client_history(
+    client_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_permission("clients.view")),
+) -> dict:
+    """RF-016: historial resumido del cliente. Cada sección solo se incluye si
+    el usuario tiene permiso de ver ese módulo."""
+    from app.api.v1.contracts import effective_status, folio as contract_folio
+    from app.api.v1.tickets import ticket_folio
+    from app.models.activity import Activity
+    from app.models.contact import Contact
+    from app.models.crm_service import Contract, Ticket
+    from app.models.opportunity import Opportunity
+    from app.models.quote import Quote
+    from app.services import payables
+    from app.services.access_control import get_user_permission_codes
+
+    client = _client_or_404(ClientRepository(db), current_user.tenant_id, client_id)
+    allowed = set(get_user_permission_codes(current_user))
+    today = payables.local_today()
+    result: dict = {"client_id": str(client.id)}
+
+    def scoped(model):
+        return db.query(model).filter(model.tenant_id == current_user.tenant_id, model.client_id == client.id)
+
+    result["contacts"] = scoped(Contact).count()
+    if "opportunities.view" in allowed:
+        rows = scoped(Opportunity).filter(Opportunity.archived_at.is_(None)).order_by(Opportunity.created_at.desc()).limit(10).all()
+        result["opportunities"] = [
+            {"id": str(o.id), "name": o.name, "stage": o.stage, "amount": str(o.amount), "currency": o.currency,
+             "closed": o.closed_at is not None, "date": o.created_at.date().isoformat()}
+            for o in rows
+        ]
+    if "quotes.view" in allowed:
+        rows = scoped(Quote).order_by(Quote.issue_date.desc()).limit(10).all()
+        result["quotes"] = [
+            {"id": str(q.id), "folio": f"{q.prefix or 'COT'}-{q.issue_date.year}-{q.sequence:04d}", "status": q.status,
+             "total": str(q.total), "currency": q.currency, "date": q.issue_date.isoformat()}
+            for q in rows
+        ]
+    if "contracts.view" in allowed:
+        rows = scoped(Contract).order_by(Contract.end_date.desc()).limit(10).all()
+        result["contracts"] = [
+            {"id": str(c.id), "folio": contract_folio(c), "title": c.title, "status": effective_status(c, today),
+             "end_date": c.end_date.isoformat(), "amount": str(c.amount), "currency": c.currency}
+            for c in rows
+        ]
+    if "tickets.view" in allowed:
+        rows = scoped(Ticket).order_by(Ticket.created_at.desc()).limit(10).all()
+        result["tickets"] = [
+            {"id": str(t.id), "folio": ticket_folio(t), "title": t.title, "status": t.status, "priority": t.priority,
+             "date": t.created_at.date().isoformat()}
+            for t in rows
+        ]
+    if "activities.view" in allowed:
+        rows = scoped(Activity).order_by(Activity.scheduled_at.desc()).limit(10).all()
+        result["activities"] = [
+            {"id": str(a.id), "title": a.title, "type": a.activity_type, "status": a.status,
+             "date": a.scheduled_at.isoformat()}
+            for a in rows
+        ]
+    return result

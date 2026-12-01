@@ -24,7 +24,7 @@ h2 {
   color: var(--flowdesk-navy);
 }
 h1 {
-  font-size: clamp(2rem, 5vw, 3.2rem);
+  font-size: var(--flowdesk-font-h1);
 }
 header p {
   color: var(--flowdesk-muted);
@@ -36,8 +36,8 @@ header > a {
 }
 .error {
   padding: 0.8rem;
-  background: #fff1ef;
-  color: #842b22;
+  background: var(--flowdesk-danger-bg);
+  color: var(--flowdesk-danger-ink);
 }
 .card {
   padding: 1.4rem;
@@ -100,13 +100,13 @@ textarea {
   width: 6.25rem;
   padding: 0.45rem 0.6rem;
   color: var(--flowdesk-navy-light);
-  background: #f6f8fa;
+  background: var(--flowdesk-surface-alt);
   font-weight: 700;
 }
 .currency-notice {
   margin: 0.75rem 0 0;
   padding: 0.65rem 0.8rem;
-  color: #7a4b00;
+  color: var(--flowdesk-warning-ink);
   background: #fff6e0;
   border-radius: 0.45rem;
   font-size: 0.8rem;
@@ -171,12 +171,10 @@ textarea {
   color: #fff;
   background: var(--flowdesk-navy);
 }
-@media (max-width: 750px) {
-  .grid {
-    grid-template-columns: 1fr;
-  }
+// Las partidas necesitan ~44rem: en tablets (incluida la horizontal) pasan a dos columnas.
+@media (max-width: 64rem) {
   .row {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
   .row-head {
     display: none;
@@ -185,6 +183,11 @@ textarea {
   .row app-combobox,
   .row input:first-of-type {
     grid-column: 1/-1;
+  }
+}
+@media (max-width: 750px) {
+  .grid {
+    grid-template-columns: 1fr;
   }
   header {
     align-items: stretch;
@@ -203,7 +206,7 @@ textarea {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--flowdesk-navy-light, #275d78);
+  color: var(--flowdesk-navy-light, var(--flowdesk-info));
   font-size: 0.76rem;
   font-weight: 750;
   text-decoration: underline;
@@ -212,9 +215,9 @@ textarea {
 .notice {
   padding: 0.8rem 1rem;
   margin: 0 0 1rem;
-  color: #245f3d;
-  background: #eef8f1;
-  border: 1px solid #b9ddc5;
+  color: var(--flowdesk-success-ink);
+  background: var(--flowdesk-success-bg);
+  border: 1px solid var(--flowdesk-success-border);
   border-radius: 0.55rem;
   font-size: 0.85rem;
 }

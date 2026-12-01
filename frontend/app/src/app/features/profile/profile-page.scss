@@ -3,7 +3,7 @@
 header { margin-bottom: .5rem; }
 .eyebrow { margin: 0 0 .6rem; color: var(--flowdesk-copper); font-size: .75rem; font-weight: 750; letter-spacing: .1em; text-transform: uppercase; }
 h1, h2 { margin: 0; color: var(--flowdesk-navy); }
-h1 { font-size: clamp(2rem, 5vw, 3.25rem); letter-spacing: -.035em; }
+h1 { font-size: var(--flowdesk-font-h1); letter-spacing: -.035em; }
 header > p:last-child, .card-copy p { color: var(--flowdesk-muted); line-height: 1.55; }
 .card {
   display: grid; grid-template-columns: minmax(14rem, .7fr) 1fr; gap: 2rem;
@@ -24,10 +24,10 @@ dl { margin: 0; }
 dl div { display: grid; grid-template-columns: 6rem 1fr; gap: 1rem; padding: .8rem 0; border-top: 1px solid var(--flowdesk-border); }
 dt { color: var(--flowdesk-muted); font-size: .78rem; font-weight: 700; }
 dd { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: 0; overflow-wrap: anywhere; font-size: .9rem; }
-.badge { padding: .15rem .5rem; color: #7a4b00; background: #fff0cf; border-radius: 2rem; font-size: .62rem; font-style: normal; font-weight: 800; text-transform: uppercase; }
+.badge { padding: .15rem .5rem; color: var(--flowdesk-warning-ink); background: var(--flowdesk-warning-bg); border-radius: 2rem; font-size: .62rem; font-style: normal; font-weight: 800; text-transform: uppercase; }
 .checks { display: flex; flex-wrap: wrap; gap: .4rem; padding: 0; margin: -.3rem 0 0; list-style: none; }
 .checks li { padding: .25rem .55rem; color: var(--flowdesk-muted); background: var(--flowdesk-bg); border-radius: 2rem; font-size: .72rem; font-weight: 650; }
-.checks li.ok { color: #17643a; background: #eaf7ef; }
+.checks li.ok { color: var(--flowdesk-success-ink); background: var(--flowdesk-success-bg); }
 .toggle { display: flex; align-items: center; gap: .5rem; font-weight: 600; }
 .actions { display: flex; justify-content: flex-end; }
 button {
@@ -35,8 +35,8 @@ button {
   border-radius: .45rem; font: inherit; font-weight: 750; cursor: pointer;
 }
 button:disabled { opacity: .55; cursor: not-allowed; }
-.message { margin: 0; padding: .75rem .9rem; color: #17643a; background: #eaf7ef; border-radius: .5rem; font-size: .84rem; }
-.message.error { color: #962d22; background: #fff0ee; }
+.message { margin: 0; padding: .75rem .9rem; color: var(--flowdesk-success-ink); background: var(--flowdesk-success-bg); border-radius: .5rem; font-size: .84rem; }
+.message.error { color: #962d22; background: var(--flowdesk-danger-bg); }
 @media (max-width: 700px) {
   .card { grid-template-columns: 1fr; gap: 1rem; }
   .actions button { width: 100%; }

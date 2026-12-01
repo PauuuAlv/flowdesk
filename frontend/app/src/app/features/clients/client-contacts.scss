@@ -56,9 +56,9 @@ button.danger-solid {
 .message.error {
   padding: 0.8rem 1rem;
   margin-bottom: 1rem;
-  color: #842b22;
-  background: #fff1ef;
-  border: 1px solid #efb8b1;
+  color: var(--flowdesk-danger-ink);
+  background: var(--flowdesk-danger-bg);
+  border: 1px solid var(--flowdesk-danger-border);
   border-radius: 0.55rem;
   font-size: 0.82rem;
 }
@@ -88,7 +88,7 @@ button.danger-solid {
   padding: 0.65rem 0.8rem;
   color: var(--flowdesk-ink);
   background: #fff;
-  border: 1px solid #cbd1d8;
+  border: 1px solid var(--flowdesk-border-strong);
   border-radius: 0.45rem;
   outline: none;
 }
@@ -191,7 +191,7 @@ button.danger-solid {
 }
 .loading i {
   height: 3.5rem;
-  background: #edf0f2;
+  background: var(--flowdesk-subtle);
   border-radius: 0.5rem;
 }
 .modal-backdrop {

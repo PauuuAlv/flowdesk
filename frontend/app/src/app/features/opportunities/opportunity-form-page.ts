@@ -1,3 +1,5 @@
+import { QuickClientDialog } from '../../shared/ui/quick-client-dialog/quick-client-dialog';
+import { PERMISSIONS } from '../../core/models/permission.models';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -6,6 +8,7 @@ import { Client } from '../../core/models/client.models';
 import { OpportunityAssignee, OpportunityStage, OpportunityStageCatalog, Pipeline } from '../../core/models/opportunity.models';
 import { ClientService } from '../../core/services/client.service';
 import { OpportunityService } from '../../core/services/opportunity.service';
+import { DocumentsPanel } from '../../shared/ui/documents-panel/documents-panel';
 import { Combobox, ComboOption } from '../../shared/ui/combobox/combobox';
 import { CURRENCY_OPTIONS, DEFAULT_CURRENCY } from '../../core/models/currency.models';
 import { SessionService } from '../../core/services/session.service';
@@ -13,7 +16,7 @@ import { preferredPipeline } from '../../core/services/pipeline-selection';
 
 @Component({
   selector: 'app-opportunity-form-page',
-  imports: [ReactiveFormsModule, RouterLink, Combobox],
+  imports: [ReactiveFormsModule, RouterLink, Combobox, DocumentsPanel, QuickClientDialog],
   templateUrl: './opportunity-form-page.html',
   styleUrl: './opportunity-form-page.scss',
 })
@@ -25,6 +28,17 @@ export class OpportunityFormPage {
   private readonly router = inject(Router);
   protected readonly id = this.route.snapshot.paramMap.get('opportunityId');
   protected readonly clients = signal<Client[]>([]);
+  /** Alta rápida de cliente sin salir del formulario. */
+  protected readonly quickClient = signal(false);
+  protected readonly canQuickClient = Boolean(
+    inject(SessionService).getUser()?.permissions?.includes(PERMISSIONS.clientsCreate),
+  );
+  protected clientCreated(client: Client): void {
+    this.clients.update((rows) => [...rows, client].sort((a, b) => a.company_name.localeCompare(b.company_name, 'es')));
+    this.quickClient.set(false);
+    this.form.controls.client_id.setValue(client.id);
+    this.form.controls.client_id.markAsDirty();
+  }
   protected readonly assignees = signal<OpportunityAssignee[]>([]);
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);

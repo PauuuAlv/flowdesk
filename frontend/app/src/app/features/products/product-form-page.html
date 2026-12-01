@@ -35,7 +35,7 @@
             ><span class="field-head"
               >Unidad *
               @if (canManageCatalogs) {
-                <button type="button" class="add-link" (click)="openQuickAdd('unit', $event)">+ Nueva unidad</button>
+                <a class="add-link" role="button" tabindex="0" (click)="openQuickAdd('unit', $event)" (keydown.enter)="openQuickAdd('unit', $event)">+ Nueva unidad</a>
               }</span
             ><app-combobox
               formControlName="unit_id"
@@ -50,7 +50,7 @@
             ><span class="field-head"
               >Marca
               @if (canManageCatalogs) {
-                <button type="button" class="add-link" (click)="openQuickAdd('brand', $event)">+ Nueva marca</button>
+                <a class="add-link" role="button" tabindex="0" (click)="openQuickAdd('brand', $event)" (keydown.enter)="openQuickAdd('brand', $event)">+ Nueva marca</a>
               }</span
             ><app-combobox
               formControlName="brand_id"
@@ -61,7 +61,7 @@
             ><span class="field-head"
               >Categoría
               @if (canManageCatalogs) {
-                <button type="button" class="add-link" (click)="openQuickAdd('category', $event)">+ Nueva categoría</button>
+                <a class="add-link" role="button" tabindex="0" (click)="openQuickAdd('category', $event)" (keydown.enter)="openQuickAdd('category', $event)">+ Nueva categoría</a>
               }</span
             ><app-combobox
               formControlName="category_id"

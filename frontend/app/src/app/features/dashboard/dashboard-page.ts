@@ -30,6 +30,15 @@ export class DashboardPage {
   protected readonly canCreateOpportunity = this.has(PERMISSIONS.opportunitiesCreate);
   protected readonly canCreateActivity = this.has(PERMISSIONS.activitiesCreate);
   protected readonly canCreateQuote = this.has(PERMISSIONS.quotesCreate);
+  protected readonly canLeads = this.has(PERMISSIONS.leadsView);
+  protected readonly canContracts = this.has(PERMISSIONS.contractsView);
+  protected readonly canTickets = this.has(PERMISSIONS.ticketsView);
+  protected showService(_: DashboardSummary): boolean {
+    return this.canLeads || this.canContracts || this.canTickets;
+  }
+  protected priorityLabel(priority: string): string {
+    return ({ urgent: 'Urgente', high: 'Alta', normal: 'Normal', low: 'Baja' } as Record<string, string>)[priority] ?? priority;
+  }
   constructor() {
     this.load();
   }

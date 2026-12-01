@@ -11,6 +11,19 @@ export interface DashboardMetrics {
   overdue_activities: number;
   pending_quotes: number;
   accepted_quotes_value: MoneyTotal[];
+  open_tickets?: number;
+  urgent_tickets?: number;
+  new_leads?: number;
+  contracts_to_renew?: number;
+}
+export interface DashboardTicket {
+  id: string;
+  folio: string;
+  title: string;
+  client_name: string;
+  priority: 'low' | 'normal' | 'high' | 'urgent';
+  status: string;
+  assignee_name: string | null;
 }
 export interface DashboardPipelineStage {
   pipeline_id: string;
@@ -42,4 +55,5 @@ export interface DashboardSummary {
   pipeline: DashboardPipelineStage[];
   upcoming_activities: DashboardActivity[];
   recent_quotes: DashboardQuote[];
+  open_tickets?: DashboardTicket[];
 }

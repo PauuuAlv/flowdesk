@@ -1,0 +1,323 @@
+// Estilos comunes de las pantallas de inventario, entregas, utilidad y reportes.
+@use '../../features/products/register-concept-dialog';
+
+:host {
+  display: block;
+}
+.module {
+  max-width: 78rem;
+  margin: 0 auto;
+}
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+.eyebrow {
+  margin: 0 0 0.5rem;
+  color: var(--flowdesk-copper);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+h1 {
+  margin: 0;
+  color: var(--flowdesk-navy);
+  font-size: var(--flowdesk-font-h1);
+  letter-spacing: -0.04em;
+}
+.page-head p.lead {
+  margin: 0.4rem 0 0;
+  color: var(--flowdesk-muted);
+}
+.back {
+  display: inline-block;
+  margin-bottom: 0.75rem;
+  color: var(--flowdesk-muted);
+  font-weight: 700;
+  text-decoration: none;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.65rem 1rem;
+  border: 1px solid transparent;
+  border-radius: 0.45rem;
+  font: inherit;
+  font-weight: 750;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.btn.primary {
+  color: #fff;
+  background: var(--flowdesk-copper);
+}
+.btn.navy {
+  color: #fff;
+  background: var(--flowdesk-navy);
+}
+.btn.ghost {
+  color: var(--flowdesk-navy);
+  background: #fff;
+  border-color: var(--flowdesk-border);
+}
+.btn.danger {
+  color: #fff;
+  background: var(--flowdesk-danger);
+}
+.btn.small {
+  padding: 0.4rem 0.7rem;
+  font-size: 0.82rem;
+}
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--flowdesk-navy);
+  font: inherit;
+  font-weight: 750;
+  text-decoration: none;
+  cursor: pointer;
+}
+.link:hover {
+  text-decoration: underline;
+}
+.link.danger {
+  color: var(--flowdesk-danger-ink);
+}
+.error {
+  padding: 0.8rem 1rem;
+  color: var(--flowdesk-danger-ink);
+  background: var(--flowdesk-danger-bg);
+  border: 1px solid var(--flowdesk-danger-border);
+  border-radius: 0.55rem;
+}
+.warning {
+  padding: 0.8rem 1rem;
+  margin: 0 0 1rem;
+  color: var(--flowdesk-warning-ink);
+  background: var(--flowdesk-warning-bg);
+  border: 1px solid var(--flowdesk-warning-border);
+  border-radius: 0.55rem;
+  font-size: 0.88rem;
+}
+.warning ul {
+  margin: 0.3rem 0 0;
+  padding-left: 1.2rem;
+}
+.notice {
+  padding: 0.8rem 1rem;
+  margin: 0 0 1rem;
+  color: var(--flowdesk-success-ink);
+  background: var(--flowdesk-success-bg);
+  border: 1px solid var(--flowdesk-success-border);
+  border-radius: 0.55rem;
+}
+.state {
+  padding: 1.5rem;
+  color: var(--flowdesk-muted);
+  text-align: center;
+  background: #fff;
+  border: 1px solid var(--flowdesk-border);
+  border-radius: 0.8rem;
+}
+
+// Tarjetas de resumen.
+.summary-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+}
+.summary-cards article {
+  display: grid;
+  gap: 0.25rem;
+  padding: 1rem 1.1rem;
+  background: #fff;
+  border: 1px solid var(--flowdesk-border);
+  border-radius: 0.8rem;
+}
+.summary-cards small {
+  color: var(--flowdesk-muted);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.summary-cards strong {
+  color: var(--flowdesk-navy);
+  font-size: 1.3rem;
+  overflow-wrap: anywhere;
+}
+.summary-cards span {
+  color: var(--flowdesk-muted);
+  font-size: 0.82rem;
+}
+.summary-cards .bad strong {
+  color: var(--flowdesk-danger-ink);
+}
+.summary-cards .warn strong {
+  color: var(--flowdesk-warning-ink);
+}
+.summary-cards .good strong {
+  color: var(--flowdesk-success-ink);
+}
+
+// Barra de pestañas y filtros.
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  background: var(--flowdesk-subtle);
+  border-radius: 0.6rem;
+}
+.tabs button {
+  padding: 0.55rem 0.9rem;
+  border: 0;
+  border-radius: 0.45rem;
+  color: var(--flowdesk-muted);
+  background: transparent;
+  font-weight: 750;
+  cursor: pointer;
+}
+.tabs button.active {
+  color: var(--flowdesk-navy);
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(20 42 56 / 12%);
+}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.filters input,
+.filters select {
+  box-sizing: border-box;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--flowdesk-border);
+  border-radius: 0.45rem;
+  background: #fff;
+  font: inherit;
+}
+.filters app-multi-select {
+  min-width: 13rem;
+}
+.filters label.inline {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--flowdesk-muted);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+// Tarjeta contenedora.
+.card {
+  padding: 1.25rem 1.4rem;
+  margin-bottom: 1.25rem;
+  background: #fff;
+  border: 1px solid var(--flowdesk-border);
+  border-radius: 0.8rem;
+}
+.card > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.9rem;
+}
+.card h2 {
+  margin: 0;
+  color: var(--flowdesk-navy);
+  font-size: 1.15rem;
+}
+.card header p,
+.hint {
+  margin: 0.25rem 0 0;
+  color: var(--flowdesk-muted);
+  font-size: 0.86rem;
+}
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 0.9rem 1.25rem;
+  margin: 0;
+}
+.facts div {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+}
+.facts dt {
+  color: var(--flowdesk-muted);
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+.facts dd {
+  margin: 0;
+  color: var(--flowdesk-navy);
+  font-weight: 650;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+@media (max-width: 760px) {
+  .filters app-multi-select {
+    min-width: 0;
+    flex: 1 1 12rem;
+  }
+  .page-head .actions {
+    width: 100%;
+  }
+}
+
+
+// Casilla dentro de una rejilla de formulario.
+.form-grid .check-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  align-self: end;
+  min-height: 2.6rem;
+  font-weight: 650;
+}
+.form-grid .check-row input {
+  width: auto;
+}
+
+.danger-text {
+  color: var(--flowdesk-danger-ink) !important;
+}
+.eyebrow .badge {
+  margin-left: 0.3rem;
+  letter-spacing: 0;
+  text-transform: none;
+}

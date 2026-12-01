@@ -28,6 +28,7 @@ class ClientRepository(TenantScopedRepository[Client]):
                     Client.company_name.ilike(term),
                     Client.contact_name.ilike(term),
                     Client.email.ilike(term),
+                    Client.tax_id.ilike(term),
                 )
             )
         if status:

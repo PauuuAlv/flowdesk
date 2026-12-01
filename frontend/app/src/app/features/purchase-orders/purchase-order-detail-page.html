@@ -27,7 +27,7 @@
         @if (canReceive && (o.status === 'sent' || o.status === 'partial')) {
           <button type="button" class="primary" (click)="openReceive()">Registrar recepción</button>
         }
-        @if (canStatus && (o.status === 'draft' || (o.status === 'sent' && !hasReceived()))) {
+        @if (canStatus && (o.status === 'draft' || (o.status === 'sent' && !hasReceived() && +o.paid_amount === 0))) {
           <button type="button" class="danger" (click)="confirming.set('cancelled')">Cancelar orden</button>
         }
       </div>
@@ -115,6 +115,9 @@
         </div>
       }
     </article>
+    @if (canViewPayments) {
+      <app-purchase-order-payments [order]="o" (changed)="order.set($event)" />
+    }
   }
 </section>
 
@@ -193,7 +196,7 @@
   <div class="modal-backdrop" role="presentation" (click)="receiving.set(false)">
     <section class="dialog wide" role="dialog" aria-modal="true" aria-labelledby="receive-title" (click)="$event.stopPropagation()">
       <h2 id="receive-title">Registrar recepción</h2>
-      <p>Indica cuánto llegó de cada concepto. Si falta algo, la orden queda como recibida parcial.</p>
+      <p>Indica cuánto llegó de cada concepto. Si falta algo, la orden queda como recibida parcial. Los productos entran al inventario al costo de la orden.</p>
       <ul class="receive-list">
         @for (item of o.items; track item.id) {
           <li>

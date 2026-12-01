@@ -23,7 +23,7 @@ header {
 h1 {
   margin: 0;
   color: var(--flowdesk-navy);
-  font-size: clamp(2rem, 5vw, 3.2rem);
+  font-size: var(--flowdesk-font-h1);
 }
 header p:last-child {
   color: var(--flowdesk-muted);
@@ -38,8 +38,8 @@ header a {
 }
 .error {
   padding: 0.8rem;
-  background: #fff1ef;
-  color: #842b22;
+  background: var(--flowdesk-danger-bg);
+  color: var(--flowdesk-danger-ink);
 }
 .filters {
   display: grid;
@@ -106,16 +106,16 @@ header a {
   width: max-content;
   padding: 0.25rem 0.5rem;
   border-radius: 1rem;
-  background: #eef1f3;
+  background: var(--flowdesk-subtle);
 }
 .badge[data-status='accepted'] {
-  background: #e4f5ea;
-  color: #17673b;
+  background: var(--flowdesk-success-bg);
+  color: var(--flowdesk-success-ink);
 }
 .badge[data-status='rejected'],
 .badge[data-status='expired'] {
-  background: #fff0ed;
-  color: #963a30;
+  background: var(--flowdesk-danger-bg);
+  color: var(--flowdesk-danger-ink);
 }
 .actions {
   display: flex;
@@ -139,8 +139,8 @@ header a {
 }
 .notice {
   padding: 0.8rem;
-  color: #17663a;
-  background: #e9f7ef;
+  color: var(--flowdesk-success-ink);
+  background: var(--flowdesk-success-bg);
   border-radius: 0.4rem;
 }
 .modal-backdrop {
@@ -176,7 +176,7 @@ header a {
   margin: 0 0 1rem;
   padding: 0.85rem 1rem;
   font-size: 0.85rem;
-  background: #f6f8fa;
+  background: var(--flowdesk-surface-alt);
   border: 1px solid var(--flowdesk-border);
   border-radius: 0.55rem;
 }
@@ -192,7 +192,7 @@ header a {
   color: var(--flowdesk-muted);
 }
 .send-dialog .missing {
-  color: #963a30;
+  color: var(--flowdesk-danger-ink);
   font-style: normal;
 }
 .send-dialog label {

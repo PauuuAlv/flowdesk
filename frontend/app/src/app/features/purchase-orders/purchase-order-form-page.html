@@ -19,7 +19,9 @@
     <form [formGroup]="form" (ngSubmit)="submit()">
       <div class="card grid">
         <label
-          >Proveedor *<app-combobox
+          ><span class="field-head"
+            >Proveedor *@if (canCreateSuppliers) {<a class="add-link" role="button" tabindex="0" (click)="quickSupplier.set(true)" (keydown.enter)="quickSupplier.set(true)">+ Nuevo proveedor</a>}</span
+          ><app-combobox
             formControlName="supplier_id"
             [options]="supplierOptions()"
             placeholder="Escribe para buscar un proveedor"
@@ -92,7 +94,12 @@
                 formControlName="tax_rate"
                 aria-label="IVA en porcentaje"
               /><strong>{{ money(rowAmount(row)) }}</strong
-              ><button type="button" (click)="remove(i)" [disabled]="items.length === 1" aria-label="Quitar concepto">
+              ><button
+                type="button"
+                (click)="remove(i)"
+                [attr.aria-label]="items.length === 1 ? 'Limpiar concepto' : 'Quitar concepto'"
+                [title]="items.length === 1 ? 'Limpiar concepto' : 'Quitar concepto'"
+              >
                 ×
               </button>
               @if (rowNote(row); as note) {
@@ -144,4 +151,8 @@
     (saveAnyway)="saveKeepingManual()"
     (closed)="reviewManual.set(false)"
   />
+}
+
+@if (quickSupplier()) {
+  <app-quick-supplier-dialog (created)="supplierCreated($event)" (closed)="quickSupplier.set(false)" />
 }
