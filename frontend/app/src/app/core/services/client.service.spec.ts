@@ -42,6 +42,7 @@ describe('ClientService', () => {
       company_name: client.company_name,
       contact_name: client.contact_name,
       email: client.email,
+      tax_id: null,
       phone: null,
       notes: null,
     };
