@@ -1,0 +1,217 @@
+:host {
+  display: block;
+}
+.module {
+  max-width: 76rem;
+  margin: 0 auto;
+}
+header {
+  margin-bottom: 1.25rem;
+}
+.eyebrow {
+  margin: 0 0 0.5rem;
+  color: var(--flowdesk-copper);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+h1 {
+  margin: 0;
+  color: var(--flowdesk-navy);
+  font-size: var(--flowdesk-font-h1);
+  letter-spacing: -0.04em;
+}
+header p:last-child {
+  color: var(--flowdesk-muted);
+}
+.error {
+  padding: 0.8rem 1rem;
+  color: var(--flowdesk-danger-ink);
+  background: var(--flowdesk-danger-bg);
+  border: 1px solid var(--flowdesk-danger-border);
+  border-radius: 0.55rem;
+}
+.state {
+  padding: 1.5rem;
+  color: var(--flowdesk-muted);
+  text-align: center;
+  background: #fff;
+  border: 1px solid var(--flowdesk-border);
+  border-radius: 0.8rem;
+}
+
+.summary-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+}
+.summary-cards article {
+  display: grid;
+  gap: 0.25rem;
+  padding: 1rem 1.1rem;
+  background: #fff;
+  border: 1px solid var(--flowdesk-border);
+  border-radius: 0.8rem;
+}
+.summary-cards small {
+  color: var(--flowdesk-muted);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.summary-cards strong {
+  color: var(--flowdesk-navy);
+  font-size: 1.35rem;
+}
+.summary-cards span {
+  color: var(--flowdesk-muted);
+  font-size: 0.82rem;
+}
+.summary-cards .overdue strong {
+  color: var(--flowdesk-danger-ink);
+}
+.summary-cards .soon strong {
+  color: var(--flowdesk-warning-ink);
+}
+.summary-cards .clear strong {
+  color: var(--flowdesk-success-ink);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+.tabs {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  background: var(--flowdesk-subtle);
+  border-radius: 0.6rem;
+}
+.tabs button {
+  padding: 0.55rem 0.9rem;
+  border: 0;
+  border-radius: 0.45rem;
+  color: var(--flowdesk-muted);
+  background: transparent;
+  font-weight: 750;
+  cursor: pointer;
+}
+.tabs button.active {
+  color: var(--flowdesk-navy);
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(20 42 56 / 12%);
+}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.filters app-multi-select {
+  min-width: 14rem;
+}
+
+.table {
+  display: grid;
+  gap: 0.5rem;
+}
+.table article {
+  display: grid;
+  grid-template-columns: minmax(10rem, 1.2fr) minmax(10rem, 1fr) minmax(9rem, 1fr) minmax(9rem, auto);
+  align-items: center;
+  gap: 1rem;
+  padding: 0.9rem 1.1rem;
+  background: #fff;
+  border: 1px solid var(--flowdesk-border);
+  border-left: 4px solid var(--flowdesk-border);
+  border-radius: 0.65rem;
+}
+.table article.overdue {
+  border-left-color: var(--flowdesk-danger);
+}
+.table article.soon {
+  border-left-color: #d78d36;
+}
+.table article.voided {
+  opacity: 0.65;
+}
+.table article > div {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+.table a {
+  color: var(--flowdesk-navy);
+  text-decoration: none;
+}
+.table span,
+.table small {
+  color: var(--flowdesk-muted);
+  font-size: 0.82rem;
+  overflow-wrap: anywhere;
+}
+.table article.overdue .due strong {
+  color: var(--flowdesk-danger-ink);
+}
+.table article.soon .due strong {
+  color: var(--flowdesk-warning-ink);
+}
+.balance {
+  text-align: right;
+}
+.balance strong {
+  color: var(--flowdesk-navy);
+  font-size: 1.05rem;
+}
+.balance em {
+  font-size: 0.75rem;
+  font-style: normal;
+  font-weight: 750;
+  color: var(--flowdesk-muted);
+}
+.balance em[data-status='partial'] {
+  color: var(--flowdesk-warning-ink);
+}
+.receipt-link {
+  justify-self: start;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--flowdesk-navy);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 750;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.receipt-link:hover {
+  text-decoration: underline;
+}
+.void {
+  color: var(--flowdesk-danger-ink) !important;
+}
+.table article.voided .balance strong {
+  text-decoration: line-through;
+}
+
+@media (max-width: 760px) {
+  .table article {
+    grid-template-columns: 1fr 1fr;
+  }
+  .balance {
+    text-align: left;
+  }
+  .filters app-multi-select {
+    min-width: 0;
+    flex: 1 1 12rem;
+  }
+}

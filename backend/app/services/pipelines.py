@@ -20,6 +20,16 @@ DEFAULT_STAGE_TEMPLATES = (
     ("lost", "Perdida", 6, "lost", 0),
 )
 DEFAULT_PIPELINE_NAME = "Ventas"
+# Pipeline de prospectos: uno por empresa, creado de cajón como el de Ventas.
+LEADS_PIPELINE_NAME = "Prospectos"
+LEADS_PIPELINE_COLOR = "#14b8a6"
+LEAD_STAGE_TEMPLATES = (
+    ("lead-new", "Nuevo", 1, "normal", 10),
+    ("lead-contacted", "Contactado", 2, "normal", 30),
+    ("lead-qualified", "Calificado", 3, "normal", 60),
+    ("lead-converted", "Convertido en cliente", 4, "won", 100),
+    ("lead-discarded", "Descartado", 5, "lost", 0),
+)
 # Colores predeterminados: las etapas abiertas rotan por la paleta; Ganada y Perdida
 # usan verde y rojo para reconocerlas de inmediato.
 STAGE_PALETTE = ("#3b82f6", "#06b6d4", "#8b5cf6", "#f59e0b", "#ec4899", "#14b8a6", "#6366f1", "#f97316")
@@ -57,13 +67,15 @@ def unique_stage_key(db: Session, tenant_id, base: str, reserved: set[str] | Non
 
 
 def default_pipeline(db: Session, tenant_id) -> Pipeline:
-    pipeline = db.query(Pipeline).filter(Pipeline.tenant_id == tenant_id, Pipeline.is_default.is_(True)).first()
+    pipeline = db.query(Pipeline).filter(
+        Pipeline.tenant_id == tenant_id, Pipeline.is_default.is_(True), Pipeline.kind == "sales",
+    ).first()
     if not pipeline:
         raise HTTPException(status_code=409, detail="The company has no default pipeline")
     return pipeline
 
 
-def pipeline_or_404(db: Session, tenant_id, pipeline_id, active_only: bool = False) -> Pipeline:
+def pipeline_or_404(db: Session, tenant_id, pipeline_id, active_only: bool = False, kind: str | None = None) -> Pipeline:
     try:
         pipeline_uuid = pipeline_id if isinstance(pipeline_id, uuid.UUID) else uuid.UUID(str(pipeline_id))
     except ValueError:
@@ -71,6 +83,8 @@ def pipeline_or_404(db: Session, tenant_id, pipeline_id, active_only: bool = Fal
     query = db.query(Pipeline).filter(Pipeline.id == pipeline_uuid, Pipeline.tenant_id == tenant_id)
     if active_only:
         query = query.filter(Pipeline.is_active.is_(True))
+    if kind:
+        query = query.filter(Pipeline.kind == kind)
     pipeline = query.first()
     if not pipeline:
         raise HTTPException(status_code=404, detail="Pipeline not found")
@@ -80,13 +94,14 @@ def pipeline_or_404(db: Session, tenant_id, pipeline_id, active_only: bool = Fal
 def create_pipeline(
     db: Session, tenant_id, *, name: str, description: str | None = None,
     is_default: bool = False, source: Pipeline | None = None, color: str | None = None,
+    kind: str = "sales", templates=None,
 ) -> Pipeline:
     """Crea el pipeline con sus etapas: copia las de `source` o, si no hay, usa
     las predeterminadas (incluidas Ganada y Perdida para poder cerrar). No hace commit."""
     position = (db.query(Pipeline).filter(Pipeline.tenant_id == tenant_id).count() or 0) + 1
     pipeline = Pipeline(
         tenant_id=tenant_id, name=name, description=description,
-        position=position, is_default=is_default, is_active=True,
+        position=position, is_default=is_default, is_active=True, kind=kind,
         color=color or STAGE_PALETTE[(position - 1) % len(STAGE_PALETTE)],
     )
     db.add(pipeline)
@@ -101,7 +116,8 @@ def create_pipeline(
         ]
     else:
         templates = [
-            (*template, default_stage_color(template[3], i)) for i, template in enumerate(DEFAULT_STAGE_TEMPLATES)
+            (*template, default_stage_color(template[3], i))
+            for i, template in enumerate(templates or DEFAULT_STAGE_TEMPLATES)
         ]
 
     reserved: set[str] = set()
@@ -115,3 +131,39 @@ def create_pipeline(
         ))
     db.flush()
     return pipeline
+
+
+def leads_pipeline(db: Session, tenant_id) -> Pipeline:
+    """El pipeline de prospectos de la empresa; se crea si aún no existe (no hace commit)."""
+    pipeline = db.query(Pipeline).filter(Pipeline.tenant_id == tenant_id, Pipeline.kind == "leads").first()
+    if pipeline:
+        return pipeline
+    name = LEADS_PIPELINE_NAME
+    if db.query(Pipeline.id).filter(Pipeline.tenant_id == tenant_id, Pipeline.name == name).first():
+        name = f"{LEADS_PIPELINE_NAME} (seguimiento)"
+    return create_pipeline(
+        db, tenant_id, name=name, description="Seguimiento de prospectos hasta convertirlos en clientes",
+        color=LEADS_PIPELINE_COLOR, kind="leads", templates=LEAD_STAGE_TEMPLATES,
+    )
+
+
+def lead_stages(db: Session, pipeline: Pipeline, active_only: bool = True) -> list[OpportunityStage]:
+    query = db.query(OpportunityStage).filter(OpportunityStage.pipeline_id == pipeline.id)
+    if active_only:
+        query = query.filter(OpportunityStage.is_active.is_(True))
+    return query.order_by(OpportunityStage.position, OpportunityStage.name).all()
+
+
+def lead_closing_stage(db: Session, pipeline: Pipeline, stage_type: str) -> OpportunityStage:
+    """Etapa de cierre del pipeline de prospectos: won (convertido) o lost (descartado)."""
+    stage = next((s for s in lead_stages(db, pipeline) if s.stage_type == stage_type), None)
+    if not stage:
+        raise HTTPException(status_code=409, detail={
+            "code": "NO_CLOSING_STAGE",
+            "message": "El pipeline de prospectos necesita una etapa activa de tipo "
+                       + ("Ganada (convertido)." if stage_type == "won" else "Perdida (descartado)."),
+        })
+    return stage
+
+
+LEAD_STATUS_BY_STAGE_TYPE = {"normal": "open", "won": "converted", "lost": "discarded"}

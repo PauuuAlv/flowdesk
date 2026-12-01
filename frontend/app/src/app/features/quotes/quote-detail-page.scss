@@ -57,7 +57,7 @@ article {
   height: max-content;
   padding: 0.3rem 0.6rem;
   border-radius: 1rem;
-  background: #eef1f3;
+  background: var(--flowdesk-subtle);
   font-weight: 750;
 }
 .heading {
@@ -142,8 +142,8 @@ td:not(:first-child) {
 }
 .error {
   padding: 0.8rem;
-  background: #fff1ef;
-  color: #842b22;
+  background: var(--flowdesk-danger-bg);
+  color: var(--flowdesk-danger-ink);
 }
 @media (max-width: 650px) {
   article {
@@ -156,4 +156,18 @@ td:not(:first-child) {
   table {
     font-size: 0.72rem;
   }
+}
+
+// Relación con otras versiones de la cotización.
+.versions {
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  color: var(--flowdesk-info);
+  background: var(--flowdesk-info-bg);
+  border-radius: 0.55rem;
+  font-size: 0.9rem;
+}
+.versions a {
+  color: var(--flowdesk-navy);
+  font-weight: 750;
 }

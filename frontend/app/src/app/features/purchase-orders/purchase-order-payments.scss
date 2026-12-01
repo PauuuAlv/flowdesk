@@ -1,0 +1,182 @@
+@use '../products/register-concept-dialog';
+
+:host {
+  display: block;
+  margin-top: 1.25rem;
+}
+.payments-card {
+  padding: 1.5rem;
+  background: #fff;
+  border: 1px solid var(--flowdesk-border);
+  border-radius: 0.8rem;
+}
+.payments-card > header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+.payments-card h2 {
+  margin: 0;
+  color: var(--flowdesk-navy);
+  font-size: 1.2rem;
+}
+.payments-card header p,
+.hint {
+  margin: 0.25rem 0 0;
+  color: var(--flowdesk-muted);
+  font-size: 0.86rem;
+}
+.payments-card > header .primary {
+  padding: 0.7rem 1rem;
+  border: 0;
+  border-radius: 0.45rem;
+  color: #fff;
+  background: var(--flowdesk-copper);
+  font-weight: 750;
+  white-space: nowrap;
+}
+.summary {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+  padding: 0.9rem 1rem;
+  background: var(--flowdesk-surface-alt);
+  border: 1px solid var(--flowdesk-border);
+  border-radius: 0.6rem;
+}
+.summary div {
+  display: grid;
+  gap: 0.2rem;
+}
+.summary small {
+  color: var(--flowdesk-muted);
+  font-size: 0.72rem;
+  font-weight: 750;
+  text-transform: uppercase;
+}
+.summary strong {
+  color: var(--flowdesk-navy);
+}
+.summary .due {
+  color: var(--flowdesk-muted);
+  font-size: 0.78rem;
+}
+.summary[data-status='paid'] {
+  background: var(--flowdesk-success-bg);
+  border-color: var(--flowdesk-success-border);
+}
+.summary.overdue {
+  background: var(--flowdesk-danger-bg);
+  border-color: var(--flowdesk-danger-border);
+}
+.summary.overdue .due {
+  color: var(--flowdesk-danger-ink);
+  font-weight: 750;
+}
+.payment-list {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.payment-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--flowdesk-border);
+  border-radius: 0.55rem;
+}
+.payment-list li > div {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+.payment-list span,
+.payment-list small {
+  color: var(--flowdesk-muted);
+  font-size: 0.82rem;
+  overflow-wrap: anywhere;
+}
+.payment-list li.voided strong {
+  color: var(--flowdesk-muted);
+  text-decoration: line-through;
+}
+.payment-list .void-note {
+  color: var(--flowdesk-danger-ink);
+}
+.receipt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.75rem;
+  margin-top: 0.2rem;
+}
+.receipt-link,
+.receipt-action {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+.receipt-link {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.3rem;
+  max-width: 100%;
+  color: var(--flowdesk-navy);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.receipt-link:hover {
+  text-decoration: underline;
+}
+.payment-list .receipt-action {
+  color: var(--flowdesk-copper);
+}
+.receipt-action input[type='file'] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+label.receipt-action:focus-within {
+  outline: 2px solid var(--flowdesk-copper);
+  outline-offset: 2px;
+}
+.field-hint {
+  color: var(--flowdesk-muted);
+  font-size: 0.76rem;
+  font-weight: 500;
+}
+.link-danger {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--flowdesk-danger-ink);
+  font-weight: 750;
+  cursor: pointer;
+}
+.dialog-actions .danger {
+  color: #fff;
+  background: var(--flowdesk-danger);
+}
+
+@media (max-width: 640px) {
+  .payments-card > header {
+    flex-direction: column;
+  }
+  .summary {
+    grid-template-columns: 1fr 1fr;
+  }
+}

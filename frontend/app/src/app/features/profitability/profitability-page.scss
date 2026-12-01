@@ -1,0 +1,47 @@
+.rate-cell input {
+  max-width: 9rem;
+  text-align: right;
+}
+.actions.end {
+  justify-content: flex-end;
+}
+.strike {
+  text-decoration: line-through;
+}
+table.data td small .badge {
+  margin-top: 0.2rem;
+}
+.commission-actions {
+  margin-top: 0.9rem;
+}
+
+.badge[data-status='awaiting_collection'] {
+  color: var(--flowdesk-info);
+  background: var(--flowdesk-info-bg);
+}
+.review-card.pending {
+  border-color: var(--flowdesk-warning, #d99a00);
+}
+.review-card .cost-input {
+  max-width: 9rem;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid var(--flowdesk-border);
+  border-radius: 0.4rem;
+  font: inherit;
+  text-align: right;
+}
+.review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.8rem;
+}
+.review-link {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+.review-link:hover {
+  text-decoration: underline;
+}

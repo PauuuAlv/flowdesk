@@ -23,7 +23,7 @@ header {
 }
 h1 {
   margin: 0;
-  font-size: clamp(2rem, 4vw, 3.3rem);
+  font-size: var(--flowdesk-font-h1);
 }
 header p:last-child {
   color: var(--flowdesk-muted);
@@ -42,12 +42,12 @@ header p:last-child {
   border-radius: 0.5rem;
 }
 .success {
-  color: #176b4b;
-  background: #e7f5ed;
+  color: var(--flowdesk-success-ink);
+  background: var(--flowdesk-success-bg);
 }
 .error {
-  color: #98372f;
-  background: #fdecea;
+  color: var(--flowdesk-danger-ink);
+  background: var(--flowdesk-danger-bg);
 }
 .filters {
   display: grid;
@@ -80,7 +80,7 @@ header p:last-child {
   grid-column: 1 / -1;
   justify-self: end;
   padding: 0;
-  color: #275d78;
+  color: var(--flowdesk-info);
   background: none;
   border: 0;
   font-size: 0.78rem;
@@ -150,14 +150,14 @@ td span {
 .badge {
   display: inline !important;
   padding: 0.3rem 0.55rem;
-  color: #176b4b !important;
-  background: #e7f5ed;
+  color: var(--flowdesk-success-ink) !important;
+  background: var(--flowdesk-success-bg);
   border-radius: 2rem;
   font-weight: 750;
 }
 .badge.off {
   color: #696f75 !important;
-  background: #edf0f2;
+  background: var(--flowdesk-subtle);
 }
 .actions {
   white-space: nowrap;
@@ -166,7 +166,7 @@ td span {
 .actions a,
 .actions button {
   margin-left: 0.8rem;
-  color: #275d78;
+  color: var(--flowdesk-info);
   background: none;
   border: 0;
   font-weight: 750;
@@ -206,7 +206,7 @@ td span {
   margin: auto;
   place-items: center;
   color: #9c3d34;
-  background: #fdecea;
+  background: var(--flowdesk-danger-bg);
   border-radius: 50%;
   font-weight: 900;
 }

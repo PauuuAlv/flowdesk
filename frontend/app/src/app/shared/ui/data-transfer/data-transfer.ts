@@ -2,6 +2,7 @@ import { Component, ElementRef, HostListener, computed, inject, input, output, s
 import {
   DATA_ENTITIES,
   DataEntity,
+  DataEntityInfo,
   DataTransferService,
   ImportResult,
 } from '../../../core/services/data-transfer.service';
@@ -27,7 +28,33 @@ export class DataTransfer {
   readonly compact = input(false);
   /** true: un botón ⋮ con las opciones en un menú; false: botones visibles. */
   readonly menu = input(true);
+  /** Módulos adicionales en el mismo menú ⋮ (cada opción lleva su nombre). */
+  readonly also = input<DataEntity[]>([]);
   readonly imported = output<ImportResult>();
+
+  /** Módulo sobre el que se está exportando o importando (el principal o uno de `also`). */
+  private readonly active = signal<DataEntity | 'all' | null>(null);
+  protected readonly current = computed(() => this.active() ?? this.entity());
+
+  /** Opciones del menú cuando hay varios módulos: una por módulo y acción permitida. */
+  protected readonly options = computed(() =>
+    [this.entity(), ...this.also()]
+      .filter((key): key is DataEntity => key !== 'all')
+      .map((key) => {
+        const info = DATA_ENTITIES.find((x) => x.key === key)!;
+        return {
+          key,
+          label: info.label.toLowerCase(),
+          canExport: this.permissions.has(info.view),
+          canImport: this.allowedImport(info),
+        };
+      })
+      .filter((o) => o.canExport || o.canImport),
+  );
+
+  private allowedImport(info: DataEntityInfo): boolean {
+    return !info.exportOnly && this.permissions.has(info.view) && info.import.every((p) => this.permissions.has(p));
+  }
 
   private readonly host = inject(ElementRef<HTMLElement>);
   protected readonly menuOpen = signal(false);
@@ -47,18 +74,18 @@ export class DataTransfer {
     this.menuOpen.set(false);
   }
 
-  protected readonly info = computed(() => DATA_ENTITIES.find((x) => x.key === this.entity()) ?? null);
-  protected readonly isAll = computed(() => this.entity() === 'all');
+  protected readonly info = computed(() => DATA_ENTITIES.find((x) => x.key === this.current()) ?? null);
+  protected readonly isAll = computed(() => this.current() === 'all');
   protected readonly label = computed(() => this.info()?.label ?? 'Toda la empresa');
   protected readonly canExport = computed(() => {
-    const info = this.info();
+    if (this.also().length) return this.options().some((o) => o.canExport);
+    const info = DATA_ENTITIES.find((x) => x.key === this.entity());
     return info ? this.permissions.has(info.view) : this.permissions.has(PERMISSIONS.settingsUpdate);
   });
   protected readonly canImport = computed(() => {
-    const info = this.info();
-    return info
-      ? this.permissions.has(info.view) && info.import.every((p) => this.permissions.has(p))
-      : this.permissions.has(PERMISSIONS.settingsUpdate);
+    if (this.also().length) return this.options().some((o) => o.canImport);
+    const info = DATA_ENTITIES.find((x) => x.key === this.entity());
+    return info ? this.allowedImport(info) : this.permissions.has(PERMISSIONS.settingsUpdate);
   });
 
   protected readonly exporting = signal(false);
@@ -69,10 +96,11 @@ export class DataTransfer {
   protected readonly error = signal('');
   protected readonly exportError = signal('');
 
-  protected exportData() {
+  protected exportData(key?: DataEntity) {
+    this.active.set(key ?? null);
     this.exporting.set(true);
     this.exportError.set('');
-    this.service.export(this.entity()).subscribe({
+    this.service.export(this.current()).subscribe({
       next: () => this.exporting.set(false),
       error: () => {
         this.exporting.set(false);
@@ -82,11 +110,12 @@ export class DataTransfer {
   }
 
   protected downloadTemplate() {
-    const entity = this.entity();
+    const entity = this.current();
     if (entity !== 'all') this.service.template(entity).subscribe();
   }
 
-  protected openImport() {
+  protected openImport(key?: DataEntity) {
+    this.active.set(key ?? null);
     this.file.set(null);
     this.result.set(null);
     this.error.set('');
@@ -111,7 +140,7 @@ export class DataTransfer {
     this.importing.set(true);
     this.error.set('');
     this.result.set(null);
-    this.service.import(this.entity(), file).subscribe({
+    this.service.import(this.current(), file).subscribe({
       next: (result) => {
         this.importing.set(false);
         this.result.set(result);

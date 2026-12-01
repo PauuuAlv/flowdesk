@@ -1,0 +1,50 @@
+<div class="quick-backdrop" role="presentation" (click)="cancelled.emit()">
+  <section class="quick-dialog" role="dialog" aria-modal="true" aria-labelledby="quick-title" (click)="$event.stopPropagation()">
+    <h2 id="quick-title">{{ title }}</h2>
+    <div class="quick-grid">
+      <label class="full"
+        >Nombre *<input
+          [value]="name()"
+          (input)="name.set(value($event))"
+          (keydown.enter)="$event.preventDefault(); save()"
+          [placeholder]="kind() === 'unit' ? 'Ej: Caja' : kind() === 'brand' ? 'Ej: Logitech' : 'Ej: Accesorios'"
+          maxlength="100"
+      /></label>
+      @if (kind() === 'unit') {
+        <label
+          >Abreviatura *<input
+            [value]="abbreviation()"
+            (input)="abbreviation.set(value($event))"
+            (keydown.enter)="$event.preventDefault(); save()"
+            placeholder="Ej: cj"
+            maxlength="15"
+        /></label>
+        <label
+          >Tipo *<select (change)="type.set($any(value($event)))">
+            <option value="product" [selected]="type() === 'product'">Producto</option>
+            <option value="service" [selected]="type() === 'service'">Servicio</option>
+          </select></label
+        >
+        <label class="full"
+          >¿Cómo se cuenta? *<select (change)="allowsFractions.set(value($event) === 'fractions')">
+            <option value="whole" [selected]="!allowsFractions()">Solo unidades completas (pieza, licencia: 1, 2, 3…)</option>
+            <option value="fractions" [selected]="allowsFractions()">Permite fracciones (hora, kilo, metro: 1.5)</option>
+          </select></label
+        >
+      } @else {
+        <label class="full"
+          >Descripción<input [value]="description()" (input)="description.set(value($event))" maxlength="300"
+        /></label>
+      }
+    </div>
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+    <div class="quick-actions">
+      <button type="button" class="secondary" (click)="cancelled.emit()">Cancelar</button>
+      <button type="button" class="primary" [disabled]="saving()" (click)="save()">
+        {{ saving() ? 'Guardando…' : 'Agregar' }}
+      </button>
+    </div>
+  </section>
+</div>

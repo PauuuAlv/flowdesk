@@ -1,0 +1,116 @@
+@if (canView && state(); as s) {
+  <section class="payments-card">
+    <header>
+      <div>
+        <h2>Cobros del cliente</h2>
+        <p>{{ terms(s.payment_terms, s.credit_days) }} · {{ s.due_date ? 'Vencimiento ' + s.due_date : 'Vence al entregar' }}</p>
+      </div>
+      @if (canCreate && +s.balance > 0) {
+        <button type="button" class="primary" (click)="openRegister()">Registrar cobro</button>
+      }
+    </header>
+
+    <div class="summary" [attr.data-status]="s.status" [class.overdue]="(s.days_to_due ?? 0) < 0 && s.status !== 'paid'">
+      <div><small>Total con IVA</small><strong>{{ money(s.total) }}</strong></div>
+      <div><small>Cobrado</small><strong>{{ money(s.collected) }}</strong></div>
+      <div><small>Saldo</small><strong>{{ money(s.balance) }}</strong></div>
+      <div>
+        <small>Estado</small><strong>{{ statusLabels[s.status] }}</strong>
+        @if (s.status !== 'paid') {
+          <span class="due">{{ dueText() }}</span>
+        }
+      </div>
+    </div>
+
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+
+    @if (s.payments.length) {
+      <ul class="payment-list">
+        @for (p of s.payments; track p.id) {
+          <li [class.voided]="p.status === 'voided'">
+            <div>
+              <strong>{{ money(p.amount) }}</strong>
+              <span>{{ p.payment_date }} · {{ methodLabels[p.method] }}{{ p.reference ? ' · Ref. ' + p.reference : '' }}</span>
+              @if (p.notes) {
+                <small>{{ p.notes }}</small>
+              }
+              @if (p.status === 'voided') {
+                <small class="void-note">Anulado: {{ p.void_reason }}</small>
+              }
+              <div class="receipt">
+                @if (p.receipt_filename) {
+                  <button type="button" class="receipt-link" (click)="openReceipt(p)">
+                    <span aria-hidden="true">📎</span>{{ p.receipt_filename }} <small>{{ sizeLabel(p.receipt_size) }}</small>
+                  </button>
+                } @else if (canCreate && p.status === 'applied') {
+                  <label class="receipt-action"
+                    >+ Adjuntar comprobante<input type="file" [accept]="receiptAccept" (change)="attachReceipt(p, $event)"
+                  /></label>
+                }
+              </div>
+            </div>
+            @if (canVoid && p.status === 'applied') {
+              <button type="button" class="link-danger" (click)="openVoid(p)">Anular</button>
+            }
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="hint">Aún no hay cobros registrados.</p>
+    }
+  </section>
+}
+
+@if (registering()) {
+  <div class="modal-backdrop" role="presentation" (click)="registering.set(false)">
+    <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="col-title" (click)="$event.stopPropagation()">
+      <h2 id="col-title">Registrar cobro · {{ state()?.quote_folio }}</h2>
+      <p>Saldo pendiente: <b>{{ money(state()?.balance ?? 0) }}</b></p>
+      <div class="dialog-grid">
+        <label>Fecha *<input type="date" [value]="date()" (input)="date.set(value($event))" /></label>
+        <label>Monto ({{ state()?.currency }}) *<input type="number" min="0.01" step="0.01" [value]="amount()" (input)="amount.set(+value($event))" /></label>
+        <label
+          >Método *<select (change)="method.set($any(value($event)))">
+            @for (m of methods; track m[0]) {
+              <option [value]="m[0]" [selected]="m[0] === method()">{{ m[1] }}</option>
+            }
+          </select></label
+        >
+        <label>Referencia<input [value]="reference()" (input)="reference.set(value($event))" maxlength="120" placeholder="Folio SPEI, núm. de cheque…" /></label>
+        <label class="full">Notas<input [value]="notes()" (input)="notes.set(value($event))" maxlength="1000" placeholder="Opcional" /></label>
+        <label class="full"
+          >Comprobante<input type="file" [accept]="receiptAccept" (change)="pickReceipt($event)" />
+          <small class="field-hint">Opcional · PDF, JPG, PNG o WebP de hasta 10 MB</small>
+        </label>
+      </div>
+      @if (formError()) {
+        <p class="error" role="alert">{{ formError() }}</p>
+      }
+      <div class="dialog-actions">
+        <button type="button" class="secondary" (click)="registering.set(false)">Cancelar</button>
+        <button type="button" class="primary" [disabled]="busy()" (click)="confirmRegister()">{{ busy() ? 'Guardando…' : 'Registrar cobro' }}</button>
+      </div>
+    </section>
+  </div>
+}
+
+@if (voiding(); as p) {
+  <div class="modal-backdrop" role="presentation" (click)="voiding.set(null)">
+    <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="col-void" (click)="$event.stopPropagation()">
+      <h2 id="col-void">Anular cobro de {{ money(p.amount) }}</h2>
+      <p>Deja de contar para el saldo, pero se conserva en el historial con su motivo.</p>
+      <div class="dialog-grid">
+        <label class="full">Motivo *<input [value]="voidReason()" (input)="voidReason.set(value($event))" maxlength="300" /></label>
+      </div>
+      @if (formError()) {
+        <p class="error" role="alert">{{ formError() }}</p>
+      }
+      <div class="dialog-actions">
+        <button type="button" class="secondary" (click)="voiding.set(null)">Cancelar</button>
+        <button type="button" class="danger" [disabled]="busy()" (click)="confirmVoid()">Anular cobro</button>
+      </div>
+    </section>
+  </div>
+}

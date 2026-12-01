@@ -1,0 +1,132 @@
+<section class="module">
+  <a class="back" routerLink="/panel/entregas">← Entregas</a>
+  <header class="page-head">
+    <div>
+      <p class="eyebrow">Entregas</p>
+      <h1>Programar entrega</h1>
+      <p class="lead">Elige la cotización aceptada y lo que se va a entregar. Puedes dividirla en varias entregas.</p>
+    </div>
+  </header>
+
+  @if (loading()) {
+    <div class="state">Cargando…</div>
+  } @else if (!quotes().length) {
+    <div class="state">No hay cotizaciones aceptadas pendientes de entregar.</div>
+  } @else {
+    <section class="card">
+      <header><h2>Cotización</h2></header>
+      <div class="form-grid">
+        <label class="full"
+          >Cotización aceptada *<app-combobox
+            [options]="quoteOptions()"
+            [selectedValue]="quoteId()"
+            placeholder="Busca por folio o cliente"
+            (selected)="selectQuote($event)"
+        /></label>
+      </div>
+    </section>
+
+    @if (quote(); as q) {
+      <section class="card">
+        <header>
+          <div>
+            <h2>Qué se entrega</h2>
+            <p>{{ q.client_name }} · vendió {{ q.owner_name }}</p>
+          </div>
+        </header>
+        <div class="table-wrap">
+          <table class="data">
+            <thead>
+              <tr>
+                <th></th>
+                <th>Partida</th>
+                <th class="num">Vendido</th>
+                <th class="num">Ya entregado / programado</th>
+                <th class="num">Existencia</th>
+                <th class="num">A entregar</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (line of lines(); track line.item.quote_item_id; let i = $index) {
+                <tr [class.muted]="!line.include">
+                  <td><input type="checkbox" [checked]="line.include" (change)="toggle(i)" [attr.aria-label]="'Incluir ' + line.item.description" /></td>
+                  <td>
+                    <strong>{{ line.item.description }}</strong>
+                    @if (!line.item.product_id) {
+                      <small>Concepto manual</small>
+                    } @else if (!line.item.tracks_stock) {
+                      <small>Servicio: no mueve inventario</small>
+                    }
+                  </td>
+                  <td class="num">{{ qty(line.item.quantity) }}</td>
+                  <td class="num">{{ qty(line.item.delivered) }} / {{ qty(line.item.scheduled) }}</td>
+                  <td class="num" [class.negative]="line.item.tracks_stock && line.quantity > +(line.item.stock_available ?? 0)">
+                    {{ line.item.tracks_stock ? qty(line.item.stock_available) : '—' }}
+                  </td>
+                  <td class="num qty-cell">
+                    <input
+                      type="number"
+                      min="0"
+                      [max]="available(line.item)"
+                      [step]="line.item.allows_fractions ? '0.01' : '1'"
+                      [value]="line.quantity"
+                      [disabled]="!line.include"
+                      (input)="setQuantity(i, $event)"
+                      [attr.aria-label]="'Cantidad de ' + line.item.description"
+                    />
+                    <small>de {{ qty(line.item.pending) }} pendientes</small>
+                    @if (line.item.tracks_stock && available(line.item) < +line.item.pending) {
+                      <small class="negative">máx. {{ qty(available(line.item)) }} en existencia</small>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        @if (shortages().length) {
+          <div class="warning">
+            <p>
+              No hay existencia suficiente para entregar todo. Esta entrega lleva solo lo disponible; lo que falta queda pendiente para una
+              entrega posterior:
+            </p>
+            <ul>
+              @for (s of shortages(); track s.line.item.quote_item_id) {
+                <li>{{ s.line.item.description }}: faltan {{ qty(s.missing) }} (hay {{ qty(available(s.line.item)) }} de {{ qty(s.line.item.pending) }} pendientes)</li>
+              }
+            </ul>
+            @if (canCreatePurchaseOrders) {
+              <button type="button" class="btn navy small" (click)="orderShortages()">Generar orden de compra de lo que falta</button>
+            }
+          </div>
+        }
+      </section>
+
+      <section class="card">
+        <header><h2>Datos de la entrega</h2></header>
+        <div class="form-grid">
+          <label>Fecha programada *<input type="date" [value]="scheduledDate()" (input)="scheduledDate.set(value($event))" /></label>
+          <label
+            >Responsable<app-combobox [options]="ownerOptions()" [selectedValue]="ownerId()" placeholder="Quién entrega" (selected)="ownerId.set($event || null)"
+          /></label>
+          <label>Recibe (contacto)<input [value]="contactName()" (input)="contactName.set(value($event))" maxlength="140" /></label>
+          <label>Teléfono<input [value]="contactPhone()" (input)="contactPhone.set(value($event))" maxlength="40" /></label>
+          <label class="full"
+            >Dirección de entrega<textarea maxlength="1000" [value]="address()" (input)="address.set(value($event))" placeholder="Calle, número, colonia, ciudad, referencias…"></textarea>
+          </label>
+          <label class="full">Notas<textarea maxlength="2000" [value]="notes()" (input)="notes.set(value($event))"></textarea></label>
+        </div>
+      </section>
+    }
+
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+    <div class="actions form-actions">
+      <a class="btn ghost" routerLink="/panel/entregas">Cancelar</a>
+      <button type="button" class="btn primary" [disabled]="busy() || !quote()" (click)="save()">
+        {{ busy() ? 'Guardando…' : 'Programar entrega' }}
+      </button>
+    </div>
+  }
+</section>

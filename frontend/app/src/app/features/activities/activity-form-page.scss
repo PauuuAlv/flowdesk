@@ -23,7 +23,7 @@ header {
 h1 {
   margin: 0;
   color: var(--flowdesk-navy);
-  font-size: clamp(2rem, 5vw, 3.2rem);
+  font-size: var(--flowdesk-font-h1);
   letter-spacing: -0.04em;
 }
 header p:last-child {
@@ -36,9 +36,9 @@ header > a {
 }
 .error {
   padding: 0.8rem;
-  color: #842b22;
-  background: #fff1ef;
-  border: 1px solid #efb8b1;
+  color: var(--flowdesk-danger-ink);
+  background: var(--flowdesk-danger-bg);
+  border: 1px solid var(--flowdesk-danger-border);
   border-radius: 0.5rem;
 }
 .card {
@@ -64,7 +64,7 @@ header > a {
 .grid textarea {
   width: 100%;
   padding: 0.75rem;
-  border: 1px solid #cbd1d8;
+  border: 1px solid var(--flowdesk-border-strong);
   border-radius: 0.45rem;
   background: #fff;
 }

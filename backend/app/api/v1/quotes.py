@@ -2,7 +2,7 @@ import io
 import logging
 import uuid
 from html import escape
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
 from fastapi import APIRouter,Depends,HTTPException,status
@@ -30,6 +30,7 @@ from app.security.permissions import require_permission
 from app.core.audit import record_event
 from app.services.audit_report import resolve_timezone
 from app.services.email import EmailAddress,EmailAttachment,EmailService,get_email_service
+from app.services.quantities import ensure_quantity_allowed
 
 router=APIRouter()
 logger=logging.getLogger("flowdesk.quotes")
@@ -61,9 +62,23 @@ def _relations(payload:SaveQuoteRequest,tenant_id,db:Session):
 
 
 def _effective_status(item:Quote):return "expired" if item.status=="sent" and item.valid_until<date.today() else item.status
+def _folio(item:Quote)->str:return f"{item.prefix or 'COT'}-{item.issue_date.year}-{item.sequence:04d}"
+
+
+def _versions(item:Quote)->dict:
+    """Cotización de origen y nuevas versiones creadas a partir de esta."""
+    from sqlalchemy.orm import object_session
+    db=object_session(item);source=None;revisions=[]
+    if db is not None:
+        if item.source_quote_id:source=db.query(Quote).filter(Quote.id==item.source_quote_id).first()
+        revisions=db.query(Quote).filter(Quote.source_quote_id==item.id).order_by(Quote.sequence).all()
+    return {"source_quote_id":str(source.id) if source else None,"source_quote_folio":_folio(source) if source else None,
+            "revisions":[{"id":str(x.id),"folio":_folio(x),"status":_effective_status(x)} for x in revisions]}
+
+
 def _serialize(item:Quote,tenant:Tenant|None):
     tenant_name=tenant.name if tenant else "Empresa";prefix=item.prefix or "COT"
-    return QuoteResponse(id=str(item.id),folio=f"{prefix}-{item.issue_date.year}-{item.sequence:04d}",tenant_name=tenant_name,client_id=str(item.client_id),client_name=item.client.company_name,client_contact=item.client.contact_name,client_email=item.client.email,opportunity_id=str(item.opportunity_id) if item.opportunity_id else None,opportunity_name=item.opportunity.name if item.opportunity else None,owner_user_id=str(item.owner_user_id),owner_name=item.owner.full_name or item.owner.email,owner_email=item.owner.email,issue_date=item.issue_date,valid_until=item.valid_until,currency=item.currency,discount=item.discount,tax_rate=item.tax_rate,subtotal=item.subtotal,tax=item.tax,total=item.total,status=_effective_status(item),notes=item.notes,items=[QuoteItemResponse(id=str(x.id),product_id=str(x.product_id) if x.product_id else None,position=x.position,description=x.description,quantity=x.quantity,unit_price=x.unit_price,gross_amount=x.gross_amount,discount_percent=x.discount_percent,discount_amount=x.discount_amount,amount=x.amount) for x in item.items],created_at=item.created_at,updated_at=item.updated_at)
+    return QuoteResponse(**_versions(item),id=str(item.id),folio=f"{prefix}-{item.issue_date.year}-{item.sequence:04d}",tenant_name=tenant_name,client_id=str(item.client_id),client_name=item.client.company_name,client_contact=item.client.contact_name,client_email=item.client.email,opportunity_id=str(item.opportunity_id) if item.opportunity_id else None,opportunity_name=item.opportunity.name if item.opportunity else None,owner_user_id=str(item.owner_user_id),owner_name=item.owner.full_name or item.owner.email,owner_email=item.owner.email,issue_date=item.issue_date,valid_until=item.valid_until,currency=item.currency,discount=item.discount,tax_rate=item.tax_rate,subtotal=item.subtotal,tax=item.tax,total=item.total,status=_effective_status(item),notes=item.notes,items=[QuoteItemResponse(id=str(x.id),product_id=str(x.product_id) if x.product_id else None,position=x.position,description=x.description,quantity=x.quantity,unit_price=x.unit_price,gross_amount=x.gross_amount,discount_percent=x.discount_percent,discount_amount=x.discount_amount,amount=x.amount) for x in item.items],created_at=item.created_at,updated_at=item.updated_at)
 
 def _quote_items(payload:SaveQuoteRequest,tenant_id,db:Session,currency:str):
     items=[]
@@ -76,6 +91,8 @@ def _quote_items(payload:SaveQuoteRequest,tenant_id,db:Session,currency:str):
             if not product:raise HTTPException(404,"Product not found")
             # Un concepto del catálogo debe estar en la misma moneda que la cotización.
             if product.currency!=currency:raise HTTPException(422,{"code":"PRODUCT_CURRENCY_MISMATCH","product":product.name,"product_currency":product.currency,"quote_currency":currency})
+            # Pieza, licencia…: solo cantidades enteras (según su unidad de medida).
+            ensure_quantity_allowed(product,x.quantity)
         gross=x.quantity*x.unit_price;discount=gross*x.discount_percent/100
         items.append(QuoteItem(product_id=product_id,position=position,description=x.description,quantity=x.quantity,unit_price=x.unit_price,gross_amount=gross,discount_percent=x.discount_percent,discount_amount=discount,amount=gross-discount))
     return items
@@ -241,6 +258,36 @@ def update_status(quote_id:uuid.UUID,payload:UpdateQuoteStatusRequest,db:Session
     item=_get(quote_id,user.tenant_id,db);allowed={"draft":{"sent"},"sent":{"accepted","rejected"}}
     if payload.status not in allowed.get(item.status,set()):raise HTTPException(409,"Invalid quote status transition")
     item.status=payload.status;db.commit();db.refresh(item);return _serialize(item,_tenant(user.tenant_id,db))
+
+
+# Estados desde los que se puede rehacer la cotización como una nueva.
+REVISABLE_STATUSES={"rejected","expired"}
+
+
+@router.post("/{quote_id}/revise",response_model=QuoteResponse,status_code=status.HTTP_201_CREATED)
+def revise_quote(quote_id:uuid.UUID,db:Session=Depends(get_db),user:User=Depends(require_permission("quotes.create"))):
+    """Crea una cotización nueva (borrador, folio propio) a partir de una
+    rechazada o vencida: mismo cliente, oportunidad, responsable, moneda, notas
+    y partidas, con fecha de hoy y la vigencia configurada de la empresa. La
+    original no cambia y ambas quedan ligadas."""
+    source=_get(quote_id,user.tenant_id,db)
+    if _effective_status(source) not in REVISABLE_STATUSES:
+        raise HTTPException(409,{"code":"QUOTE_NOT_REVISABLE","message":"Solo se crea una nueva cotización a partir de una rechazada o vencida."})
+    tenant=_tenant(user.tenant_id,db);today=date.today()
+    owner=source.owner if source.owner and source.owner.status=="active" else user
+    sequence=(db.query(func.max(Quote.sequence)).filter(Quote.tenant_id==user.tenant_id).scalar() or 0)+1
+    item=Quote(tenant_id=user.tenant_id,sequence=sequence,prefix=(tenant.quote_prefix if tenant else None) or source.prefix or "COT",
+        client_id=source.client_id,owner_user_id=owner.id,opportunity_id=source.opportunity_id,issue_date=today,
+        valid_until=today+timedelta(days=(tenant.quote_validity_days if tenant else None) or 15),currency=source.currency,
+        discount=source.discount,tax_rate=source.tax_rate,subtotal=source.subtotal,tax=source.tax,total=source.total,
+        notes=source.notes,status="draft",source_quote_id=source.id)
+    item.items=[QuoteItem(product_id=x.product_id,position=x.position,description=x.description,quantity=x.quantity,
+        unit_price=x.unit_price,gross_amount=x.gross_amount,discount_percent=x.discount_percent,discount_amount=x.discount_amount,
+        amount=x.amount,cost_override=x.cost_override) for x in source.items]
+    db.add(item);db.flush()
+    record_event(db,"quote.revised",f"Creó la cotización {_folio(item)} a partir de la {_folio(source)} ({_effective_status(source)=='rejected' and 'rechazada' or 'vencida'})",
+        tenant_id=user.tenant_id,entity="quotes",entity_id=item.id,details={"source":_folio(source)})
+    db.commit();db.refresh(item);return _serialize(item,tenant)
 
 
 def _money(value,currency:str)->str:

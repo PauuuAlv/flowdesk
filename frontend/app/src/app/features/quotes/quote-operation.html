@@ -1,0 +1,94 @@
+<app-quote-collections [quoteId]="quoteId()" />
+
+@if (canViewContracts) {
+  <section class="card">
+    <header>
+      <div>
+        <h2>Contrato</h2>
+        <p>{{ contracts().length ? 'Contratos generados desde esta cotización.' : 'Formaliza la venta con fechas, monto y condiciones.' }}</p>
+      </div>
+      @if (canCreateContract && !contracts().length) {
+        <a class="btn primary small" routerLink="/panel/contratos/nuevo" [queryParams]="{ cotizacion: quoteId() }">Generar contrato</a>
+      }
+    </header>
+    @for (c of contracts(); track c.id) {
+      <p class="contract-row">
+        <a class="link" [routerLink]="['/panel/contratos', c.id]">{{ c.folio }}</a> · {{ c.title }} · {{ c.start_date }} → {{ c.end_date }}
+        <span class="badge">{{ contractLabels[c.effective_status] }}</span>
+      </p>
+    }
+  </section>
+}
+
+@if (canViewDeliveries && progress(); as p) {
+  <section class="card">
+    <header>
+      <div>
+        <h2>Entregas al cliente</h2>
+        <p>{{ p.fully_delivered ? 'Todo lo vendido ya se entregó.' : 'Avance de lo que se ha entregado de esta cotización.' }}</p>
+      </div>
+      @if (canCreateDeliveries && hasPending()) {
+        <a class="btn primary small" routerLink="/panel/entregas/nueva" [queryParams]="{ cotizacion: p.quote_id }">Programar entrega</a>
+      }
+    </header>
+    <div class="table-wrap">
+      <table class="data">
+        <thead>
+          <tr>
+            <th>Partida</th>
+            <th class="num">Vendido</th>
+            <th class="num">Entregado</th>
+            <th class="num">Programado</th>
+            <th class="num">Pendiente</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (i of p.items; track i.quote_item_id) {
+            <tr>
+              <td>{{ i.description }}</td>
+              <td class="num">{{ qty(i.quantity) }}</td>
+              <td class="num" [class.positive]="+i.delivered >= +i.quantity">{{ qty(i.delivered) }}</td>
+              <td class="num">{{ qty(i.scheduled) }}</td>
+              <td class="num"><strong>{{ qty(i.pending) }}</strong></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (list().length) {
+      <ul class="delivery-links">
+        @for (d of list(); track d.id) {
+          <li>
+            <a class="link" [routerLink]="['/panel/entregas', d.id]">{{ d.folio }}</a>
+            <span class="badge" [attr.data-status]="d.status">{{ statusLabels[d.status] }}</span>
+            <small>{{ d.scheduled_date }}{{ d.received_by ? ' · recibió ' + d.received_by : '' }}</small>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+}
+
+@if (canViewProfit && operation(); as o) {
+  <section class="card">
+    <header>
+      <div>
+        <h2>Utilidad de la operación</h2>
+        <p>Venta sin IVA menos compras y gastos.</p>
+      </div>
+      <a class="btn ghost small" [routerLink]="['/panel/utilidad', o.quote_id]">Ver detalle</a>
+    </header>
+    <dl class="facts">
+      <div><dt>Venta</dt><dd>{{ money(o.revenue) }}</dd></div>
+      <div><dt>Costo + gastos</dt><dd>{{ money(+o.purchase_cost + +o.expenses) }}</dd></div>
+      <div>
+        <dt>Utilidad</dt>
+        <dd [class.positive]="+o.profit > 0" [class.negative]="+o.profit < 0">{{ money(o.profit) }} ({{ o.margin ?? '—' }}%)</dd>
+      </div>
+      <div><dt>Comisión</dt><dd>{{ money(o.commission_amount) }}</dd></div>
+    </dl>
+    @if (o.has_missing_cost) {
+      <p class="hint negative">Hay partidas sin costo registrado: la utilidad puede estar sobrestimada.</p>
+    }
+  </section>
+}

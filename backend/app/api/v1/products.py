@@ -42,6 +42,8 @@ def _serialize(item: Product) -> ProductResponse:
         category_id=str(item.category_id) if item.category_id else None,
         category=item.category.name if item.category else None, item_type=item.item_type, unit=item.unit, unit_id=str(item.unit_id),
         unit_name=item.measurement_unit.name, unit_abbreviation=item.measurement_unit.abbreviation,
+        unit_allows_fractions=item.measurement_unit.allows_fractions,
+        stock_quantity=item.stock_quantity or 0, min_stock=item.min_stock or 0,
         brand_id=str(item.brand_id) if item.brand_id else None, brand_name=item.brand.name if item.brand else None,
         base_price=item.base_price, currency=item.currency,
         tax_rate=item.tax_rate, status=item.status, created_at=item.created_at, updated_at=item.updated_at)
@@ -137,6 +139,9 @@ def update_product(product_id: uuid.UUID, payload: UpdateProductRequest, db: Ses
     ).first()
     if duplicate_name:
         raise HTTPException(status_code=409, detail={"code": "PRODUCT_NAME_EXISTS", "sku": duplicate_name.sku})
+    if item.item_type == "product" and payload.item_type != "product" and item.stock_quantity != 0:
+        # Un servicio no lleva inventario: primero hay que dejar la existencia en cero.
+        raise HTTPException(status_code=409, detail={"code": "PRODUCT_HAS_STOCK", "stock": str(item.stock_quantity)})
     unit, brand = _catalog_items(db, current_user.tenant_id, payload.unit_id, payload.brand_id, payload.item_type, allow_inactive=True)
     category = _category_or_none(db, current_user.tenant_id, payload.category_id, allow_inactive=payload.category_id == (str(item.category_id) if item.category_id else None))
     for key, value in payload.model_dump(exclude={"unit_id", "brand_id", "currency", "category_id"}).items(): setattr(item, key, value)

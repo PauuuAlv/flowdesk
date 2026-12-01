@@ -20,7 +20,7 @@
           /></label
         ><label>Fecha y hora *<input type="datetime-local" formControlName="scheduled_at" /></label
         ><label
-          >Cliente *<app-combobox
+          ><span class="field-head">Cliente *@if (canQuickClient) {<a class="add-link" role="button" tabindex="0" (click)="quickClient.set(true)" (keydown.enter)="quickClient.set(true)">+ Nuevo cliente</a>}</span><app-combobox
             formControlName="client_id"
             [options]="clientOptions()"
             placeholder="Escribe para buscar un cliente"
@@ -60,3 +60,7 @@
     </form>
   }
 </section>
+
+@if (quickClient()) {
+  <app-quick-client-dialog (created)="clientCreated($event)" (closed)="quickClient.set(false)" />
+}

@@ -2,7 +2,10 @@
   @if (error()) {
     <p class="error">{{ error() }}</p>
   }
-  @if (quote(); as q) {
+  @if (notice()) {
+    <p class="notice" role="status">{{ notice() }}</p>
+  }
+  @for (q of current(); track q.id) {
     <header>
       <a routerLink="/panel/cotizaciones">← Volver</a>
       <div>
@@ -12,8 +15,30 @@
         @if (q.status === 'draft') {
           <a class="edit" [routerLink]="['/panel/cotizaciones', q.id, 'editar']">Editar</a>
         }
+        @if (canSend && q.status === 'draft') {
+          <button type="button" class="primary" (click)="openSend()">Enviar por correo</button>
+        }
+        @if (canCreate && (q.status === 'rejected' || q.status === 'expired')) {
+          <button type="button" class="primary" [disabled]="revising()" (click)="revise()">
+            {{ revising() ? 'Creando…' : 'Crear nueva cotización a partir de esta' }}
+          </button>
+        }
       </div>
     </header>
+    @if (q.source_quote_id || q.revisions?.length) {
+      <p class="versions">
+        @if (q.source_quote_id) {
+          Basada en la cotización
+          <a [routerLink]="['/panel/cotizaciones', q.source_quote_id]">{{ q.source_quote_folio }}</a>.
+        }
+        @if (q.revisions?.length) {
+          {{ q.revisions!.length === 1 ? 'Nueva versión:' : 'Nuevas versiones:' }}
+          @for (r of q.revisions; track r.id; let last = $last) {
+            <a [routerLink]="['/panel/cotizaciones', r.id]">{{ r.folio }}</a> ({{ label(r.status).toLowerCase() }}){{ last ? '.' : ', ' }}
+          }
+        }
+      </p>
+    }
     <article>
       <div class="brand">
         <div>
@@ -80,9 +105,7 @@
         >@if (q.tax > 0) {
           <span>IVA histórico ({{ q.tax_rate }}%) <b>{{ money(q.tax, q.currency) }}</b></span>
         }
-        ><strong
-          >Total <b>{{ money(q.total, q.currency) }}</b></strong
-        >
+        <strong>Total <b>{{ money(q.total, q.currency) }}</b></strong>
       </div>
       @if (q.notes) {
         <div class="notes">
@@ -91,5 +114,55 @@
         </div>
       }
     </article>
+    @if (q.status === 'accepted' && canViewPurchaseOrders) {
+      <app-quote-purchase-orders [quoteId]="q.id" />
+    }
+    @if (q.status === 'accepted') {
+      <app-quote-operation [quoteId]="q.id" />
+    }
   }
 </section>
+
+@if (sending() && quote(); as q) {
+  <div class="modal-backdrop" role="presentation" (click)="closeSend()">
+    <section class="dialog wide" role="dialog" aria-modal="true" aria-labelledby="send-quote-title" (click)="$event.stopPropagation()">
+      <h2 id="send-quote-title">Enviar cotización {{ q.folio }}</h2>
+      <p>Se enviará el PDF adjunto al cliente y la cotización quedará como enviada.</p>
+      <dl class="send-summary">
+        <dt>De</dt>
+        <dd>{{ q.owner_name }} &lt;{{ q.owner_email }}&gt;</dd>
+        <dt>Para</dt>
+        <dd>
+          @if (q.client_email) {
+            {{ q.client_contact || q.client_name }} &lt;{{ q.client_email }}&gt;
+          } @else {
+            <em class="missing">El cliente {{ q.client_name }} no tiene correo registrado.</em>
+          }
+        </dd>
+        <dt>Asunto</dt>
+        <dd>Cotización {{ q.folio }} - {{ q.tenant_name }}</dd>
+        <dt>Adjunto</dt>
+        <dd>{{ q.folio }}.pdf</dd>
+      </dl>
+      <label class="send-message">
+        Mensaje (opcional)
+        <textarea
+          rows="4"
+          maxlength="2000"
+          placeholder="Agrega un mensaje para el cliente"
+          [value]="sendMessage()"
+          (input)="sendMessage.set($any($event.target).value)"
+        ></textarea>
+      </label>
+      @if (sendError()) {
+        <p class="error" role="alert">{{ sendError() }}</p>
+      }
+      <div class="dialog-actions">
+        <button type="button" class="secondary" [disabled]="sendBusy()" (click)="closeSend()">Cancelar</button>
+        <button type="button" class="primary" [disabled]="sendBusy() || !q.client_email" (click)="confirmSend()">
+          {{ sendBusy() ? 'Enviando…' : 'Enviar correo' }}
+        </button>
+      </div>
+    </section>
+  </div>
+}

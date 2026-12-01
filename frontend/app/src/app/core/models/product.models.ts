@@ -14,6 +14,8 @@ export interface Product {
   unit_id: string;
   unit_name: string;
   unit_abbreviation: string;
+  /** Si su cantidad puede llevar decimales (según su unidad de medida). */
+  unit_allows_fractions: boolean;
   brand_id: string | null;
   brand_name: string | null;
   base_price: number;
@@ -44,6 +46,8 @@ export interface MeasurementUnit {
   abbreviation: string;
   /** Las unidades de producto solo se ofrecen a productos y las de servicio, a servicios. */
   item_type: ProductType;
+  /** false: solo cantidades enteras (pieza); true: admite fracciones (hora, kilo). */
+  allows_fractions: boolean;
   is_active: boolean;
   created_at: string;
 }

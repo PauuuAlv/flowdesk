@@ -23,7 +23,7 @@ header {
 }
 h1 {
   margin: 0;
-  font-size: clamp(2rem, 4vw, 3.2rem);
+  font-size: var(--flowdesk-font-h1);
 }
 header p:last-child,
 .section-title p {
@@ -44,12 +44,12 @@ header p:last-child,
   border-radius: 0.6rem;
 }
 .message.error {
-  color: #98372f;
-  background: #fdecea;
+  color: var(--flowdesk-danger-ink);
+  background: var(--flowdesk-danger-bg);
 }
 .message.success {
-  color: #17663a;
-  background: #e9f7ef;
+  color: var(--flowdesk-success-ink);
+  background: var(--flowdesk-success-bg);
 }
 .state,
 .read-only {
@@ -102,7 +102,7 @@ form {
 .upload-button,.remove-logo { display: inline-block; padding: .65rem .9rem; margin: 0; border: 0; border-radius: .45rem; font-size: .75rem; font-weight: 800; cursor: pointer; }
 .upload-button { color: #fff; background: var(--flowdesk-navy); }
 .upload-button input { display: none; }
-.remove-logo { color: #98372f; background: #fdecea; }
+.remove-logo { color: var(--flowdesk-danger-ink); background: var(--flowdesk-danger-bg); }
 .thirds {
   grid-template-columns: repeat(3, 1fr);
 }
@@ -161,7 +161,7 @@ label small {
   padding: 0 0.8rem;
   place-items: center;
   color: var(--flowdesk-muted);
-  background: #f4f7f8;
+  background: var(--flowdesk-surface-alt);
 }
 .actions {
   display: flex;

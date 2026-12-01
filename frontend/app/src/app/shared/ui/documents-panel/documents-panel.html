@@ -1,0 +1,41 @@
+@if (canView) {
+  <section class="card">
+    <header>
+      <div>
+        <h2>{{ title() }}</h2>
+        <p>PDF, imágenes, Word, Excel, PowerPoint, TXT o CSV de hasta 10 MB.</p>
+      </div>
+    </header>
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+    @if (canUpload) {
+      <div class="upload-row">
+        <label class="grow">Descripción<input [value]="description()" (input)="description.set(value($event))" maxlength="300" placeholder="Opcional" /></label>
+        <label class="btn navy upload-button" [class.busy]="uploading()"
+          >{{ uploading() ? 'Subiendo…' : 'Subir documento' }}<input type="file" [accept]="accept" [disabled]="uploading()" (change)="upload($event)"
+        /></label>
+      </div>
+    }
+    @if (loading()) {
+      <p class="hint">Cargando…</p>
+    } @else if (documents().length) {
+      <ul class="doc-list">
+        @for (doc of documents(); track doc.id) {
+          <li>
+            <button type="button" class="link" (click)="open(doc)">📄 {{ doc.filename }}</button>
+            <small>{{ size(doc.size) }} · {{ date(doc.created_at) }}{{ doc.uploaded_by ? ' · ' + doc.uploaded_by : '' }}</small>
+            @if (doc.description) {
+              <small class="description">{{ doc.description }}</small>
+            }
+            @if (canDelete) {
+              <button type="button" class="link danger" (click)="remove(doc)">Eliminar</button>
+            }
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="hint">Aún no hay documentos.</p>
+    }
+  </section>
+}

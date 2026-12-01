@@ -5,8 +5,13 @@ import { Activity, ActivityReminderInput, ActivityStatus, SaveActivityRequest } 
 @Injectable({ providedIn: 'root' })
 export class ActivityService {
   private readonly http = inject(HttpClient);
-  list(): Observable<Activity[]> {
-    return this.http.get<Activity[]>('/api/activities');
+  /** `mine`: las asignadas al usuario (siempre disponible); `all`: las del equipo (requiere permiso). */
+  list(scope: 'mine' | 'all' = 'mine'): Observable<Activity[]> {
+    return this.http.get<Activity[]>('/api/activities', { params: { scope } });
+  }
+  /** Actividades de un prospecto (pipeline de prospectos). */
+  listForLead(leadId: string): Observable<Activity[]> {
+    return this.http.get<Activity[]>('/api/activities', { params: { lead_id: leadId } });
   }
   get(id: string): Observable<Activity> {
     return this.http.get<Activity>(`/api/activities/${id}`);

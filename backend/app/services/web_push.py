@@ -24,7 +24,7 @@ from app.models.push_subscription import PushSubscription
 logger = logging.getLogger("flowdesk.push")
 
 MAX_CONSECUTIVE_FAILURES = 5
-HIGH_URGENCY_TYPES = {"activity_overdue", "activity_reminder"}
+HIGH_URGENCY_TYPES = {"activity_overdue", "activity_reminder", "payable_overdue", "receivable_overdue"}
 
 
 @dataclass

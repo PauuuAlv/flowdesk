@@ -1,0 +1,20 @@
+.qty-cell input {
+  max-width: 7rem;
+  text-align: right;
+}
+.form-actions {
+  justify-content: flex-end;
+  margin-top: 1rem;
+}
+.error {
+  margin-top: 1rem;
+}
+.qty-cell small {
+  display: block;
+}
+.warning p {
+  margin: 0;
+}
+.warning .btn {
+  margin-top: 0.6rem;
+}

@@ -22,20 +22,15 @@ def create_access_token(user_id: uuid.UUID, tenant_id: uuid.UUID, role: str) -> 
     return jwt.encode(payload, settings.JWT_SECRET_KEY, algorithm=ALGORITHM)
 
 
-def create_refresh_token(user_id: uuid.UUID, tenant_id: uuid.UUID) -> str:
-    """DECISIÓN DE DISEÑO (US-004, AC-03): refresh token stateless, sin rotación
-    ni tabla de revocación todavía. Es la opción más simple para Sprint 1 y
-    desbloquea el login end-to-end, pero es deuda técnica reconocida:
-    - No se puede invalidar un refresh token antes de que expire (ej. logout real,
-      o si se compromete el token) sin una tabla de sesiones/revocación.
-    - Antes de producción (o cuando el threat model lo exija) hay que migrar a
-      refresh tokens con rotación + tabla `refresh_tokens` para poder revocarlos.
-    Coméntenlo entre Developer 1 y Developer 2 y documenten la decisión final
-    en el plan (el AC pide explícitamente que el diseño elegido quede documentado)."""
+def create_refresh_token(user_id: uuid.UUID, tenant_id: uuid.UUID, jti: uuid.UUID | None = None) -> str:
+    """DECISIÓN DE DISEÑO (US-004, AC-03): refresh token de UN SOLO USO con
+    rotación. `jti` es el id de su fila en `refresh_sessions`; cada /auth/refresh
+    lo revoca y emite otro, y /auth/logout lo revoca. Ver app/security/sessions.py."""
     now = datetime.now(timezone.utc)
     payload = {
         "sub": str(user_id),
         "tenant_id": str(tenant_id),
+        "jti": str(jti or uuid.uuid4()),
         "type": "refresh",
         "iat": now,
         "exp": now + timedelta(days=settings.JWT_REFRESH_TOKEN_EXPIRE_DAYS),

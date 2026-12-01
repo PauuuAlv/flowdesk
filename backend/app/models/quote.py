@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Date, ForeignKey, Integer, Numeric, String, Text, UniqueConstraint
+from sqlalchemy import Column, Date, DateTime, ForeignKey, Integer, Numeric, String, Text, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
 from app.models.base import BaseModel, TenantMixin
@@ -22,9 +22,14 @@ class Quote(BaseModel, TenantMixin):
     total=Column(Numeric(14,2),nullable=False,default=0)
     status=Column(String(20),nullable=False,default="draft",index=True)
     notes=Column(Text,nullable=True)
+    # Cotización de la que parte esta (nueva versión de una rechazada o vencida).
+    source_quote_id=Column(UUID(as_uuid=True),ForeignKey("quotes.id",ondelete="SET NULL"),nullable=True,index=True)
+    # Revisión de utilidad: alguien confirmó que la utilidad es correcta aunque haya partidas sin costo.
+    profit_confirmed_at=Column(DateTime(timezone=True),nullable=True)
+    profit_confirmed_by=Column(UUID(as_uuid=True),ForeignKey("users.id"),nullable=True)
     client=relationship("Client",lazy="joined")
     opportunity=relationship("Opportunity",lazy="joined")
-    owner=relationship("User",lazy="joined")
+    owner=relationship("User",lazy="joined",foreign_keys=[owner_user_id])
     items=relationship("QuoteItem",cascade="all, delete-orphan",lazy="joined",order_by="QuoteItem.position")
 
 
@@ -40,4 +45,6 @@ class QuoteItem(BaseModel):
     discount_percent=Column(Numeric(5,2),nullable=False,default=0)
     discount_amount=Column(Numeric(14,2),nullable=False,default=0)
     amount=Column(Numeric(14,2),nullable=False)
+    # Costo unitario capturado al revisar la utilidad (partidas sin costo registrado).
+    cost_override=Column(Numeric(14,4),nullable=True)
     product=relationship("Product",lazy="joined")

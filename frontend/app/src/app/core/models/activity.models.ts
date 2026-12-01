@@ -15,8 +15,12 @@ export interface ActivityReminderInput {
 }
 export interface Activity {
   id: string;
-  client_id: string;
+  /** null en actividades de un prospecto que aún no se convierte en cliente. */
+  client_id: string | null;
+  /** Cliente o, si la actividad es de un prospecto, el prospecto. */
   client_name: string;
+  lead_id: string | null;
+  lead_name: string | null;
   opportunity_id: string | null;
   opportunity_name: string | null;
   /** Pipeline de la oportunidad relacionada; null si la actividad no tiene oportunidad. */
@@ -36,7 +40,9 @@ export interface Activity {
   updated_at: string;
 }
 export interface SaveActivityRequest {
-  client_id: string;
+  /** Exactamente uno: cliente o prospecto. */
+  client_id: string | null;
+  lead_id?: string | null;
   opportunity_id: string | null;
   owner_user_id: string;
   activity_type: ActivityType;

@@ -8,7 +8,7 @@ button.account-chip { display: flex; align-items: center; gap: .8rem; width: 100
 button.account:hover:not(:disabled) { background: #f1f6f9; transform: none; }
 button.account.removing:hover:not(:disabled) { background: #fdeceb; }
 .avatar { display: grid; flex: none; place-items: center; width: 2.4rem; height: 2.4rem; color: #fff; background: #8796a3; border-radius: 50%; font-size: .85rem; font-weight: 800; }
-.account.other .avatar { color: #275d78; background: #e8f1f6; font-size: 1.2rem; }
+.account.other .avatar { color: var(--flowdesk-info); background: #e8f1f6; font-size: 1.2rem; }
 .account-text { display: grid; flex: 1; min-width: 0; gap: .1rem; }
 .account-text strong { overflow: hidden; font-size: .92rem; text-overflow: ellipsis; white-space: nowrap; }
 .account-text small { overflow: hidden; color: #5d7182; font-size: .78rem; text-overflow: ellipsis; white-space: nowrap; }
@@ -18,7 +18,7 @@ button.account-chip { justify-self: start; width: auto; max-width: 100%; padding
 button.account-chip:hover:not(:disabled) { background: #f1f6f9; transform: none; }
 .account-chip .avatar { width: 1.9rem; height: 1.9rem; font-size: .72rem; }
 .chip-caret { color: #5d7182; font-size: .8rem; }
-button.link-button { justify-self: start; width: auto; padding: .3rem 0; color: #275d78; background: none; border: 0; font-size: .85rem; font-weight: 700; box-shadow: none; }
+button.link-button { justify-self: start; width: auto; padding: .3rem 0; color: var(--flowdesk-info); background: none; border: 0; font-size: .85rem; font-weight: 700; box-shadow: none; }
 button.link-button:hover:not(:disabled) { background: none; text-decoration: underline; transform: none; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .form-options:has(.link-button) { justify-content: space-between; align-items: center; }

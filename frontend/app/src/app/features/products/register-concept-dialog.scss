@@ -1,0 +1,122 @@
+// Diálogo compartido: también lo usa la revisión de conceptos manuales.
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  padding: 1rem;
+  place-items: center;
+  background: rgb(8 20 28 / 55%);
+}
+.dialog {
+  width: min(34rem, 100%);
+  box-sizing: border-box;
+  max-height: calc(100vh - 2rem);
+  overflow: auto;
+  padding: 1.5rem;
+  background: #fff;
+  border-radius: 0.8rem;
+  color: var(--flowdesk-navy);
+}
+.dialog h2 {
+  margin: 0 0 0.3rem;
+  font-size: 1.25rem;
+}
+.dialog > p {
+  margin: 0 0 1rem;
+  color: var(--flowdesk-muted);
+  font-size: 0.85rem;
+}
+.dialog-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.8rem;
+  margin-bottom: 1rem;
+}
+.dialog-grid label {
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.78rem;
+  font-weight: 750;
+}
+.dialog-grid small {
+  color: var(--flowdesk-muted);
+  font-weight: 500;
+}
+.dialog-grid .full {
+  grid-column: 1 / -1;
+}
+.dialog-grid input,
+.dialog-grid select {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--flowdesk-border);
+  border-radius: 0.45rem;
+  font: inherit;
+  font-weight: 400;
+}
+.dialog-grid .check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+}
+.dialog-grid .check input {
+  width: auto;
+}
+.error {
+  padding: 0.7rem 0.9rem;
+  margin: 0 0 1rem;
+  color: var(--flowdesk-danger-ink);
+  background: var(--flowdesk-danger-bg);
+  border: 1px solid var(--flowdesk-danger-border);
+  border-radius: 0.5rem;
+  font-size: 0.85rem;
+}
+.dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.6rem;
+}
+.dialog-actions button {
+  padding: 0.65rem 1rem;
+  border: 0;
+  border-radius: 0.45rem;
+  font-weight: 750;
+}
+.dialog-actions .secondary {
+  color: var(--flowdesk-navy);
+  background: var(--flowdesk-subtle);
+}
+.dialog-actions .primary {
+  color: #fff;
+  background: var(--flowdesk-navy);
+}
+
+// Título de campo con acción "+ Nueva" a la derecha.
+.field-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.add-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--flowdesk-navy-light, var(--flowdesk-info));
+  font-size: 0.74rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+.add-link:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 640px) {
+  .dialog-grid {
+    grid-template-columns: 1fr;
+  }
+}

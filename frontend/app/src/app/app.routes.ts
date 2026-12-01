@@ -19,6 +19,24 @@ import {
   viewProductsGuard,
   createProductsGuard,
   updateProductsGuard,
+  viewSuppliersGuard,
+  createSuppliersGuard,
+  updateSuppliersGuard,
+  viewPurchaseOrdersGuard,
+  createPurchaseOrdersGuard,
+  updatePurchaseOrdersGuard,
+  viewPaymentsGuard,
+  viewInventoryGuard,
+  viewDeliveriesGuard,
+  createDeliveriesGuard,
+  viewProfitabilityGuard,
+  viewReportsGuard,
+  viewLeadsGuard,
+  viewCollectionsGuard,
+  viewContractsGuard,
+  createContractsGuard,
+  viewTicketsGuard,
+  createTicketsGuard,
   viewRolesGuard,
   viewCompanySettingsGuard,
   viewUsersGuard,
@@ -186,6 +204,138 @@ export const routes: Routes = [
         canActivate: [viewQuotesGuard],
         loadComponent: () =>
           import('./features/quotes/quote-detail-page').then((c) => c.QuoteDetailPage),
+      },
+      {
+        path: 'proveedores',
+        canActivate: [viewSuppliersGuard],
+        loadComponent: () =>
+          import('./features/suppliers/supplier-list-page').then((c) => c.SupplierListPage),
+      },
+      {
+        path: 'proveedores/nuevo',
+        canActivate: [createSuppliersGuard],
+        loadComponent: () =>
+          import('./features/suppliers/supplier-form-page').then((c) => c.SupplierFormPage),
+      },
+      {
+        path: 'proveedores/:supplierId/editar',
+        canActivate: [updateSuppliersGuard],
+        loadComponent: () =>
+          import('./features/suppliers/supplier-form-page').then((c) => c.SupplierFormPage),
+      },
+      {
+        path: 'prospectos',
+        canActivate: [viewLeadsGuard],
+        loadComponent: () => import('./features/leads/lead-list-page').then((c) => c.LeadListPage),
+      },
+      {
+        path: 'contratos',
+        canActivate: [viewContractsGuard],
+        loadComponent: () => import('./features/contracts/contract-list-page').then((c) => c.ContractListPage),
+      },
+      {
+        path: 'contratos/nuevo',
+        canActivate: [createContractsGuard],
+        loadComponent: () => import('./features/contracts/contract-form-page').then((c) => c.ContractFormPage),
+      },
+      {
+        path: 'contratos/:contractId/editar',
+        canActivate: [viewContractsGuard],
+        loadComponent: () => import('./features/contracts/contract-form-page').then((c) => c.ContractFormPage),
+      },
+      {
+        path: 'contratos/:contractId',
+        canActivate: [viewContractsGuard],
+        loadComponent: () => import('./features/contracts/contract-detail-page').then((c) => c.ContractDetailPage),
+      },
+      {
+        path: 'tickets',
+        canActivate: [viewTicketsGuard],
+        loadComponent: () => import('./features/tickets/ticket-list-page').then((c) => c.TicketListPage),
+      },
+      {
+        path: 'tickets/nuevo',
+        canActivate: [createTicketsGuard],
+        loadComponent: () => import('./features/tickets/ticket-form-page').then((c) => c.TicketFormPage),
+      },
+      {
+        path: 'tickets/:ticketId/editar',
+        canActivate: [viewTicketsGuard],
+        loadComponent: () => import('./features/tickets/ticket-form-page').then((c) => c.TicketFormPage),
+      },
+      {
+        path: 'tickets/:ticketId',
+        canActivate: [viewTicketsGuard],
+        loadComponent: () => import('./features/tickets/ticket-detail-page').then((c) => c.TicketDetailPage),
+      },
+      {
+        path: 'inventario',
+        canActivate: [viewInventoryGuard],
+        loadComponent: () => import('./features/inventory/inventory-page').then((c) => c.InventoryPage),
+      },
+      {
+        path: 'entregas',
+        canActivate: [viewDeliveriesGuard],
+        loadComponent: () => import('./features/deliveries/delivery-list-page').then((c) => c.DeliveryListPage),
+      },
+      {
+        path: 'entregas/nueva',
+        canActivate: [createDeliveriesGuard],
+        loadComponent: () => import('./features/deliveries/delivery-form-page').then((c) => c.DeliveryFormPage),
+      },
+      {
+        path: 'entregas/:deliveryId',
+        canActivate: [viewDeliveriesGuard],
+        loadComponent: () => import('./features/deliveries/delivery-detail-page').then((c) => c.DeliveryDetailPage),
+      },
+      {
+        path: 'utilidad',
+        canActivate: [viewProfitabilityGuard],
+        loadComponent: () => import('./features/profitability/profitability-page').then((c) => c.ProfitabilityPage),
+      },
+      {
+        path: 'utilidad/:quoteId',
+        canActivate: [viewProfitabilityGuard],
+        loadComponent: () => import('./features/profitability/operation-detail-page').then((c) => c.OperationDetailPage),
+      },
+      {
+        path: 'reportes',
+        canActivate: [viewReportsGuard],
+        loadComponent: () => import('./features/reports/reports-page').then((c) => c.ReportsPage),
+      },
+      {
+        path: 'cuentas-por-cobrar',
+        canActivate: [viewCollectionsGuard],
+        loadComponent: () => import('./features/receivables/receivables-page').then((c) => c.ReceivablesPage),
+      },
+      {
+        path: 'cuentas-por-pagar',
+        canActivate: [viewPaymentsGuard],
+        loadComponent: () => import('./features/payables/payables-page').then((c) => c.PayablesPage),
+      },
+      {
+        path: 'ordenes-compra',
+        canActivate: [viewPurchaseOrdersGuard],
+        loadComponent: () =>
+          import('./features/purchase-orders/purchase-order-list-page').then((c) => c.PurchaseOrderListPage),
+      },
+      {
+        path: 'ordenes-compra/nueva',
+        canActivate: [createPurchaseOrdersGuard],
+        loadComponent: () =>
+          import('./features/purchase-orders/purchase-order-form-page').then((c) => c.PurchaseOrderFormPage),
+      },
+      {
+        path: 'ordenes-compra/:orderId/editar',
+        canActivate: [updatePurchaseOrdersGuard],
+        loadComponent: () =>
+          import('./features/purchase-orders/purchase-order-form-page').then((c) => c.PurchaseOrderFormPage),
+      },
+      {
+        path: 'ordenes-compra/:orderId',
+        canActivate: [viewPurchaseOrdersGuard],
+        loadComponent: () =>
+          import('./features/purchase-orders/purchase-order-detail-page').then((c) => c.PurchaseOrderDetailPage),
       },
       {
         path: 'productos',

@@ -1,0 +1,66 @@
+<section class="module">
+  <a class="back" [routerLink]="contractId ? ['/panel/contratos', contractId] : ['/panel/contratos']">← {{ contractId ? 'Contrato' : 'Contratos' }}</a>
+  <header class="page-head">
+    <div>
+      <p class="eyebrow">Contratos</p>
+      <h1>{{ contractId ? 'Editar contrato' : 'Nuevo contrato' }}</h1>
+      <p class="lead">Al elegir una cotización aceptada se llenan cliente, monto y responsable.</p>
+    </div>
+  </header>
+
+  @if (loading()) {
+    <div class="state">Cargando…</div>
+  } @else {
+    <section class="card">
+      <header><h2>Origen</h2></header>
+      <div class="form-grid">
+        <label
+          >Cotización aceptada<app-combobox [options]="quoteOptions()" [selectedValue]="quoteId()" placeholder="Opcional: busca por folio" emptyText="Ese cliente no tiene cotizaciones aceptadas" (selected)="selectQuote($event)"
+        /></label>
+        <label
+          >Cliente *<app-combobox [options]="clientOptions()" [selectedValue]="clientId()" placeholder="Busca el cliente" (selected)="selectClient($event)"
+        /></label>
+      </div>
+    </section>
+
+    <section class="card">
+      <header><h2>Condiciones</h2></header>
+      <div class="form-grid">
+        <label class="full">Título *<input [value]="title()" (input)="title.set(value($event))" maxlength="160" placeholder="Ej: Póliza de soporte anual" /></label>
+        <label>Inicio *<input type="date" [value]="startDate()" (input)="setStart(value($event))" /></label>
+        <label>Fin *<input type="date" [value]="endDate()" (input)="endDate.set(value($event))" /></label>
+        <label>Monto sin IVA *<input type="number" min="0" step="0.01" [value]="amount()" (input)="amount.set(+value($event))" /></label>
+        <label
+          >Moneda<select (change)="currency.set(value($event))">
+            @for (c of currencyOptions; track c.value) {
+              <option [value]="c.value" [selected]="c.value === currency()">{{ c.label }}</option>
+            }
+          </select></label
+        >
+        <label
+          >Facturación<select (change)="frequency.set($any(value($event)))">
+            @for (b of billing; track b[0]) {
+              <option [value]="b[0]" [selected]="b[0] === frequency()">{{ b[1] }}</option>
+            }
+          </select></label
+        >
+        <label
+          >Avisar para renovar (días antes del fin)<input type="number" min="0" max="365" step="1" [value]="noticeDays()" (input)="noticeDays.set(+value($event))"
+        /></label>
+        <label
+          >Responsable<app-combobox [options]="ownerOptions()" [selectedValue]="ownerId()" placeholder="Quién da seguimiento" (selected)="ownerId.set($event || null)"
+        /></label>
+        <label class="check-row"><input type="checkbox" [checked]="autoRenew()" (change)="autoRenew.set(!autoRenew())" /> Renovación automática pactada</label>
+        <label class="full">Términos y condiciones<textarea rows="6" maxlength="10000" [value]="terms()" (input)="terms.set(value($event))"></textarea></label>
+      </div>
+    </section>
+
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+    <div class="actions form-actions">
+      <a class="btn ghost" [routerLink]="contractId ? ['/panel/contratos', contractId] : ['/panel/contratos']">Cancelar</a>
+      <button type="button" class="btn primary" [disabled]="busy()" (click)="save()">{{ busy() ? 'Guardando…' : 'Guardar contrato' }}</button>
+    </div>
+  }
+</section>

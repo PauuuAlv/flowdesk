@@ -1,0 +1,150 @@
+<section class="module-page">
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">Compras</p>
+      <h1>{{ supplierId ? 'Editar proveedor' : 'Nuevo proveedor' }}</h1>
+      <p>
+        {{
+          supplierId
+            ? 'Actualiza sus datos, condiciones de compra y los costos de lo que te surte.'
+            : 'Registra los datos del proveedor; después podrás capturar sus productos y costos.'
+        }}
+      </p>
+    </div>
+    <a routerLink="/panel/proveedores">Volver a proveedores</a>
+  </header>
+
+  @if (errorMessage()) {
+    <p class="message error" role="alert">{{ errorMessage() }}</p>
+  }
+
+  @if (loading()) {
+    <div class="form-card loading-card" aria-label="Cargando proveedor"><i></i><i></i><i></i></div>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <section class="form-card">
+        <div class="section-heading">
+          <h2>Datos del proveedor</h2>
+          <p>Solo el nombre es obligatorio.</p>
+        </div>
+        <div class="form-grid">
+          <label class="field">
+            <span>Empresa *</span>
+            <input
+              formControlName="company_name"
+              placeholder="Ej: Distribuidora del Centro"
+              autocomplete="organization"
+            />
+            @if (form.controls.company_name.touched && form.controls.company_name.invalid) {
+              <small>Ingresa un nombre de al menos 2 caracteres.</small>
+            }
+          </label>
+          <label class="field">
+            <span>RFC</span>
+            <input formControlName="tax_id" placeholder="Ej: DCE010101AB1" autocapitalize="characters" />
+            @if (form.controls.tax_id.touched && form.controls.tax_id.invalid) {
+              <small>Usa solo letras y números (máximo 20).</small>
+            }
+          </label>
+          <label class="field">
+            <span>Contacto</span>
+            <input formControlName="contact_name" placeholder="Ej: Laura Pérez" autocomplete="name" />
+          </label>
+          <label class="field">
+            <span>Correo electrónico</span>
+            <input
+              type="email"
+              formControlName="email"
+              placeholder="Ej: ventas@proveedor.com"
+              autocomplete="email"
+            />
+            @if (form.controls.email.touched && form.controls.email.invalid) {
+              <small>Ingresa un correo válido.</small>
+            }
+          </label>
+          <label class="field">
+            <span>Teléfono</span>
+            <input type="tel" formControlName="phone" placeholder="Ej: +52 442 123 4567" autocomplete="tel" />
+            @if (form.controls.phone.touched && form.controls.phone.invalid) {
+              <small>Utiliza únicamente números y símbolos telefónicos.</small>
+            }
+          </label>
+          <label class="field">
+            <span>Sitio web</span>
+            <input type="url" formControlName="website" placeholder="Ej: https://proveedor.com" />
+          </label>
+          <label class="field full-width">
+            <span>Dirección</span>
+            <input formControlName="address" placeholder="Calle, número, colonia, ciudad" autocomplete="street-address" />
+          </label>
+        </div>
+      </section>
+
+      <section class="form-card">
+        <div class="section-heading">
+          <h2>Condiciones de compra</h2>
+          <p>Se usan como valor general; cada producto puede tener su propio tiempo de entrega.</p>
+        </div>
+        <div class="form-grid">
+          <label class="field">
+            <span>Forma de pago *</span>
+            <app-combobox formControlName="payment_terms" [options]="paymentTermsOptions" placeholder="Selecciona" />
+          </label>
+          @if (isCredit) {
+            <label class="field">
+              <span>Días de crédito *</span>
+              <input type="number" min="1" max="365" formControlName="credit_days" placeholder="Ej: 30" />
+              @if (form.controls.credit_days.touched && creditDaysInvalid) {
+                <small>Indica entre 1 y 365 días.</small>
+              }
+            </label>
+          }
+          <label class="field">
+            <span>Tiempo de entrega (días)</span>
+            <input type="number" min="0" max="365" formControlName="lead_time_days" placeholder="Ej: 5" />
+            @if (form.controls.lead_time_days.touched && form.controls.lead_time_days.invalid) {
+              <small>Indica entre 0 y 365 días.</small>
+            }
+          </label>
+          <label class="field">
+            <span>Moneda *</span>
+            <app-combobox formControlName="currency" [options]="currencyOptions" placeholder="Selecciona" />
+            <span class="field-hint">Moneda en la que te cotiza; se propone para sus productos.</span>
+          </label>
+          @if (supplierId) {
+            <label class="field">
+              <span>Estado</span>
+              <app-combobox formControlName="status" [options]="statusOptions" placeholder="Selecciona un estado" />
+            </label>
+          }
+          <label class="field full-width">
+            <span>Notas</span>
+            <textarea
+              rows="4"
+              formControlName="notes"
+              placeholder="Condiciones especiales, garantías, horarios de recepción…"
+            ></textarea>
+            <span class="field-meta"
+              ><small>Opcional</small><small>{{ form.controls.notes.value.length }}/1000</small></span
+            >
+          </label>
+        </div>
+      </section>
+
+      <div class="form-actions">
+        <a routerLink="/panel/proveedores">Cancelar</a>
+        <button type="submit" [disabled]="saving()">
+          {{ saving() ? 'Guardando…' : supplierId ? 'Guardar proveedor' : 'Guardar y agregar productos' }}
+        </button>
+      </div>
+    </form>
+
+    @if (supplierId) {
+      <app-supplier-products
+        [supplierId]="supplierId"
+        [canEdit]="canEditProducts"
+        [defaultCurrency]="currency()"
+      />
+    }
+  }
+</section>

@@ -2,7 +2,7 @@ import logging
 import uuid
 from datetime import datetime, timedelta, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from jose import JWTError
 from sqlalchemy.orm import Session
 
@@ -28,7 +28,8 @@ from app.schemas.auth import (
 )
 from app.schemas.user import UserMeResponse
 from app.security.password import verify_password, hash_password
-from app.security.jwt import create_access_token, create_refresh_token, decode_token
+from app.security import rate_limit, sessions
+from app.security.jwt import create_access_token, decode_token
 from app.security.tokens import generate_raw_token, hash_token
 from app.security.user_auth import get_current_user
 from app.services.access_control import get_user_permission_codes
@@ -51,8 +52,15 @@ def _record_failed_login(db: Session, user: User, email: str, reason: str) -> No
     db.commit()
 
 
+def _user_agent(request: Request | None) -> str | None:
+    return request.headers.get("user-agent") if request else None
+
+
 @router.post("/login", response_model=TokenResponse)
-def login(payload: LoginRequest, db: Session = Depends(get_db)):
+def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)):
+    # RNF-008: demasiados intentos fallidos bloquean temporalmente (429).
+    ip = rate_limit.client_ip(request)
+    rate_limit.check(ip, payload.email)
     user_repo = UserRepository(db)
     user = user_repo.find_by_email_any_tenant(db, payload.email)
 
@@ -65,13 +73,16 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)):
 
     if not user or user.status != "active" or not user.hashed_password:
             # Cubre: usuario no existe, todavía está 'invited' (sin password), o 'disabled'.
+            rate_limit.register_failure(ip, payload.email)
             if user:
                 _record_failed_login(db, user, payload.email, f"status:{user.status}")
             raise invalid_credentials
 
     if not user or not verify_password(payload.password, user.hashed_password):
+        rate_limit.register_failure(ip, payload.email)
         _record_failed_login(db, user, payload.email, "wrong_password")
         raise invalid_credentials
+    rate_limit.reset(ip, payload.email)
 
     # Solo se revela que la empresa está inhabilitada (suscripción suspendida o
     # cancelada) después de validar la contraseña.
@@ -84,16 +95,15 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)):
         db, "auth.login", f"{user.email} inició sesión",
         tenant_id=user.tenant_id, entity="users", entity_id=user.id,
     )
+    refresh_token, _session = sessions.issue(db, user.id, user.tenant_id, user_agent=_user_agent(request))
     db.commit()
 
     access_token = create_access_token(user_id=user.id, tenant_id=user.tenant_id, role=user.role_key)
-    refresh_token = create_refresh_token(user_id=user.id, tenant_id=user.tenant_id)
-
     return TokenResponse(access_token=access_token, refresh_token=refresh_token)
 
 
 @router.post("/refresh", response_model=TokenResponse)
-def refresh(payload: RefreshRequest, db: Session = Depends(get_db)):
+def refresh(payload: RefreshRequest, request: Request, db: Session = Depends(get_db)):
     try:
         data = decode_token(payload.refresh_token)
     except JWTError:
@@ -109,13 +119,39 @@ def refresh(payload: RefreshRequest, db: Session = Depends(get_db)):
     if not TenantRepository().is_active(db, user.tenant_id):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Company disabled")
 
-    # NOTA: como el refresh token no rota (ver security/jwt.py), aquí solo
-    # emitimos un access_token nuevo y reusamos el mismo refresh_token.
-    # Si más adelante implementan rotación, aquí es donde se generaría
-    # un refresh_token nuevo y se invalidaría el anterior.
+    # Rotación: el refresh token usado queda revocado y se emite uno nuevo.
+    # Los tokens emitidos antes de existir las sesiones (sin jti registrado) se
+    # cambian una única vez por una sesión nueva.
+    if data.get("jti") and _session_exists(db, data["jti"]):
+        refresh_token, _session = sessions.rotate(db, data, user_agent=_user_agent(request))
+    elif data.get("jti"):
+        raise sessions.INVALID
+    else:
+        refresh_token, _session = sessions.issue(db, user.id, user.tenant_id, user_agent=_user_agent(request))
+    db.commit()
     access_token = create_access_token(user_id=user.id, tenant_id=user.tenant_id, role=user.role_key)
+    return TokenResponse(access_token=access_token, refresh_token=refresh_token)
 
-    return TokenResponse(access_token=access_token, refresh_token=payload.refresh_token)
+
+def _session_exists(db: Session, jti: str) -> bool:
+    from app.models.crm_service import RefreshSession
+    try:
+        return db.query(RefreshSession.id).filter(RefreshSession.id == uuid.UUID(str(jti))).first() is not None
+    except ValueError:
+        return False
+
+
+@router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
+def logout(payload: RefreshRequest, db: Session = Depends(get_db)):
+    """RF-004: cierra la sesión revocando su refresh token (el access token
+    vence solo en minutos). Siempre responde 204 para no revelar nada."""
+    try:
+        data = decode_token(payload.refresh_token)
+    except JWTError:
+        return None
+    if data.get("type") == "refresh" and sessions.revoke(db, data):
+        db.commit()
+    return None
 
 @router.post("/register", response_model=TokenResponse)
 def register(payload: RegisterRequest, db: Session = Depends(get_db)):
@@ -154,12 +190,11 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)):
         tenant_id=user.tenant_id, entity="users", entity_id=user.id,
     )
 
+    refresh_token, _session = sessions.issue(db, user.id, user.tenant_id)
     db.commit()
     db.refresh(user)
 
     access_token = create_access_token(user_id=user.id, tenant_id=user.tenant_id, role=user.role_key)
-    refresh_token = create_refresh_token(user_id=user.id, tenant_id=user.tenant_id)
-
     return TokenResponse(access_token=access_token, refresh_token=refresh_token)
 
 @router.get("/me", response_model=UserMeResponse)
@@ -193,6 +228,8 @@ def change_password(
     if verify_password(payload.new_password, current_user.hashed_password):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="New password must be different")
     current_user.hashed_password = hash_password(payload.new_password)
+    # Las sesiones abiertas en otros dispositivos se cierran.
+    sessions.revoke_user(db, current_user.id)
     record_event(
         db, "auth.password_changed", f"{current_user.email} cambió su contraseña",
         tenant_id=current_user.tenant_id, entity="users", entity_id=current_user.id,
@@ -293,6 +330,7 @@ def reset_password(payload: ResetPasswordRequest, db: Session = Depends(get_db))
     get_audit_context().set_user(user.id, user.tenant_id, user.email)
     user.hashed_password = hash_password(payload.new_password)
     reset_row.used_at = datetime.now(timezone.utc)
+    sessions.revoke_user(db, user.id)
     record_event(
         db, "auth.password_reset", f"{user.email} restableció su contraseña con un enlace de recuperación",
         tenant_id=user.tenant_id, entity="users", entity_id=user.id,

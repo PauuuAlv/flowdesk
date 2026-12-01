@@ -1,0 +1,93 @@
+.eyebrow .badge {
+  margin-left: 0.3rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.danger-text {
+  color: var(--flowdesk-danger-ink);
+}
+.facts .wide {
+  grid-column: 1 / -1;
+}
+.evidence-upload {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+}
+.evidence-upload label {
+  display: grid;
+  gap: 0.3rem;
+  color: var(--flowdesk-navy);
+  font-size: 0.8rem;
+  font-weight: 750;
+}
+.evidence-upload .grow {
+  flex: 1 1 14rem;
+}
+.evidence-upload select,
+.evidence-upload input:not([type='file']) {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--flowdesk-border);
+  border-radius: 0.45rem;
+  font: inherit;
+  font-weight: 400;
+}
+/* La regla de las etiquetas del formulario (texto azul marino) le ganaba a .btn.navy
+   y el texto quedaba invisible sobre el fondo azul marino. */
+.evidence-upload .upload-button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  color: #fff;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.upload-button.disabled {
+  opacity: 0.6;
+}
+.upload-button input[type='file'] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.upload-button:focus-within {
+  outline: 2px solid var(--flowdesk-copper);
+  outline-offset: 2px;
+}
+.evidence-list {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.evidence-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.8rem;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--flowdesk-border);
+  border-radius: 0.55rem;
+}
+.evidence-list .kind {
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  background: var(--flowdesk-info-bg);
+  color: var(--flowdesk-info);
+  font-size: 0.74rem;
+  font-weight: 800;
+}
+.evidence-list .link {
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.evidence-list small {
+  flex: 1 1 8rem;
+  color: var(--flowdesk-muted);
+}

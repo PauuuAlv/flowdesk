@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
@@ -14,9 +14,12 @@ import { ProductService } from '../../core/services/product.service';
 import { Combobox, ComboOption } from '../../shared/ui/combobox/combobox';
 import { CURRENCY_OPTIONS, DEFAULT_CURRENCY } from '../../core/models/currency.models';
 import { SessionService } from '../../core/services/session.service';
+import { PermissionCode, PERMISSIONS } from '../../core/models/permission.models';
+import { ProductSuppliers } from './product-suppliers';
+import { CatalogQuickAdd, QuickCatalogItem, QuickCatalogKind } from '../product-catalogs/catalog-quick-add';
 @Component({
   selector: 'app-product-form-page',
-  imports: [ReactiveFormsModule, RouterLink, Combobox],
+  imports: [ReactiveFormsModule, RouterLink, Combobox, ProductSuppliers, CatalogQuickAdd],
   templateUrl: './product-form-page.html',
   styleUrl: './product-form-page.scss',
 })
@@ -27,6 +30,40 @@ export class ProductFormPage {
   private readonly router = inject(Router);
   private readonly session = inject(SessionService);
   protected readonly currencyOptions = CURRENCY_OPTIONS;
+  /** Proveedores ligados (opcional): se muestran con permiso de ver proveedores. */
+  protected readonly canViewSuppliers = this.hasPermission(PERMISSIONS.suppliersView);
+  protected readonly canEditSuppliers = this.hasPermission(PERMISSIONS.suppliersUpdate);
+  /** Alta rápida de unidad, marca o categoría sin salir del formulario. */
+  protected readonly canManageCatalogs = this.hasPermission(PERMISSIONS.productsUpdate);
+  protected readonly quickAdd = signal<QuickCatalogKind | null>(null);
+  protected openQuickAdd(kind: QuickCatalogKind, event: Event) {
+    event.preventDefault();
+    this.quickAdd.set(kind);
+  }
+  /** Lo recién creado queda seleccionado. */
+  protected onQuickCreated(item: QuickCatalogItem) {
+    const kind = this.quickAdd();
+    this.quickAdd.set(null);
+    if (kind === 'unit') {
+      const unit = item as MeasurementUnit;
+      this.units.update((units) => [...units, unit]);
+      // Si se creó para el otro tipo, el elemento cambia de tipo junto con su unidad.
+      if (unit.item_type !== this.form.controls.item_type.value) this.form.controls.item_type.setValue(unit.item_type);
+      this.form.controls.unit_id.setValue(unit.id);
+    } else if (kind === 'brand') {
+      this.brands.update((brands) => [...brands, item as Brand].sort((a, b) => a.name.localeCompare(b.name, 'es')));
+      this.form.controls.brand_id.setValue(item.id);
+    } else if (kind === 'category') {
+      this.categories.update((items) => [...items, item as ProductCategory].sort((a, b) => a.name.localeCompare(b.name, 'es')));
+      this.form.controls.category_id.setValue(item.id);
+    }
+  }
+  private readonly suppliersSection = viewChild(ProductSuppliers);
+  /** Si la unidad elegida admite fracciones (regla del pedido mínimo con proveedores). */
+  protected selectedUnitAllowsFractions(): boolean {
+    const unit = this.units().find((u) => u.id === this.form.controls.unit_id.value);
+    return unit ? unit.allows_fractions : true;
+  }
   protected readonly id = this.route.snapshot.paramMap.get('productId');
   protected readonly loading = signal(Boolean(this.id));
   protected readonly saving = signal(false);
@@ -45,10 +82,6 @@ export class ProductFormPage {
     this.units().filter((unit) => unit.item_type === this.itemType()),
   );
   // Opciones de los combos filtrables.
-  protected readonly typeOptions: ComboOption[] = [
-    { value: 'product', label: 'Producto' },
-    { value: 'service', label: 'Servicio' },
-  ];
   protected readonly statusOptions: ComboOption[] = [
     { value: 'active', label: 'Activo' },
     { value: 'inactive', label: 'Inactivo' },
@@ -86,6 +119,7 @@ export class ProductFormPage {
         Validators.pattern(/^[A-Za-z0-9._-]+$/),
       ],
     ],
+    // El tipo lo define la pantalla (Productos o Servicios); no se elige en el formulario.
     item_type: [this.routeType, Validators.required],
     unit_id: ['', Validators.required],
     brand_id: [''],
@@ -98,6 +132,9 @@ export class ProductFormPage {
     status: ['active' as ProductStatus, Validators.required],
   });
   constructor() {
+    if (this.router.getCurrentNavigation()?.extras.state?.['suppliersError']) {
+      this.error.set('El elemento se guardó, pero no fue posible ligar todos sus proveedores. Revísalos abajo.');
+    }
     this.form.controls.sku.disable();
     this.form.controls.name.valueChanges.subscribe(() => this.refreshAutomaticSku());
     this.form.controls.item_type.valueChanges.subscribe((type) => {
@@ -139,8 +176,22 @@ export class ProductFormPage {
     this.saving.set(true);
     this.error.set('');
     this.service.save(body, this.id ?? undefined).subscribe({
-      next: (saved) =>
-        void this.router.navigate([saved.item_type === 'product' ? '/panel/productos' : '/panel/servicios']),
+      next: (saved) => {
+        const goToList = () =>
+          void this.router.navigate([saved.item_type === 'product' ? '/panel/productos' : '/panel/servicios']);
+        const section = this.suppliersSection();
+        // Al crear, se guardan los proveedores que se capturaron en la lista.
+        if (this.id || !section) return goToList();
+        section.persist(saved.id).subscribe({
+          next: goToList,
+          error: () => {
+            // El elemento ya existe: se abre su edición para reintentar los proveedores.
+            void this.router.navigate([this.listPath, saved.id, 'editar'], {
+              state: { suppliersError: true },
+            });
+          },
+        });
+      },
       error: (e) => {
         this.saving.set(false);
         const duplicateName = e.message?.startsWith('DUPLICATE_NAME:');
@@ -156,6 +207,9 @@ export class ProductFormPage {
         );
       },
     });
+  }
+  private hasPermission(code: PermissionCode): boolean {
+    return Boolean(this.session.getUser()?.permissions?.includes(code));
   }
   private load(id: string) {
     this.service.get(id).subscribe({

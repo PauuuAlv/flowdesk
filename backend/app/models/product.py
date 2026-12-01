@@ -23,6 +23,12 @@ class Product(BaseModel, TenantMixin):
     currency = Column(String(3), nullable=False, default="MXN", server_default="MXN")
     tax_rate = Column(Numeric(5, 2), nullable=False, default=16)
     status = Column(String(20), nullable=False, default="active", index=True)
+    # Inventario (solo aplica a item_type "product"): existencias actuales,
+    # mínimo para avisar y costo promedio ponderado de las entradas.
+    stock_quantity = Column(Numeric(14, 2), nullable=False, default=0, server_default="0")
+    min_stock = Column(Numeric(14, 2), nullable=False, default=0, server_default="0")
+    average_cost = Column(Numeric(14, 2), nullable=True)
+    cost_currency = Column(String(3), nullable=True)
 
     measurement_unit = relationship("MeasurementUnit", lazy="joined")
     brand = relationship("Brand", lazy="joined")

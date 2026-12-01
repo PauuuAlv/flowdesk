@@ -12,31 +12,35 @@ from app.core.permissions import (
 )
 from app.models.role import Permission, Role, RolePermission
 from app.models.user import User
-from app.services.pipelines import DEFAULT_PIPELINE_NAME, create_pipeline
+from app.services.pipelines import DEFAULT_PIPELINE_NAME, create_pipeline, leads_pipeline
 from app.models.product_catalog import MeasurementUnit
 
 
 def create_opportunity_stage_templates(db: Session, tenant_id) -> None:
-    """Toda empresa nueva arranca con el pipeline predeterminado "Ventas" y sus etapas."""
+    """Toda empresa nueva arranca con el pipeline predeterminado "Ventas" y el de
+    "Prospectos", cada uno con sus etapas."""
     create_pipeline(
         db, tenant_id, name=DEFAULT_PIPELINE_NAME,
         description="Pipeline principal de la empresa", is_default=True,
     )
+    leads_pipeline(db, tenant_id)
 
 
-# (clave, nombre, abreviatura, tipo): el tipo separa unidades de productos y de servicios.
+# (clave, nombre, abreviatura, tipo, admite fracciones): el tipo separa unidades
+# de productos y de servicios; solo la hora admite fracciones (1.5 h).
 PRODUCT_UNIT_TEMPLATES = (
-    ("piece", "Pieza", "pza", "product"), ("license", "Licencia", "lic", "product"),
-    ("package", "Paquete", "paq", "product"), ("service", "Servicio", "serv", "service"),
-    ("hour", "Hora", "h", "service"), ("day", "Día", "día", "service"), ("month", "Mes", "mes", "service"),
+    ("piece", "Pieza", "pza", "product", False), ("license", "Licencia", "lic", "product", False),
+    ("package", "Paquete", "paq", "product", False), ("service", "Servicio", "serv", "service", False),
+    ("hour", "Hora", "h", "service", True), ("day", "Día", "día", "service", False),
+    ("month", "Mes", "mes", "service", False),
 )
 
 
 def create_product_catalog_templates(db: Session, tenant_id) -> None:
-    for key, name, abbreviation, item_type in PRODUCT_UNIT_TEMPLATES:
+    for key, name, abbreviation, item_type, allows_fractions in PRODUCT_UNIT_TEMPLATES:
         db.add(MeasurementUnit(
             tenant_id=tenant_id, key=key, name=name, abbreviation=abbreviation,
-            item_type=item_type, is_active=True,
+            item_type=item_type, allows_fractions=allows_fractions, is_active=True,
         ))
     db.flush()
 

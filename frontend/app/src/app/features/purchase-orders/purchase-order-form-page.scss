@@ -1,0 +1,40 @@
+// Complementos del formulario de cotizaciones para la orden de compra.
+.filter-hint {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--flowdesk-muted);
+  font-size: 0.8rem;
+}
+.po-notice {
+  padding: 0.8rem 1rem;
+  margin: 0 0 1rem;
+  color: var(--flowdesk-success-ink);
+  background: var(--flowdesk-success-bg);
+  border: 1px solid var(--flowdesk-success-border);
+  border-radius: 0.55rem;
+  font-size: 0.85rem;
+}
+.title-actions .secondary-action {
+  color: var(--flowdesk-navy);
+  background: var(--flowdesk-subtle);
+}
+// Nota bajo cada concepto: ocupa todo el ancho de la fila.
+.row .row-note {
+  grid-column: 1 / -1;
+  margin: -0.2rem 0 0.2rem;
+  color: var(--flowdesk-muted);
+  font-size: 0.76rem;
+}
+.row .row-note.warn {
+  color: var(--flowdesk-warning-ink);
+}
+.row .row-note .link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--flowdesk-navy-light, var(--flowdesk-info));
+  font-size: 0.76rem;
+  font-weight: 750;
+  text-decoration: underline;
+  cursor: pointer;
+}

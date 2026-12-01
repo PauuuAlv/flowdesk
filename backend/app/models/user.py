@@ -1,4 +1,4 @@
-from sqlalchemy import Column, String, Boolean, DateTime, ForeignKey, ForeignKeyConstraint, UniqueConstraint
+from sqlalchemy import Boolean, Column, DateTime, ForeignKey, ForeignKeyConstraint, Numeric, String, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
 
@@ -49,6 +49,8 @@ class User(BaseModel, TenantMixin):
     invitation_token_hash = Column(String(255), nullable=True, unique=True, index=True)
     invitation_expires_at = Column(DateTime(timezone=True), nullable=True)
     activated_at = Column(DateTime(timezone=True), nullable=True)
+    # Porcentaje de comisión propio; si es nulo se usa el de la empresa.
+    commission_rate = Column(Numeric(5, 2), nullable=True)
 
     @property
     def role_key(self) -> str:

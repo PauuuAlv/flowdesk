@@ -1,0 +1,147 @@
+<section class="module">
+  <header class="page-head">
+    <div>
+      <p class="eyebrow">Finanzas</p>
+      <h1>Cuentas por cobrar</h1>
+      <p class="lead">Lo que deben los clientes por sus ventas, cuándo vence y los cobros recibidos. Los cobros se registran en cada cotización aceptada.</p>
+    </div>
+    <div class="actions">
+      <app-data-transfer entity="client_payments" (imported)="reloadAll()" />
+    </div>
+  </header>
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+
+  @if (loading()) {
+    <div class="state">Cargando…</div>
+  } @else {
+    <div class="summary-cards">
+      @for (s of summary(); track s.currency) {
+        <article>
+          <small>Por cobrar · {{ s.currency }}</small>
+          <strong>{{ money(s.pending, s.currency) }}</strong>
+          <span>{{ s.sales }} {{ s.sales === 1 ? 'venta' : 'ventas' }} con saldo</span>
+        </article>
+        <article [class.bad]="+s.overdue > 0">
+          <small>Vencido · {{ s.currency }}</small>
+          <strong>{{ money(s.overdue, s.currency) }}</strong>
+        </article>
+        <article [class.warn]="+s.due_next_7_days > 0">
+          <small>Vence en 7 días · {{ s.currency }}</small>
+          <strong>{{ money(s.due_next_7_days, s.currency) }}</strong>
+        </article>
+        <article class="good">
+          <small>Cobrado · {{ s.currency }}</small>
+          <strong>{{ money(s.collected, s.currency) }}</strong>
+          <span>De todas las ventas aceptadas</span>
+        </article>
+      } @empty {
+        <article class="good">
+          <small>Por cobrar</small>
+          <strong>Sin saldos pendientes</strong>
+          <span>Todas las ventas aceptadas están cobradas.</span>
+        </article>
+      }
+    </div>
+
+    <div class="toolbar">
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" [class.active]="tab() === 'pending'" (click)="showTab('pending')">Por cobrar ({{ sales().length }})</button>
+        <button type="button" role="tab" [class.active]="tab() === 'history'" (click)="showTab('history')">Cobros recibidos</button>
+      </div>
+      <div class="filters">
+        <app-multi-select [options]="clientOptions()" [selected]="clients()" ariaLabel="Cliente" placeholder="Todos los clientes" (selectedChange)="clients.set($event)" />
+        @if (tab() === 'pending') {
+          <app-multi-select [options]="dueOptions" [selected]="dueFilter()" ariaLabel="Vencimiento" placeholder="Cualquier vencimiento" (selectedChange)="dueFilter.set($event)" />
+        }
+        <button type="button" class="btn ghost small" (click)="export()">Exportar CSV</button>
+      </div>
+    </div>
+
+    @if (tab() === 'pending') {
+      <div class="table-wrap">
+        <table class="data">
+          <thead>
+            <tr>
+              <th>Venta</th>
+              <th>Cliente</th>
+              <th>Vencimiento</th>
+              <th class="num">Total</th>
+              <th class="num">Cobrado</th>
+              <th class="num">Saldo</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (s of visibleSales(); track s.quote_id) {
+              <tr [class]="rowClass(s)">
+                <td>
+                  <a class="link" [routerLink]="['/panel/cotizaciones', s.quote_id]">{{ s.quote_folio }}</a>
+                  <small>{{ s.owner_name }}{{ s.delivered ? ' · entregada' : ' · sin entregar' }}</small>
+                </td>
+                <td>{{ s.client_name }}<small>{{ terms(s.payment_terms, s.credit_days) }}</small></td>
+                <td>
+                  <strong [class.negative]="(s.days_to_due ?? 0) < 0">{{ dueText(s) }}</strong>
+                  <small>{{ s.due_date ?? '' }}</small>
+                </td>
+                <td class="num">{{ money(s.total, s.currency) }}</td>
+                <td class="num">{{ money(s.collected, s.currency) }}</td>
+                <td class="num">
+                  <strong>{{ money(s.balance, s.currency) }}</strong>
+                  <small><span class="badge" [attr.data-status]="s.status === 'partial' ? 'pending' : 'cancelled'">{{ statusLabels[s.status] }}</span></small>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6" class="hint">
+                  {{ sales().length ? 'No hay saldos con estos filtros.' : 'No hay cuentas por cobrar: todas las ventas aceptadas están cobradas.' }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <div class="table-wrap">
+        <table class="data">
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Venta</th>
+              <th>Cliente</th>
+              <th>Método</th>
+              <th class="num">Monto</th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (!historyLoaded()) {
+              <tr><td colspan="5" class="hint">Cargando…</td></tr>
+            }
+            @for (p of visiblePayments(); track p.id) {
+              <tr [class.muted]="p.status === 'voided'">
+                <td>{{ p.payment_date }}</td>
+                <td><a class="link" [routerLink]="['/panel/cotizaciones', p.quote_id]">{{ p.quote_folio }}</a></td>
+                <td>{{ p.client_name }}</td>
+                <td>
+                  {{ methodLabels[p.method] }}{{ p.reference ? ' · Ref. ' + p.reference : '' }}
+                  @if (p.receipt_filename) {
+                    <small><button type="button" class="link" (click)="openReceipt(p)">📎 {{ p.receipt_filename }}</button></small>
+                  }
+                  @if (p.status === 'voided') {
+                    <small class="negative">Anulado: {{ p.void_reason }}</small>
+                  }
+                </td>
+                <td class="num"><strong>{{ money(p.amount, p.currency) }}</strong></td>
+              </tr>
+            } @empty {
+              @if (historyLoaded()) {
+                <tr><td colspan="5" class="hint">Aún no hay cobros registrados.</td></tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+</section>

@@ -28,6 +28,11 @@ export class QuoteService {
   send(id: string, message: string | null): Observable<Quote> {
     return this.http.post<Quote>(`/api/quotes/${id}/send`, { message, tz: browserTimeZone() });
   }
+  /** Nueva cotización (borrador) a partir de una rechazada o vencida. */
+  revise(id: string): Observable<Quote> {
+    return this.http.post<Quote>(`/api/quotes/${id}/revise`, {});
+  }
+
   pdf(id: string): Observable<Blob> {
     return this.http.get(`/api/quotes/${id}/pdf`, {
       params: { tz: browserTimeZone() },

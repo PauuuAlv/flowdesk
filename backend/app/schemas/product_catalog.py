@@ -11,6 +11,8 @@ class CreateUnitRequest(BaseModel):
     name: str = Field(min_length=2, max_length=80)
     abbreviation: str = Field(min_length=1, max_length=15)
     item_type: UnitType
+    # Si se puede usar en fracciones (1.5) o solo en unidades completas.
+    allows_fractions: bool = False
 
     @field_validator("name", "abbreviation")
     @classmethod
@@ -28,6 +30,7 @@ class UnitResponse(BaseModel):
     name: str
     abbreviation: str
     item_type: UnitType
+    allows_fractions: bool
     is_active: bool
     created_at: datetime
 

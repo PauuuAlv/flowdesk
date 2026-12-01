@@ -1,12 +1,13 @@
 import { Component, DestroyRef, ElementRef, HostListener, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { catchError, filter, merge, of, Subject, switchMap, timer } from 'rxjs';
+import { catchError, filter, firstValueFrom, merge, of, Subject, switchMap, timer } from 'rxjs';
 
 import { PERMISSIONS } from '../../core/models/permission.models';
 import { FlowdeskNotification } from '../../core/models/notification.models';
 import { NotificationService } from '../../core/services/notification.service';
 import { PushNotificationService } from '../../core/services/push-notification.service';
+import { AuthService } from '../../core/services/auth.service';
 import { KnownAccountsService } from '../../core/services/known-accounts.service';
 import { SessionService } from '../../core/services/session.service';
 
@@ -21,6 +22,7 @@ export class TenantShell {
   private readonly router = inject(Router);
   private readonly notificationsService = inject(NotificationService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly auth = inject(AuthService);
   protected readonly push = inject(PushNotificationService);
   private readonly refreshNotifications = new Subject<void>();
   protected readonly pushMessage = signal('');
@@ -151,9 +153,9 @@ export class TenantShell {
     const p = this.user?.permissions ?? [];
     return p.includes(PERMISSIONS.opportunitiesUpdate);
   }
+  /** Todos ven Actividades: al menos las asignadas a ellos. */
   protected get canViewActivities(): boolean {
-    const p = this.user?.permissions ?? [];
-    return p.includes(PERMISSIONS.activitiesView);
+    return true;
   }
   protected get canViewQuotes(): boolean {
     const p = this.user?.permissions ?? [];
@@ -166,6 +168,42 @@ export class TenantShell {
   protected get canViewProducts(): boolean {
     const p = this.user?.permissions ?? [];
     return p.includes(PERMISSIONS.productsView);
+  }
+  protected get canViewSuppliers(): boolean {
+    const p = this.user?.permissions ?? [];
+    return p.includes(PERMISSIONS.suppliersView);
+  }
+  protected get canViewPurchaseOrders(): boolean {
+    const p = this.user?.permissions ?? [];
+    return p.includes(PERMISSIONS.purchaseOrdersView);
+  }
+  protected get canViewPayments(): boolean {
+    const p = this.user?.permissions ?? [];
+    return p.includes(PERMISSIONS.paymentsView);
+  }
+  protected get canViewInventory(): boolean {
+    return (this.user?.permissions ?? []).includes(PERMISSIONS.inventoryView);
+  }
+  protected get canViewDeliveries(): boolean {
+    return (this.user?.permissions ?? []).includes(PERMISSIONS.deliveriesView);
+  }
+  protected get canViewProfitability(): boolean {
+    return (this.user?.permissions ?? []).includes(PERMISSIONS.profitabilityView);
+  }
+  protected get canViewReports(): boolean {
+    return (this.user?.permissions ?? []).includes(PERMISSIONS.reportsView);
+  }
+  protected get canViewCollections(): boolean {
+    return (this.user?.permissions ?? []).includes(PERMISSIONS.collectionsView);
+  }
+  protected get canViewLeads(): boolean {
+    return (this.user?.permissions ?? []).includes(PERMISSIONS.leadsView);
+  }
+  protected get canViewContracts(): boolean {
+    return (this.user?.permissions ?? []).includes(PERMISSIONS.contractsView);
+  }
+  protected get canViewTickets(): boolean {
+    return (this.user?.permissions ?? []).includes(PERMISSIONS.ticketsView);
   }
   protected get canViewAudit(): boolean {
     const p = this.user?.permissions ?? [];
@@ -234,6 +272,8 @@ export class TenantShell {
     // El servidor deja de enviar aquí los avisos de esta cuenta; la suscripción del
     // navegador se conserva y se reactiva sola al volver a iniciar sesión.
     await this.push.detach().catch(() => undefined);
+    const refreshToken = this.sessionService.getRefreshToken();
+    if (refreshToken) await firstValueFrom(this.auth.logout(refreshToken)).catch(() => undefined);
     this.sessionService.clear();
     void this.router.navigate(['/iniciar-sesion']);
   }

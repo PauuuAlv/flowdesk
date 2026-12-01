@@ -1,0 +1,141 @@
+<section class="module">
+  <header>
+    <div>
+      <p class="eyebrow">Compras</p>
+      <h1>Cuentas por pagar</h1>
+      <p>Lo que se le debe a cada proveedor, cuándo vence y los pagos que ya se hicieron.</p>
+    </div>
+    <div class="header-tools">
+      <app-data-transfer entity="supplier_payments" (imported)="reloadAll()" />
+    </div>
+  </header>
+
+  @if (error()) {
+    <p class="error">{{ error() }}</p>
+  }
+
+  @if (loading()) {
+    <div class="state">Cargando…</div>
+  } @else {
+    <div class="summary-cards">
+      @for (s of summary(); track s.currency) {
+        <article>
+          <small>Por pagar · {{ s.currency }}</small>
+          <strong>{{ money(s.pending, s.currency) }}</strong>
+          <span>{{ s.orders }} {{ s.orders === 1 ? 'orden' : 'órdenes' }}</span>
+        </article>
+        <article class="overdue">
+          <small>Vencido · {{ s.currency }}</small>
+          <strong>{{ money(s.overdue, s.currency) }}</strong>
+        </article>
+        <article class="soon">
+          <small>Vence en 7 días · {{ s.currency }}</small>
+          <strong>{{ money(s.due_next_7_days, s.currency) }}</strong>
+        </article>
+      } @empty {
+        <article class="clear">
+          <small>Por pagar</small>
+          <strong>Sin saldos pendientes</strong>
+          <span>Todas las órdenes enviadas están pagadas.</span>
+        </article>
+      }
+    </div>
+
+    <div class="toolbar">
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" [class.active]="tab() === 'pending'" [attr.aria-selected]="tab() === 'pending'" (click)="showTab('pending')">
+          Por pagar ({{ orders().length }})
+        </button>
+        <button type="button" role="tab" [class.active]="tab() === 'history'" [attr.aria-selected]="tab() === 'history'" (click)="showTab('history')">
+          Pagos registrados
+        </button>
+      </div>
+      <div class="filters">
+        <app-multi-select
+          [options]="supplierOptions()"
+          [selected]="suppliers()"
+          ariaLabel="Proveedor"
+          placeholder="Todos los proveedores"
+          (selectedChange)="suppliers.set($event)"
+        />
+        @if (tab() === 'pending') {
+          <app-multi-select
+            [options]="dueOptions"
+            [selected]="dueFilter()"
+            ariaLabel="Vencimiento"
+            placeholder="Cualquier vencimiento"
+            (selectedChange)="dueFilter.set($event)"
+          />
+        }
+      </div>
+    </div>
+
+    @if (tab() === 'pending') {
+      <div class="table">
+        @for (o of visibleOrders(); track o.id) {
+          <article [class]="dueClass(o)">
+            <div class="who">
+              <a [routerLink]="['/panel/ordenes-compra', o.id]"><strong>{{ o.folio }}</strong></a>
+              <span>{{ o.supplier_name }}</span>
+            </div>
+            <div class="due">
+              <strong>{{ dueLabel(o.days_to_due) }}</strong>
+              <span>{{ o.due_date }} · {{ o.payment_terms === 'credit' ? 'Crédito ' + o.credit_days + ' días' : o.payment_terms === 'advance' ? 'Anticipo' : 'Contado' }}</span>
+            </div>
+            <div class="amounts">
+              <span>Total {{ money(o.total, o.currency) }}</span>
+              <span>Pagado {{ money(o.paid_amount, o.currency) }}</span>
+            </div>
+            <div class="balance">
+              <small>Saldo</small>
+              <strong>{{ money(o.balance, o.currency) }}</strong>
+              <em [attr.data-status]="o.payment_status">{{ statusLabels[o.payment_status] }}</em>
+            </div>
+          </article>
+        } @empty {
+          <div class="state">
+            {{ orders().length ? 'No hay saldos con estos filtros.' : 'No hay cuentas por pagar. Las órdenes aparecen aquí al enviarse al proveedor.' }}
+          </div>
+        }
+      </div>
+    } @else {
+      <div class="table">
+        @if (!historyLoaded()) {
+          <div class="state">Cargando…</div>
+        }
+        @for (p of visiblePayments(); track p.id) {
+          <article [class.voided]="p.status === 'voided'">
+            <div class="who">
+              <a [routerLink]="['/panel/ordenes-compra', p.purchase_order_id]"><strong>{{ p.purchase_order_folio }}</strong></a>
+              <span>{{ p.supplier_name }}</span>
+            </div>
+            <div class="due">
+              <strong>{{ p.payment_date }}</strong>
+              <span>{{ methodLabels[p.method] }}{{ p.reference ? ' · Ref. ' + p.reference : '' }}</span>
+            </div>
+            <div class="amounts">
+              @if (p.status === 'voided') {
+                <span class="void">Anulado: {{ p.void_reason }}</span>
+              } @else if (p.notes) {
+                <span>{{ p.notes }}</span>
+              }
+              @if (p.receipt_filename) {
+                <button type="button" class="receipt-link" (click)="openReceipt(p)" [title]="'Abrir ' + p.receipt_filename">
+                  <span aria-hidden="true">📎</span>{{ p.receipt_filename }}
+                </button>
+              }
+            </div>
+            <div class="balance">
+              <small>Monto</small>
+              <strong>{{ money(p.amount, p.currency) }}</strong>
+            </div>
+          </article>
+        } @empty {
+          @if (historyLoaded()) {
+            <div class="state">Aún no hay pagos registrados.</div>
+          }
+        }
+      </div>
+    }
+  }
+</section>

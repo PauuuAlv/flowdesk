@@ -21,7 +21,7 @@
     <form [formGroup]="form" (ngSubmit)="submit()">
       <div class="card grid">
         <label
-          ><span>Cliente *</span
+          ><span class="field-head">Cliente *@if (canQuickClient) {<a class="add-link" role="button" tabindex="0" (click)="quickClient.set(true)" (keydown.enter)="quickClient.set(true)">+ Nuevo cliente</a>}</span>
           ><app-combobox
             formControlName="client_id"
             [options]="clientOptions()"
@@ -84,5 +84,12 @@
         </button>
       </div>
     </form>
+    @if (id) {
+      <app-documents-panel entityType="opportunity" [entityId]="id" title="Documentos de la oportunidad" />
+    }
   }
 </section>
+
+@if (quickClient()) {
+  <app-quick-client-dialog (created)="clientCreated($event)" (closed)="quickClient.set(false)" />
+}

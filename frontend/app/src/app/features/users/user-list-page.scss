@@ -26,7 +26,7 @@ h2 {
   color: var(--flowdesk-navy);
 }
 h1 {
-  font-size: clamp(2rem, 5vw, 3.2rem);
+  font-size: var(--flowdesk-font-h1);
   letter-spacing: -0.04em;
 }
 .page-heading p:last-child,
@@ -54,13 +54,13 @@ h1 {
 }
 .preview-notice {
   color: #68420f;
-  background: #fff8e8;
+  background: var(--flowdesk-warning-bg);
   border: 1px solid #ead5aa;
 }
 .message.success {
-  color: #245f3d;
-  background: #eef8f1;
-  border: 1px solid #b9ddc5;
+  color: var(--flowdesk-success-ink);
+  background: var(--flowdesk-success-bg);
+  border: 1px solid var(--flowdesk-success-border);
 }
 .filters {
   display: grid;
@@ -87,7 +87,7 @@ h1 {
   width: 100%;
   padding: 0.65rem 0.75rem;
   background: #fff;
-  border: 1px solid #cbd1d8;
+  border: 1px solid var(--flowdesk-border-strong);
   border-radius: 0.45rem;
   outline: none;
 }
@@ -117,7 +117,7 @@ h1 {
 }
 .table-head {
   color: var(--flowdesk-muted);
-  background: #f8f9fa;
+  background: var(--flowdesk-surface-alt);
   border-bottom: 1px solid var(--flowdesk-border);
   font-size: 0.68rem;
   font-weight: 800;
@@ -182,7 +182,7 @@ h1 {
 }
 .status.active {
   color: #276442;
-  background: #eaf7ef;
+  background: var(--flowdesk-success-bg);
 }
 .status.pending {
   color: #76500e;

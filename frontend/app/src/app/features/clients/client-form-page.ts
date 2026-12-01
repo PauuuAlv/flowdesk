@@ -8,10 +8,12 @@ import { ClientService } from '../../core/services/client.service';
 import { SessionService } from '../../core/services/session.service';
 import { Combobox, ComboOption } from '../../shared/ui/combobox/combobox';
 import { ClientContacts } from './client-contacts';
+import { ClientHistoryPanel } from './client-history';
+import { DocumentsPanel } from '../../shared/ui/documents-panel/documents-panel';
 
 @Component({
   selector: 'app-client-form-page',
-  imports: [ReactiveFormsModule, RouterLink, ClientContacts, Combobox],
+  imports: [ReactiveFormsModule, RouterLink, ClientContacts, Combobox, ClientHistoryPanel, DocumentsPanel],
   templateUrl: './client-form-page.html',
   styleUrl: './client-form-page.scss',
 })
@@ -38,6 +40,9 @@ export class ClientFormPage {
     contact_name: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(120)]],
     email: ['', [Validators.required, Validators.email, Validators.maxLength(255)]],
     phone: ['', [Validators.maxLength(30), Validators.pattern(/^[0-9+()\-\s.]*$/)]],
+    tax_id: ['', [Validators.maxLength(20), Validators.pattern(/^[A-Za-zÑñ&0-9\s]*$/)]],
+    payment_terms: ['cash' as 'cash' | 'credit' | 'advance'],
+    credit_days: [0, [Validators.min(0), Validators.max(365)]],
     notes: ['', [Validators.maxLength(1000)]],
     status: ['active' as ClientStatus, Validators.required],
   });
@@ -57,6 +62,9 @@ export class ClientFormPage {
       contact_name: value.contact_name.trim(),
       email: value.email.trim().toLowerCase(),
       phone: value.phone.trim() || null,
+      tax_id: value.tax_id.replace(/\s+/g, '').toUpperCase() || null,
+      payment_terms: value.payment_terms,
+      credit_days: value.payment_terms === 'credit' ? Number(value.credit_days) || 0 : 0,
       notes: value.notes.trim() || null,
       ...(this.clientId ? { status: value.status } : {}),
     };
@@ -88,6 +96,9 @@ export class ClientFormPage {
           contact_name: client.contact_name,
           email: client.email,
           phone: client.phone ?? '',
+          tax_id: client.tax_id ?? '',
+          payment_terms: client.payment_terms ?? 'cash',
+          credit_days: client.credit_days ?? 0,
           notes: client.notes ?? '',
           status: client.status,
         });

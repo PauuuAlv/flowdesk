@@ -10,7 +10,10 @@ export interface Pipeline {
   is_active: boolean;
   /** Color (#rrggbb) de sus actividades en el calendario. */
   color: string;
+  /** sales: oportunidades · leads: pipeline de prospectos (uno por empresa, de cajón). */
+  kind: 'sales' | 'leads';
   stage_count: number;
+  /** En el de prospectos cuentan prospectos en seguimiento / en total. */
   open_opportunities: number;
   total_opportunities: number;
   created_at: string;

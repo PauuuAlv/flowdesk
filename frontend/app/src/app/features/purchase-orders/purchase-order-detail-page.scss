@@ -1,0 +1,182 @@
+// Complementos del detalle de cotización para la orden de compra.
+header div {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+header button.primary {
+  background: var(--flowdesk-copper);
+}
+header button.ghost {
+  color: var(--flowdesk-navy) !important;
+  background: var(--flowdesk-subtle);
+}
+header button.danger {
+  color: var(--flowdesk-danger-ink) !important;
+  background: var(--flowdesk-danger-bg);
+}
+.notice,
+.error {
+  padding: 0.8rem 1rem;
+  margin: 0 0 1rem;
+  border-radius: 0.55rem;
+  font-size: 0.85rem;
+}
+.notice {
+  color: var(--flowdesk-success-ink);
+  background: var(--flowdesk-success-bg);
+  border: 1px solid var(--flowdesk-success-border);
+}
+.error {
+  color: var(--flowdesk-danger-ink);
+  background: var(--flowdesk-danger-bg);
+  border: 1px solid var(--flowdesk-danger-border);
+}
+.parties a {
+  color: var(--flowdesk-navy-light);
+  font-weight: 750;
+}
+.sku {
+  display: block;
+  color: var(--flowdesk-muted);
+  font-size: 0.75rem;
+}
+td.complete {
+  color: var(--flowdesk-success-ink);
+  font-weight: 750;
+}
+
+// Diálogos (confirmación y recepción).
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  padding: 1rem;
+  place-items: center;
+  background: rgb(8 20 28 / 55%);
+}
+.dialog {
+  width: min(30rem, 100%);
+  box-sizing: border-box;
+  max-height: calc(100vh - 2rem);
+  overflow: auto;
+  padding: 1.5rem;
+  background: #fff;
+  border-radius: 0.8rem;
+  color: var(--flowdesk-navy);
+}
+.dialog.wide {
+  width: min(40rem, 100%);
+}
+.dialog h2 {
+  margin: 0 0 0.4rem;
+  font-size: 1.25rem;
+}
+.dialog p {
+  margin: 0 0 1rem;
+  color: var(--flowdesk-muted);
+  font-size: 0.88rem;
+}
+.dialog .error {
+  color: var(--flowdesk-danger-ink);
+}
+.receive-list {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+.receive-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--flowdesk-border);
+  border-radius: 0.55rem;
+}
+.receive-list div {
+  display: grid;
+  gap: 0.15rem;
+}
+.receive-list small {
+  color: var(--flowdesk-muted);
+}
+.receive-list input {
+  width: 7rem;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--flowdesk-border);
+  border-radius: 0.45rem;
+  text-align: right;
+}
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+}
+.dialog-actions .secondary {
+  color: var(--flowdesk-navy) !important;
+  background: var(--flowdesk-subtle);
+}
+.dialog-actions .primary {
+  background: var(--flowdesk-navy);
+}
+.dialog-actions .danger {
+  background: var(--flowdesk-danger);
+}
+
+.send-summary {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.45rem 1rem;
+  margin: 0 0 1rem;
+  padding: 0.85rem 1rem;
+  font-size: 0.85rem;
+  background: var(--flowdesk-surface-alt);
+  border: 1px solid var(--flowdesk-border);
+  border-radius: 0.55rem;
+}
+.send-summary dt {
+  color: var(--flowdesk-muted);
+  font-weight: 750;
+}
+.send-summary dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.send-summary .missing {
+  color: var(--flowdesk-danger-ink);
+  font-style: normal;
+}
+.send-message {
+  display: grid;
+  gap: 0.35rem;
+  margin-bottom: 1rem;
+  font-size: 0.78rem;
+  font-weight: 750;
+}
+.send-message textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--flowdesk-border);
+  border-radius: 0.45rem;
+  font: inherit;
+  font-weight: 400;
+}
+
+@media (max-width: 640px) {
+  header {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+  header div {
+    justify-content: flex-start;
+  }
+  article {
+    padding: 1.25rem;
+    overflow-x: auto;
+  }
+}

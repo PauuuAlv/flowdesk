@@ -21,10 +21,16 @@
         <div class="pipeline-badges">
           <span class="badge pipeline-color" [style.--swatch]="pipeline.color" title="Color de sus actividades en el calendario">Color</span>
           @if (pipeline.is_default) { <span class="badge">Predeterminado</span> }
+          @if (pipeline.kind === 'leads') { <span class="badge">Pipeline de prospectos</span> }
           @if (!pipeline.is_active) { <span class="badge muted">Inactivo</span> }
         </div>
         <p>{{ pipeline.description || 'Sin descripción.' }}</p>
-        <small>{{ pipeline.stage_count }} etapas · {{ pipeline.open_opportunities }} oportunidades abiertas · {{ pipeline.total_opportunities }} en total</small>
+        @if (pipeline.kind === 'leads') {
+          <small>{{ pipeline.stage_count }} etapas · {{ pipeline.open_opportunities }} prospectos en seguimiento · {{ pipeline.total_opportunities }} en total</small>
+          <small class="hint">Se crea de cajón en todas las empresas. Puedes renombrar, reordenar y agregar etapas de seguimiento; las de cierre (convertido en cliente y descartado) son fijas.</small>
+        } @else {
+          <small>{{ pipeline.stage_count }} etapas · {{ pipeline.open_opportunities }} oportunidades abiertas · {{ pipeline.total_opportunities }} en total</small>
+        }
       </div>
     }
     @if (canManage) {
@@ -32,7 +38,7 @@
         <button type="button" (click)="openPipelineDialog('create')">Nuevo pipeline</button>
         @if (selected(); as pipeline) {
           <button type="button" class="secondary" (click)="openPipelineDialog('edit')">Editar</button>
-          @if (!pipeline.is_default) {
+          @if (!pipeline.is_default && pipeline.kind !== 'leads') {
             <button type="button" class="secondary" (click)="makeDefault()">Marcar como predeterminado</button>
             <button type="button" class="secondary" (click)="toggleActive()">{{ pipeline.is_active ? 'Desactivar' : 'Activar' }}</button>
             <button type="button" class="secondary danger" (click)="openPipelineDialog('delete')">Eliminar</button>
@@ -47,7 +53,7 @@
       <h2>{{ editing() ? 'Editar etapa' : 'Nueva etapa' }}</h2>
       @if (selected(); as pipeline) { <p class="hint form-scope">En el pipeline <strong>{{ pipeline.name }}</strong>.</p> }
       <label><span>Nombre *</span><input formControlName="name" placeholder="Ej: Demostración" /></label>
-      <label><span>Tipo *</span><app-combobox formControlName="stage_type" [options]="stageTypeOptions" placeholder="Selecciona un tipo" /></label>
+      <label><span>Tipo *</span><app-combobox formControlName="stage_type" [options]="typeOptions()" placeholder="Selecciona un tipo" /></label>
       <div class="two">
         <label><span>Probabilidad (%) *</span><input type="number" min="0" max="100" formControlName="default_probability" /></label>
         <label><span>Orden *</span><input type="number" min="1" max="20" formControlName="position" /></label>
@@ -96,7 +102,9 @@
                 @if (!stage.is_active) { <span class="badge muted">Inactiva</span> }</div>
                 <p>Probabilidad predeterminada: <strong>{{ stage.default_probability }}%</strong></p></div>
               <div class="row-actions"><button type="button" class="link" (click)="edit(stage)">Editar</button>
-                <button type="button" class="link" (click)="toggle(stage)">{{ stage.is_active ? 'Desactivar' : 'Activar' }}</button></div>
+                @if (canToggle(stage)) {
+                  <button type="button" class="link" (click)="toggle(stage)">{{ stage.is_active ? 'Desactivar' : 'Activar' }}</button>
+                }</div>
             </article>
           } @empty { <div class="card state">No se encontraron etapas.</div> }
         </div>

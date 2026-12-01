@@ -77,6 +77,28 @@
               <small>Utiliza únicamente números y símbolos telefónicos.</small>
             }
           </label>
+          <label class="field">
+            <span>RFC</span>
+            <input formControlName="tax_id" placeholder="Ej: ABC010101AB1" autocomplete="off" />
+            @if (form.controls.tax_id.touched && form.controls.tax_id.invalid) {
+              <small>Usa solo letras y números (máximo 20).</small>
+            }
+          </label>
+          <label class="field">
+            <span>Condiciones de pago</span>
+            <select formControlName="payment_terms">
+              <option value="cash">Contado (al entregar)</option>
+              <option value="credit">Crédito</option>
+              <option value="advance">Anticipo</option>
+            </select>
+            <small class="field-note">Define cuándo vence lo que debe en Cuentas por cobrar.</small>
+          </label>
+          @if (form.controls.payment_terms.value === 'credit') {
+            <label class="field">
+              <span>Días de crédito</span>
+              <input type="number" min="0" max="365" formControlName="credit_days" />
+            </label>
+          }
           @if (clientId) {
             <label class="field">
               <span>Estado</span>
@@ -111,6 +133,8 @@
         [canEdit]="canEditContacts"
         (primaryChanged)="syncPrimaryContact($event)"
       />
+      <app-client-history [clientId]="clientId" />
+      <app-documents-panel entityType="client" [entityId]="clientId" />
     }
   }
 </section>

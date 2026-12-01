@@ -1,0 +1,37 @@
+.badge[data-contract='active'] {
+  color: var(--flowdesk-success-ink);
+  background: var(--flowdesk-success-bg);
+}
+.badge[data-contract='expiring'],
+.badge[data-renewal='pending'] {
+  color: var(--flowdesk-warning-ink);
+  background: var(--flowdesk-warning-bg);
+}
+.badge[data-contract='expired'],
+.badge[data-contract='cancelled'],
+.badge[data-renewal='cancelled'] {
+  color: var(--flowdesk-danger-ink);
+  background: var(--flowdesk-danger-bg);
+}
+.badge[data-contract='renewed'],
+.badge[data-renewal='completed'] {
+  color: var(--flowdesk-info);
+  background: var(--flowdesk-info-bg);
+}
+.badge[data-renewal='in_progress'] {
+  color: #5b4a99;
+  background: #ecebfa;
+}
+.filters input[type='search'] {
+  min-width: 14rem;
+}
+.terms {
+  margin: 0;
+  color: var(--flowdesk-navy);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.form-actions {
+  justify-content: flex-end;
+  margin-top: 1rem;
+}

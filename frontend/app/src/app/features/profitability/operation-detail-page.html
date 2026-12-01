@@ -1,0 +1,355 @@
+<section class="module">
+  <a class="back" routerLink="/panel/utilidad">← Utilidad y comisiones</a>
+
+  @if (loading()) {
+    <div class="state">Calculando…</div>
+  } @else if (op(); as o) {
+    <header class="page-head">
+      <div>
+        <p class="eyebrow">Operación</p>
+        <h1>{{ o.quote_folio }}</h1>
+        <p class="lead">
+          {{ o.client_name }} · vendió {{ o.owner_name }} · {{ o.issue_date }} ·
+          <a class="link" [routerLink]="['/panel/cotizaciones', o.quote_id]">Ver cotización</a>
+        </p>
+      </div>
+    </header>
+
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+    @if (o.warnings.length) {
+      <div class="warning">
+        <ul>
+          @for (w of o.warnings; track w) {
+            <li>{{ w }}</li>
+          }
+        </ul>
+      </div>
+    }
+
+    @if (reviewLines().length || o.profit_confirmed) {
+      <section class="card review-card" [class.pending]="o.needs_cost_review">
+        <header>
+          <div>
+            <h2>Revisión de utilidad</h2>
+            @if (o.needs_cost_review) {
+              <p>
+                Estas partidas no tienen costo registrado, así que su venta ({{ money(o.missing_sale_amount) }}) cuenta como utilidad completa.
+                Captura su costo unitario o, si de verdad no tienen costo, confirma que la utilidad de {{ o.owner_name }} con
+                {{ o.client_name }} es la correcta.
+              </p>
+            } @else if (o.profit_confirmed) {
+              <p>
+                Utilidad confirmada
+                @if (o.profit_confirmed_by_name) {
+                  por {{ o.profit_confirmed_by_name }}
+                }
+                @if (o.profit_confirmed_at) {
+                  el {{ dateTime(o.profit_confirmed_at) }}
+                }
+              </p>
+            } @else {
+              <p>Costos capturados en la revisión. Puedes ajustarlos.</p>
+            }
+          </div>
+        </header>
+        @if (reviewLines().length) {
+          <div class="table-wrap">
+            <table class="data">
+              <thead>
+                <tr>
+                  <th>Partida</th>
+                  <th class="num">Cantidad</th>
+                  <th class="num">Venta</th>
+                  <th class="num">Costo unitario ({{ o.currency }})</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (line of reviewLines(); track line.quote_item_id) {
+                  <tr>
+                    <td>{{ line.description }}</td>
+                    <td class="num">{{ qty(line.quantity) }}</td>
+                    <td class="num">{{ money(line.sale_amount) }}</td>
+                    <td class="num">
+                      @if (canExpenses) {
+                        <input
+                          class="cost-input"
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          placeholder="Sin costo"
+                          [value]="reviewCosts()[line.quote_item_id!] ?? ''"
+                          (input)="setReviewCost(line, $event)"
+                          [attr.aria-label]="'Costo unitario de ' + line.description"
+                        />
+                      } @else {
+                        {{ line.cost_override !== null ? money(line.cost_override) : 'Sin costo' }}
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+        @if (reviewError()) {
+          <p class="error" role="alert">{{ reviewError() }}</p>
+        }
+        @if (canExpenses) {
+          <div class="review-actions">
+            @if (reviewLines().length) {
+              <button type="button" class="btn navy small" [disabled]="busy()" (click)="saveReview(null)">Guardar costos</button>
+            }
+            @if (o.needs_cost_review) {
+              <button type="button" class="btn ghost small" [disabled]="busy()" (click)="saveReview(true)">La utilidad es correcta así</button>
+            } @else if (o.profit_confirmed) {
+              <button type="button" class="btn ghost small" [disabled]="busy()" (click)="saveReview(false)">Quitar confirmación</button>
+            }
+          </div>
+        }
+      </section>
+    }
+
+    <div class="summary-cards">
+      <article>
+        <small>Venta sin IVA</small>
+        <strong>{{ money(o.revenue) }}</strong>
+        <span>{{ o.currency }}</span>
+      </article>
+      <article>
+        <small>Costo de compra</small>
+        <strong>{{ money(o.purchase_cost) }}</strong>
+        <span>{{ o.orders.length }} {{ o.orders.length === 1 ? 'orden' : 'órdenes' }} de compra</span>
+      </article>
+      <article>
+        <small>Gastos</small>
+        <strong>{{ money(o.expenses) }}</strong>
+        <span>{{ o.expense_items.length }} registrados</span>
+      </article>
+      <article [class.good]="+o.profit > 0" [class.bad]="+o.profit < 0">
+        <small>Utilidad vendida</small>
+        <strong>{{ money(o.profit) }}</strong>
+        <span>Margen {{ o.margin ?? '—' }}% · si se cobra todo</span>
+      </article>
+      <article [class.good]="+o.realized_profit > 0" [class.bad]="+o.realized_profit < 0">
+        <small>Utilidad realizada</small>
+        <strong>{{ money(o.realized_profit) }}</strong>
+        <span>Cobrado sin IVA {{ money(o.collected_net) }}</span>
+      </article>
+      <article [class.warn]="+o.balance > 0" [class.good]="+o.balance <= 0">
+        <small>Cobranza</small>
+        <strong>{{ money(o.collected) }}</strong>
+        <span>{{ +o.balance > 0 ? 'Saldo por cobrar ' + money(o.balance) : 'Venta cobrada por completo' }}</span>
+      </article>
+    </div>
+
+    <section class="card">
+      <header>
+        <div>
+          <h2>Costo por partida</h2>
+          <p>Lo comprado para cada partida en sus órdenes; si se vendió de existencias, se usa el costo promedio del inventario.</p>
+        </div>
+      </header>
+      <div class="table-wrap">
+        <table class="data">
+          <thead>
+            <tr>
+              <th>Partida</th>
+              <th class="num">Cantidad</th>
+              <th class="num">Venta</th>
+              <th class="num">Costo</th>
+              <th class="num">Utilidad</th>
+              <th>Origen del costo</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (line of o.lines; track $index) {
+              <tr [class.highlight]="line.source === 'missing' || +line.missing_quantity > 0">
+                <td>{{ line.description }}</td>
+                <td class="num">{{ qty(line.quantity) }}</td>
+                <td class="num">{{ line.source === 'extra' ? '—' : money(line.sale_amount) }}</td>
+                <td class="num">{{ money(line.cost_amount) }}</td>
+                <td class="num" [class.positive]="+line.profit > 0" [class.negative]="+line.profit < 0">{{ money(line.profit) }}</td>
+                <td>
+                  {{ sourceLabels[line.source] ?? line.source }}
+                  @if (+line.missing_quantity > 0) {
+                    <small class="negative">{{ qty(line.missing_quantity) }} sin costo</small>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+          <tfoot>
+            <tr>
+              <td colspan="2">Total</td>
+              <td class="num">{{ money(o.revenue) }}</td>
+              <td class="num">{{ money(o.purchase_cost) }}</td>
+              <td class="num">{{ money(+o.revenue - +o.purchase_cost) }}</td>
+              <td></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      @if (o.orders.length) {
+        <p class="hint">
+          Órdenes de compra:
+          @for (order of o.orders; track order.id; let last = $last) {
+            <a class="link" [routerLink]="['/panel/ordenes-compra', order.id]">{{ order.folio }}</a> ({{ order.supplier_name }}){{ last ? '' : ', ' }}
+          }
+        </p>
+      }
+    </section>
+
+    <section class="card">
+      <header>
+        <div>
+          <h2>Gastos de la operación</h2>
+          <p>Flete, instalación, viáticos y otros gastos que reducen la utilidad.</p>
+        </div>
+        @if (canExpenses) {
+          <button type="button" class="btn primary small" (click)="open('expense')">Registrar gasto</button>
+        }
+      </header>
+      @if (o.expense_items.length) {
+        <div class="table-wrap">
+          <table class="data">
+            <thead>
+              <tr><th>Fecha</th><th>Concepto</th><th>Tipo</th><th class="num">Monto</th><th></th></tr>
+            </thead>
+            <tbody>
+              @for (e of o.expense_items; track e.id) {
+                <tr>
+                  <td>{{ e.expense_date }}</td>
+                  <td>{{ e.description }}@if (e.reference) {<small>Ref. {{ e.reference }}</small>}</td>
+                  <td>{{ categoryLabels[e.category] }}</td>
+                  <td class="num">{{ e.currency === o.currency ? money(e.amount) : e.amount + ' ' + e.currency }}</td>
+                  <td class="num">
+                    @if (canExpenses) {
+                      <button type="button" class="link danger" (click)="removeExpense(e)">Eliminar</button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <p class="hint">Sin gastos registrados.</p>
+      }
+    </section>
+
+    <section class="card">
+      <header>
+        <div>
+          <h2>Comisión del vendedor</h2>
+          <p>
+            {{ o.owner_name }} · {{ +o.commission_rate }}% sobre {{ o.commission_basis === 'profit' ? 'la utilidad' : 'la venta' }}
+            ({{ money(o.commission_base) }})
+          </p>
+        </div>
+        <span class="badge" [attr.data-status]="o.commission_status">{{ commissionLabels[o.commission_status] }}</span>
+      </header>
+      <dl class="facts">
+        <div><dt>Comisión</dt><dd>{{ money(o.commission_amount) }}</dd></div>
+        @if (o.commission_payment; as p) {
+          <div><dt>Liquidada el</dt><dd>{{ p.paid_date }}</dd></div>
+          <div><dt>Referencia</dt><dd>{{ p.reference || '—' }}</dd></div>
+        }
+      </dl>
+      @if (o.commission_status === 'awaiting_collection') {
+        <p class="warning">
+          La comisión se liquida cuando el cliente termina de pagar. Falta cobrar {{ money(o.balance) }} de {{ money(o.total_with_tax) }}.
+          <a class="link" [routerLink]="['/panel/cotizaciones', o.quote_id]">Registrar cobros</a>
+        </p>
+      }
+      @if (o.commission_payment) {
+        <p class="hint">El monto quedó congelado al liquidarse: los cambios posteriores de gastos o porcentajes no lo modifican.</p>
+      } @else if (+o.commission_base <= 0) {
+        <p class="hint">La base es cero o negativa, así que no hay comisión.</p>
+      }
+      @if (canCommissions) {
+        <div class="actions commission-actions">
+          @if (o.commission_payment) {
+            <button type="button" class="btn ghost small" (click)="open('void')">Anular liquidación</button>
+          } @else if (o.commission_status === 'pending') {
+            <button type="button" class="btn navy small" (click)="open('pay')">Liquidar comisión</button>
+          } @else if (o.commission_status === 'awaiting_collection') {
+            <button type="button" class="btn navy small" disabled title="Disponible cuando la venta esté cobrada">Liquidar comisión</button>
+          }
+        </div>
+      }
+    </section>
+  } @else {
+    <p class="error">{{ error() || 'Operación no encontrada.' }}</p>
+  }
+</section>
+
+@if (dialog() === 'expense') {
+  <div class="modal-backdrop" role="presentation" (click)="dialog.set(null)">
+    <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="expense-title" (click)="$event.stopPropagation()">
+      <h2 id="expense-title">Registrar gasto</h2>
+      <p>Se registra en {{ op()?.currency }}, la moneda de la operación.</p>
+      <div class="dialog-grid">
+        <label>Fecha *<input type="date" [value]="expenseDate()" (input)="expenseDate.set(value($event))" /></label>
+        <label
+          >Tipo<select (change)="expenseCategory.set($any(value($event)))">
+            @for (c of categories; track c[0]) {
+              <option [value]="c[0]" [selected]="c[0] === expenseCategory()">{{ c[1] }}</option>
+            }
+          </select></label
+        >
+        <label class="full">Concepto *<input [value]="expenseDescription()" (input)="expenseDescription.set(value($event))" maxlength="200" placeholder="Ej: flete a Pachuca" /></label>
+        <label>Monto *<input type="number" min="0.01" step="0.01" [value]="expenseAmount() ?? ''" (input)="expenseAmount.set(+value($event))" /></label>
+        <label>Referencia<input [value]="expenseReference()" (input)="expenseReference.set(value($event))" maxlength="120" placeholder="Factura, ticket…" /></label>
+      </div>
+      @if (formError()) {
+        <p class="error" role="alert">{{ formError() }}</p>
+      }
+      <div class="dialog-actions">
+        <button type="button" class="secondary" (click)="dialog.set(null)">Cancelar</button>
+        <button type="button" class="primary" [disabled]="busy()" (click)="saveExpense()">Registrar gasto</button>
+      </div>
+    </section>
+  </div>
+}
+
+@if (dialog() === 'pay') {
+  <div class="modal-backdrop" role="presentation" (click)="dialog.set(null)">
+    <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="pay-title" (click)="$event.stopPropagation()">
+      <h2 id="pay-title">Liquidar comisión</h2>
+      <p>Se registra el pago de {{ money(op()?.commission_amount) }} a {{ op()?.owner_name }} y el monto queda congelado.</p>
+      <div class="dialog-grid">
+        <label>Fecha de pago *<input type="date" [value]="payDate()" (input)="payDate.set(value($event))" /></label>
+        <label>Referencia<input [value]="payReference()" (input)="payReference.set(value($event))" maxlength="120" placeholder="Nómina, transferencia…" /></label>
+        <label class="full">Notas<input [value]="payNotes()" (input)="payNotes.set(value($event))" maxlength="1000" /></label>
+      </div>
+      @if (formError()) {
+        <p class="error" role="alert">{{ formError() }}</p>
+      }
+      <div class="dialog-actions">
+        <button type="button" class="secondary" (click)="dialog.set(null)">Cancelar</button>
+        <button type="button" class="primary" [disabled]="busy()" (click)="payCommission()">Liquidar</button>
+      </div>
+    </section>
+  </div>
+}
+
+@if (dialog() === 'void') {
+  <div class="modal-backdrop" role="presentation" (click)="dialog.set(null)">
+    <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="void-title" (click)="$event.stopPropagation()">
+      <h2 id="void-title">Anular liquidación</h2>
+      <p>La comisión vuelve a quedar por liquidar y se recalcula con los datos actuales.</p>
+      <div class="dialog-grid">
+        <label class="full">Motivo *<input [value]="voidReason()" (input)="voidReason.set(value($event))" maxlength="300" /></label>
+      </div>
+      @if (formError()) {
+        <p class="error" role="alert">{{ formError() }}</p>
+      }
+      <div class="dialog-actions">
+        <button type="button" class="secondary" (click)="dialog.set(null)">Volver</button>
+        <button type="button" class="danger" [disabled]="busy()" (click)="voidCommission()">Anular</button>
+      </div>
+    </section>
+  </div>
+}

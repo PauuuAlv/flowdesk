@@ -9,6 +9,36 @@
   --flowdesk-copper: #9c5309;
   --flowdesk-success: #2f7d4f;
   --flowdesk-danger: #b23a2e;
+
+  /* Colores por significado: texto, fondo y borde de avisos y etiquetas. */
+  --flowdesk-success-ink: #17673b;
+  --flowdesk-success-bg: #e9f6ee;
+  --flowdesk-success-border: #b9ddc5;
+  --flowdesk-danger-ink: #8f3329;
+  --flowdesk-danger-bg: #fdeeeb;
+  --flowdesk-danger-border: #efb8b1;
+  --flowdesk-warning-ink: #7f540f;
+  --flowdesk-warning-bg: #fdf3dc;
+  --flowdesk-warning-border: #efd39d;
+  --flowdesk-info: #275d78;
+  --flowdesk-info-bg: #e5f0f6;
+
+  /* Neutros de apoyo. */
+  --flowdesk-subtle: #eef1f3;
+  --flowdesk-surface-alt: #f6f8fa;
+  --flowdesk-border-strong: #cbd1d8;
+
+  /* Tipografía: una sola escala para todo el sistema. */
+  --flowdesk-font-h1: clamp(1.9rem, 4.5vw, 3rem);
+  --flowdesk-font-h2: 1.2rem;
+  --flowdesk-font-body: 0.95rem;
+  --flowdesk-font-small: 0.82rem;
+  --flowdesk-font-label: 0.72rem;
+
+  /* Radios y sombra. */
+  --flowdesk-radius-sm: 0.45rem;
+  --flowdesk-radius: 0.8rem;
+  --flowdesk-shadow: 0 1rem 2.8rem rgb(20 42 56 / 6%);
   font-family:
     Inter,
     system-ui,
@@ -29,6 +59,68 @@ body {
   min-width: 320px;
   min-height: 100vh;
   background: var(--flowdesk-bg);
+  font-size: var(--flowdesk-font-body);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.15;
+}
+
+/* Responsividad base: nada se sale del ancho de la pantalla. */
+img,
+svg,
+video,
+canvas {
+  max-width: 100%;
+}
+table {
+  max-width: 100%;
+}
+input,
+select,
+textarea {
+  max-width: 100%;
+  min-width: 0;
+}
+
+/* En teléfonos, campos de 16px para que el navegador no haga zoom al escribir. */
+@media (max-width: 640px) {
+  input:not([type='checkbox']):not([type='radio']),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+/* Foco visible y consistente en todo el sistema (accesibilidad). */
+:focus-visible {
+  outline: 2px solid var(--flowdesk-copper);
+  outline-offset: 2px;
+}
+
+/* Título de campo con acción "+ Nuevo…" a la derecha (alta rápida de catálogos). */
+.field-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.add-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--flowdesk-info);
+  font-size: 0.76rem;
+  font-weight: 750;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.add-link:hover {
+  text-decoration: underline;
 }
 
 button,

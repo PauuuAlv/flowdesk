@@ -1,0 +1,283 @@
+<section class="module">
+  <header class="page-head">
+    <div>
+      <p class="eyebrow">Operación</p>
+      <h1>Inventario</h1>
+      <p class="lead">Existencias de cada producto, su valor y el historial de entradas y salidas.</p>
+    </div>
+    <div class="actions">
+      <app-data-transfer entity="stock" [also]="['inventory_movements']" (imported)="load()" />
+      @if (canAdjust) {
+        <button type="button" class="btn primary" (click)="openMovement()">Registrar movimiento</button>
+      }
+    </div>
+  </header>
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+  @if (notice()) {
+    <p class="notice" role="status">{{ notice() }}</p>
+  }
+
+  @if (loading()) {
+    <div class="state">Cargando…</div>
+  } @else if (data(); as stock) {
+    <div class="summary-cards">
+      @for (total of stock.totals; track total.currency) {
+        <article>
+          <small>Valor del inventario · {{ total.currency }}</small>
+          <strong>{{ money(total.value, total.currency) }}</strong>
+          <span>Al costo promedio de compra</span>
+        </article>
+      } @empty {
+        <article>
+          <small>Valor del inventario</small>
+          <strong>Sin valor</strong>
+          <span>Aún no hay entradas con costo</span>
+        </article>
+      }
+      <article>
+        <small>Productos</small>
+        <strong>{{ stock.items.length }}</strong>
+        <span>Con control de existencias</span>
+      </article>
+      <article [class.warn]="stock.low_count > 0">
+        <small>Bajo el mínimo</small>
+        <strong>{{ stock.low_count }}</strong>
+        <span>Conviene reabastecer</span>
+      </article>
+      <article [class.bad]="stock.out_of_stock_count > 0">
+        <small>Agotados</small>
+        <strong>{{ stock.out_of_stock_count }}</strong>
+        <span>Productos activos sin existencia</span>
+      </article>
+    </div>
+
+    <div class="toolbar">
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" [class.active]="tab() === 'stock'" [attr.aria-selected]="tab() === 'stock'" (click)="showTab('stock')">
+          Existencias
+        </button>
+        <button type="button" role="tab" [class.active]="tab() === 'movements'" [attr.aria-selected]="tab() === 'movements'" (click)="showTab('movements')">
+          Movimientos (kárdex)
+        </button>
+      </div>
+      @if (tab() === 'stock') {
+        <div class="filters">
+          <input type="search" placeholder="Buscar producto, SKU o marca" aria-label="Buscar" [value]="search()" (input)="search.set(value($event))" />
+          <app-multi-select [options]="categoryOptions()" [selected]="categories()" ariaLabel="Categoría" placeholder="Todas las categorías" (selectedChange)="categories.set($event)" />
+          <label class="inline"><input type="checkbox" [checked]="onlyLow()" (change)="onlyLow.set(!onlyLow())" /> Solo por reabastecer</label>
+          <button type="button" class="btn ghost small" (click)="exportStock()" [disabled]="!visibleItems().length">Exportar CSV</button>
+        </div>
+      }
+    </div>
+
+    @if (tab() === 'stock') {
+      <div class="table-wrap">
+        <table class="data">
+          <thead>
+            <tr>
+              <th>Producto</th>
+              <th class="num">Existencia</th>
+              <th class="num">Mínimo</th>
+              <th class="num">Costo promedio</th>
+              <th class="num">Valor</th>
+              <th>Último movimiento</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of visibleItems(); track item.product_id) {
+              <tr [class.highlight]="item.product_id === highlighted()" [class.muted]="item.status !== 'active'">
+                <td>
+                  <strong>{{ item.name }}</strong>
+                  <small>{{ item.sku }}{{ item.category ? ' · ' + item.category : '' }}{{ item.status !== 'active' ? ' · Inactivo' : '' }}</small>
+                </td>
+                <td class="num">
+                  <strong [class.negative]="stockClass(item) === 'bad'">{{ qty(item.stock_quantity) }}</strong>
+                  <small>{{ item.unit_name }}</small>
+                  @if (stockClass(item) === 'bad') {
+                    <span class="badge bad">Agotado</span>
+                  } @else if (item.is_low) {
+                    <span class="badge warn">Bajo mínimo</span>
+                  }
+                </td>
+                <td class="num">
+                  {{ qty(item.min_stock) }}
+                  @if (canAdjust) {
+                    <small><button type="button" class="link" (click)="openMinStock(item)">Cambiar</button></small>
+                  }
+                </td>
+                <td class="num">{{ money(item.average_cost, item.cost_currency) }}</td>
+                <td class="num">{{ item.cost_currency ? money(item.stock_value, item.cost_currency) : '—' }}</td>
+                <td>{{ item.last_movement_date ?? 'Sin movimientos' }}</td>
+                <td class="num">
+                  <button type="button" class="link" (click)="showKardex(item)">Kárdex</button>
+                  @if (canAdjust) {
+                    <small><button type="button" class="link" (click)="openMovement(item)">Movimiento</button></small>
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="7" class="hint">
+                  {{ items().length ? 'Ningún producto coincide con los filtros.' : 'Aún no hay productos. Las existencias se llenan al recibir órdenes de compra o con una entrada manual.' }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <div class="toolbar">
+        <div class="filters">
+          <app-combobox [options]="productOptions()" [selectedValue]="movementProduct()" placeholder="Todos los productos" ariaLabel="Producto" (selected)="setMovementProduct($event)" />
+          @if (movementProduct()) {
+            <button type="button" class="link" (click)="clearMovementProduct()">Ver todos</button>
+          }
+          <app-multi-select [options]="typeOptions" [selected]="movementTypes()" ariaLabel="Tipo" placeholder="Todos los tipos" (selectedChange)="movementTypes.set($event)" />
+          <app-multi-select [options]="sourceOptions" [selected]="movementSources()" ariaLabel="Origen" placeholder="Todos los orígenes" (selectedChange)="movementSources.set($event)" />
+          <label class="inline">Del <input type="date" [value]="movementFrom()" (change)="movementFrom.set(value($event)); loadMovements()" /></label>
+          <label class="inline">al <input type="date" [value]="movementTo()" (change)="movementTo.set(value($event)); loadMovements()" /></label>
+          <button type="button" class="btn ghost small" (click)="exportMovements()" [disabled]="!visibleMovements().length">Exportar CSV</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="data">
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Producto</th>
+              <th>Movimiento</th>
+              <th class="num">Cantidad</th>
+              <th class="num">Saldo</th>
+              <th class="num">Costo</th>
+              <th>Referencia</th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (movementsLoading()) {
+              <tr><td colspan="7" class="hint">Cargando…</td></tr>
+            }
+            @for (m of visibleMovements(); track m.id) {
+              <tr>
+                <td>{{ m.movement_date }}<small>{{ m.user_name ?? 'Sistema' }}</small></td>
+                <td><strong>{{ m.product_name }}</strong><small>{{ m.product_sku }}</small></td>
+                <td>
+                  <span class="badge" [class.good]="+m.quantity > 0" [class.bad]="+m.quantity < 0">{{ typeLabels[m.movement_type] }}</span>
+                  <small>{{ sourceLabel(m.source) }}</small>
+                </td>
+                <td class="num" [class.positive]="+m.quantity > 0" [class.negative]="+m.quantity < 0">
+                  {{ +m.quantity > 0 ? '+' : '' }}{{ qty(m.quantity) }}
+                </td>
+                <td class="num"><strong>{{ qty(m.balance_after) }}</strong></td>
+                <td class="num">{{ m.unit_cost !== null ? money(m.unit_cost, m.currency) : '—' }}</td>
+                <td>
+                  @if (m.purchase_order_id) {
+                    <a class="link" [routerLink]="['/panel/ordenes-compra', m.purchase_order_id]">{{ m.reference }}</a>
+                  } @else if (m.delivery_id) {
+                    <a class="link" [routerLink]="['/panel/entregas', m.delivery_id]">{{ m.reference }}</a>
+                  } @else {
+                    {{ m.reference ?? '—' }}
+                  }
+                  @if (m.notes) {
+                    <small>{{ m.notes }}</small>
+                  }
+                </td>
+              </tr>
+            } @empty {
+              @if (!movementsLoading()) {
+                <tr><td colspan="7" class="hint">No hay movimientos con estos filtros.</td></tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+</section>
+
+@if (dialogOpen()) {
+  <div class="modal-backdrop" role="presentation" (click)="dialogOpen.set(false)">
+    <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="movement-title" (click)="$event.stopPropagation()">
+      <h2 id="movement-title">Registrar movimiento</h2>
+      <p>Las recepciones de órdenes de compra y las entregas a clientes se registran solas; aquí van los demás casos.</p>
+      <div class="dialog-grid">
+        <label class="full"
+          >Producto *<app-combobox [options]="productOptions()" [selectedValue]="formProduct()" placeholder="Busca el producto" (selected)="selectFormProduct($event)"
+        /></label>
+        <label class="full"
+          >Tipo *<select (change)="setFormType($any(value($event)))">
+            <option value="in" [selected]="formType() === 'in'">Entrada (devolución, compra sin orden…)</option>
+            <option value="out" [selected]="formType() === 'out'">Salida (merma, uso interno, garantía…)</option>
+            <option value="adjustment" [selected]="formType() === 'adjustment'">Ajuste por conteo físico</option>
+          </select></label
+        >
+        <label
+          >{{ formType() === 'adjustment' ? 'Existencia contada *' : 'Cantidad *' }}<input
+            type="number"
+            min="0"
+            [step]="formItem()?.allows_fractions ? '0.01' : '1'"
+            [value]="formQuantity() ?? ''"
+            (input)="formQuantity.set(numberValue($event))"
+          />
+          @if (formItem(); as item) {
+            <small>Existencia actual: {{ qty(item.stock_quantity) }} {{ item.unit_name }} → queda {{ qty(formResult()) }}</small>
+          }
+        </label>
+        <label>Fecha *<input type="date" [value]="formDate()" (input)="formDate.set(value($event))" /></label>
+        @if (formType() === 'in') {
+          <label
+            >Costo unitario<input type="number" min="0" step="0.01" [value]="formCost() ?? ''" (input)="formCost.set(numberValue($event))" />
+            <small>Opcional; actualiza el costo promedio</small>
+          </label>
+          <label
+            >Moneda<select (change)="formCurrency.set(value($event))">
+              @for (c of currencyOptions; track c.value) {
+                <option [value]="c.value" [selected]="c.value === formCurrency()">{{ c.label }}</option>
+              }
+            </select></label
+          >
+        }
+        <label class="full">Referencia<input [value]="formReference()" (input)="formReference.set(value($event))" maxlength="120" placeholder="Folio, nota, factura…" /></label>
+        <label class="full"
+          >{{ formType() === 'in' ? 'Notas' : 'Motivo *' }}<textarea maxlength="1000" [value]="formNotes()" (input)="formNotes.set(value($event))"></textarea>
+        </label>
+      </div>
+      @if (formError()) {
+        <p class="error" role="alert">{{ formError() }}</p>
+      }
+      <div class="dialog-actions">
+        <button type="button" class="secondary" (click)="dialogOpen.set(false)">Cancelar</button>
+        <button type="button" class="primary" [disabled]="busy()" (click)="saveMovement()">{{ busy() ? 'Guardando…' : 'Registrar' }}</button>
+      </div>
+    </section>
+  </div>
+}
+
+@if (minItem(); as item) {
+  <div class="modal-backdrop" role="presentation" (click)="minItem.set(null)">
+    <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="min-title" (click)="$event.stopPropagation()">
+      <h2 id="min-title">Existencia mínima</h2>
+      <p>Cuando «{{ item.name }}» llegue a esta cantidad o menos, se avisará para reabastecer. Con 0 no se avisa.</p>
+      <div class="dialog-grid">
+        <label class="full"
+          >Mínimo ({{ item.unit_name }})<input
+            type="number"
+            min="0"
+            [step]="item.allows_fractions ? '0.01' : '1'"
+            [value]="minValue() ?? ''"
+            (input)="minValue.set(numberValue($event))"
+        /></label>
+      </div>
+      @if (formError()) {
+        <p class="error" role="alert">{{ formError() }}</p>
+      }
+      <div class="dialog-actions">
+        <button type="button" class="secondary" (click)="minItem.set(null)">Cancelar</button>
+        <button type="button" class="primary" [disabled]="busy()" (click)="saveMinStock()">Guardar</button>
+      </div>
+    </section>
+  </div>
+}

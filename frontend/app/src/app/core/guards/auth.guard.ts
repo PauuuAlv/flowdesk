@@ -61,7 +61,8 @@ export const createOpportunitiesGuard: CanActivateFn = () =>
   permissionGuard(PERMISSIONS.opportunitiesCreate);
 export const updateOpportunitiesGuard: CanActivateFn = () =>
   permissionGuard(PERMISSIONS.opportunitiesUpdate);
-export const viewActivitiesGuard: CanActivateFn = () => permissionGuard(PERMISSIONS.activitiesView);
+/** Todos ven Actividades: al menos las asignadas a ellos. */
+export const viewActivitiesGuard: CanActivateFn = () => true;
 export const createActivitiesGuard: CanActivateFn = () =>
   permissionGuard(PERMISSIONS.activitiesCreate);
 export const updateActivitiesGuard: CanActivateFn = () =>
@@ -72,6 +73,29 @@ export const updateQuotesGuard: CanActivateFn = () => permissionGuard(PERMISSION
 export const viewProductsGuard: CanActivateFn = () => permissionGuard(PERMISSIONS.productsView);
 export const createProductsGuard: CanActivateFn = () => permissionGuard(PERMISSIONS.productsCreate);
 export const updateProductsGuard: CanActivateFn = () => permissionGuard(PERMISSIONS.productsUpdate);
+export const viewSuppliersGuard: CanActivateFn = () => permissionGuard(PERMISSIONS.suppliersView);
+export const createSuppliersGuard: CanActivateFn = () =>
+  permissionGuard(PERMISSIONS.suppliersCreate);
+export const updateSuppliersGuard: CanActivateFn = () =>
+  permissionGuard(PERMISSIONS.suppliersUpdate);
+export const viewPurchaseOrdersGuard: CanActivateFn = () =>
+  permissionGuard(PERMISSIONS.purchaseOrdersView);
+export const createPurchaseOrdersGuard: CanActivateFn = () =>
+  permissionGuard(PERMISSIONS.purchaseOrdersCreate);
+export const updatePurchaseOrdersGuard: CanActivateFn = () =>
+  permissionGuard(PERMISSIONS.purchaseOrdersUpdate);
+export const viewPaymentsGuard: CanActivateFn = () => permissionGuard(PERMISSIONS.paymentsView);
+export const viewInventoryGuard: CanActivateFn = () => permissionGuard(PERMISSIONS.inventoryView);
+export const viewDeliveriesGuard: CanActivateFn = () => permissionGuard(PERMISSIONS.deliveriesView);
+export const createDeliveriesGuard: CanActivateFn = () => permissionGuard(PERMISSIONS.deliveriesCreate);
+export const viewProfitabilityGuard: CanActivateFn = () => permissionGuard(PERMISSIONS.profitabilityView);
+export const viewReportsGuard: CanActivateFn = () => permissionGuard(PERMISSIONS.reportsView);
+export const viewCollectionsGuard: CanActivateFn = () => permissionGuard(PERMISSIONS.collectionsView);
+export const viewLeadsGuard: CanActivateFn = () => permissionGuard(PERMISSIONS.leadsView);
+export const viewContractsGuard: CanActivateFn = () => permissionGuard(PERMISSIONS.contractsView);
+export const createContractsGuard: CanActivateFn = () => permissionGuard(PERMISSIONS.contractsCreate);
+export const viewTicketsGuard: CanActivateFn = () => permissionGuard(PERMISSIONS.ticketsView);
+export const createTicketsGuard: CanActivateFn = () => permissionGuard(PERMISSIONS.ticketsCreate);
 export const viewCompanySettingsGuard: CanActivateFn = () =>
   permissionGuard(PERMISSIONS.settingsView);
 export const viewAuditGuard: CanActivateFn = () => permissionGuard(PERMISSIONS.auditView);

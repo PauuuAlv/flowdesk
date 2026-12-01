@@ -6,6 +6,13 @@
       <p>Organiza llamadas, correos, reuniones y tareas del equipo.</p>
     </div>
     <div class="header-actions">
+      @if (canViewAll) {
+        <label class="scope-switch" [title]="onlyMine() ? 'Mostrando solo tus actividades' : 'Mostrando las actividades de todo el equipo'">
+          <input type="checkbox" role="switch" [checked]="onlyMine()" [attr.aria-checked]="onlyMine()" (change)="toggleOnlyMine()" />
+          <span class="track" aria-hidden="true"><span class="thumb"></span></span>
+          <span>Solo mis actividades</span>
+        </label>
+      }
       <div class="view-toggle" role="group" aria-label="Vista">
         <button type="button" [class.active]="view() === 'list'" [attr.aria-pressed]="view() === 'list'" (click)="setView('list')">Lista</button>
         <button type="button" [class.active]="view() === 'calendar'" [attr.aria-pressed]="view() === 'calendar'" (click)="setView('calendar')">Calendario</button>
@@ -40,7 +47,7 @@
         placeholder="Todos los clientes"
         (selectedChange)="client.set($event)"
     /></label
-    ><label
+    >@if (!onlyMine()) {<label
       >Responsable<app-multi-select
         [options]="ownerOptions()"
         [selected]="owner()"
@@ -48,7 +55,7 @@
         placeholder="Todos los responsables"
         (selectedChange)="owner.set($event)"
     /></label
-    ><label>Desde<input type="date" [value]="dateFrom()" (change)="setDate('from', $event)" /></label
+    >}<label>Desde<input type="date" [value]="dateFrom()" (change)="setDate('from', $event)" /></label
     ><label>Hasta<input type="date" [value]="dateTo()" [min]="dateFrom()" (change)="setDate('to', $event)" /></label>
     <div class="filter-actions">
       <button type="button" (click)="onlyToday()">Hoy</button>
@@ -65,7 +72,9 @@
   } @else if (!filtered().length) {
     <div class="state">
       <h2>No hay actividades que mostrar</h2>
-      <p>Programa el próximo seguimiento de un cliente u oportunidad.</p>
+      <p>
+        {{ onlyMine() ? 'No tienes actividades asignadas con estos filtros.' : 'Programa el próximo seguimiento de un cliente u oportunidad.' }}
+      </p>
     </div>
   } @else {
     <div class="list">
@@ -81,12 +90,15 @@
             <h2>{{ item.title }}</h2>
             <p>
               <strong>{{ item.client_name }}</strong>
+              @if (item.lead_id && !item.client_id) {
+                · <a [routerLink]="['/panel/prospectos']" [queryParams]="{ prospecto: item.lead_id }">Prospecto</a>
+              }
               @if (item.opportunity_name) {
                 · {{ item.opportunity_name }}
               }
             </p>
             <small>{{ item.owner_name }}</small>
-            <small class="pipeline-tag">{{ item.pipeline_name ?? 'Sin oportunidad' }}</small>
+            <small class="pipeline-tag">{{ item.pipeline_name ?? (item.lead_id && !item.client_id ? 'Pipeline de prospectos' : 'Sin oportunidad') }}</small>
           </div>
           <div class="schedule">
             <strong>{{ date(item.scheduled_at) }}</strong>
@@ -102,13 +114,13 @@
                 Recordatorios{{ pendingReminders(item) ? ' (' + pendingReminders(item) + ')' : '' }}
               </button>
             }
-            @if (canUpdate) {
+            @if (canUpdate && item.client_id) {
               <a [routerLink]="['/panel/actividades', item.id, 'editar']">Editar</a>
             }
-            @if (canComplete && item.status === 'pending') {
+            @if (canChangeStatus(item) && item.status === 'pending') {
               <button (click)="changeStatus(item, 'completed')">Completar</button
               ><button class="muted" (click)="changeStatus(item, 'cancelled')">Cancelar</button>
-            } @else if (canComplete && item.status !== 'pending') {
+            } @else if (canChangeStatus(item) && item.status !== 'pending') {
               <button class="muted" (click)="changeStatus(item, 'pending')">Reabrir</button>
             }
           </div>

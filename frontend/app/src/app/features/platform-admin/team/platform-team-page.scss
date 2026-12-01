@@ -2,16 +2,16 @@
 .page { max-width: 88rem; margin: auto; color: var(--flowdesk-navy); }
 .page-heading { display: flex; justify-content: space-between; align-items: flex-end; gap: 1.5rem; margin-bottom: 1.5rem; }
 .eyebrow { margin: 0; color: var(--flowdesk-copper); font-size: .7rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
-h1 { margin: .25rem 0; font-size: clamp(2rem, 4vw, 3.1rem); }
+h1 { margin: .25rem 0; font-size: var(--flowdesk-font-h1); }
 .page-heading span, .intro, .card p, .role-card p { color: var(--flowdesk-muted); line-height: 1.5; }
 
 button { padding: .7rem 1rem; border: 0; border-radius: .45rem; font: inherit; font-weight: 750; cursor: pointer; }
 button:disabled { cursor: not-allowed; opacity: .55; }
 .primary { color: #fff; background: var(--flowdesk-navy); }
 .secondary { color: var(--flowdesk-navy); background: #fff; border: 1px solid var(--flowdesk-border); }
-.danger { color: #fff; background: var(--flowdesk-danger, #b3261e); }
-.link { padding: 0; color: #275d78; background: transparent; font-size: .78rem; }
-.link.danger-link { color: var(--flowdesk-danger, #b3261e); }
+.danger { color: #fff; background: var(--flowdesk-danger, var(--flowdesk-danger)); }
+.link { padding: 0; color: var(--flowdesk-info); background: transparent; font-size: .78rem; }
+.link.danger-link { color: var(--flowdesk-danger, var(--flowdesk-danger)); }
 
 .tabs { display: flex; gap: .5rem; margin-bottom: 1.25rem; border-bottom: 1px solid var(--flowdesk-border); }
 .tabs button { padding: .8rem 1rem; color: var(--flowdesk-muted); background: transparent; border-radius: 0; border-bottom: 3px solid transparent; }
@@ -19,15 +19,15 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 .tabs span { margin-left: .35rem; padding: .1rem .45rem; color: var(--flowdesk-navy); background: #e9eef1; border-radius: 1rem; font-size: .7rem; }
 
 .message { position: relative; padding: .9rem 1rem; margin-bottom: 1rem; border-radius: .65rem; font-size: .85rem; }
-.message.error { color: #842b22; background: #fff1ef; border: 1px solid #efb8b1; }
-.message.success { color: #17663a; background: #e9f7ef; border: 1px solid #b8ddc4; }
-.invite-result { color: var(--flowdesk-navy); background: #f4f8f6; border: 1px solid #b8ddc4; }
+.message.error { color: var(--flowdesk-danger-ink); background: var(--flowdesk-danger-bg); border: 1px solid var(--flowdesk-danger-border); }
+.message.success { color: var(--flowdesk-success-ink); background: var(--flowdesk-success-bg); border: 1px solid var(--flowdesk-success-border); }
+.invite-result { color: var(--flowdesk-navy); background: #f4f8f6; border: 1px solid var(--flowdesk-success-border); }
 .invite-result small { display: block; color: var(--flowdesk-muted); }
 .invite-result .close { position: absolute; top: .9rem; right: 1rem; }
 .link-row { display: grid; grid-template-columns: 1fr auto; gap: .5rem; margin: .6rem 0; }
 .link-row button { color: #fff; background: var(--flowdesk-navy); }
 
-input, select, app-combobox, app-multi-select { width: 100%; box-sizing: border-box; padding: .7rem .8rem; color: var(--flowdesk-ink); background: #fff; border: 1px solid #cbd1d8; border-radius: .45rem; font: inherit; }
+input, select, app-combobox, app-multi-select { width: 100%; box-sizing: border-box; padding: .7rem .8rem; color: var(--flowdesk-ink); background: #fff; border: 1px solid var(--flowdesk-border-strong); border-radius: .45rem; font: inherit; }
 input:disabled, select:disabled, app-combobox.is-disabled { background: #f3f5f7; }
 
 .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1rem; }
@@ -41,16 +41,16 @@ input:disabled, select:disabled, app-combobox.is-disabled { background: #f3f5f7;
 .members article { display: grid; grid-template-columns: auto minmax(0, 1.4fr) minmax(10rem, 1fr) auto minmax(9rem, auto); gap: 1rem; align-items: center; padding: .9rem 0; border-top: 1px solid var(--flowdesk-border); }
 .members article:first-child { border-top: 0; }
 .members article.inactive { opacity: .7; }
-.avatar { width: 2.5rem; height: 2.5rem; display: grid; place-items: center; border-radius: 50%; color: #fff; background: #275d78; font-weight: 800; font-size: .8rem; }
+.avatar { width: 2.5rem; height: 2.5rem; display: grid; place-items: center; border-radius: 50%; color: #fff; background: var(--flowdesk-info); font-weight: 800; font-size: .8rem; }
 .identity { display: grid; min-width: 0; }
 .identity strong em { color: var(--flowdesk-muted); font-style: normal; font-weight: 600; }
 .identity span { overflow: hidden; color: var(--flowdesk-muted); font-size: .76rem; text-overflow: ellipsis; white-space: nowrap; }
 .role b { font-size: .85rem; }
-.role b.super { color: #7a4b00; }
+.role b.super { color: var(--flowdesk-warning-ink); }
 .state { padding: .3rem .6rem; border-radius: 2rem; font-size: .68rem; font-weight: 800; white-space: nowrap; }
-.state.active { color: #17663a; background: #e9f7ef; }
-.state.pending { color: #805300; background: #fff3d4; }
-.state.inactive { color: #982f28; background: #fdecea; }
+.state.active { color: var(--flowdesk-success-ink); background: var(--flowdesk-success-bg); }
+.state.pending { color: var(--flowdesk-warning-ink); background: var(--flowdesk-warning-bg); }
+.state.inactive { color: var(--flowdesk-danger-ink); background: var(--flowdesk-danger-bg); }
 .actions { display: grid; justify-items: end; gap: .3rem; }
 .actions small { color: var(--flowdesk-muted); font-size: .7rem; }
 
@@ -60,9 +60,9 @@ input:disabled, select:disabled, app-combobox.is-disabled { background: #f3f5f7;
 .role-card.protected { border-color: #e6c98c; background: #fffdf7; }
 .role-top { display: flex; gap: .5rem; }
 .origin, .badge { padding: .22rem .55rem; border-radius: 2rem; font-size: .65rem; font-weight: 800; text-transform: uppercase; }
-.origin { color: #275d78; background: #e7f1f6; }
+.origin { color: var(--flowdesk-info); background: #e7f1f6; }
 .origin.custom { color: #5b3f8c; background: #efe9f8; }
-.badge { color: #7a4b00; background: #fff0cf; }
+.badge { color: var(--flowdesk-warning-ink); background: var(--flowdesk-warning-bg); }
 .role-card h2 { margin: .7rem 0 .2rem; font-size: 1.2rem; }
 .role-card p { margin: 0 0 .8rem; font-size: .82rem; }
 .summary { flex: 1; margin: 0 0 1rem; padding-left: 1rem; color: var(--flowdesk-navy); font-size: .78rem; line-height: 1.6; }
@@ -71,7 +71,7 @@ input:disabled, select:disabled, app-combobox.is-disabled { background: #f3f5f7;
 .role-card footer div { display: flex; gap: 1rem; }
 
 .skeleton { display: grid; gap: 1rem; }
-.skeleton i { height: 1rem; background: #edf0f2; border-radius: .3rem; animation: pulse 1.2s infinite; }
+.skeleton i { height: 1rem; background: var(--flowdesk-subtle); border-radius: .3rem; animation: pulse 1.2s infinite; }
 .skeleton i:nth-child(2) { height: 3rem; }
 @keyframes pulse { 50% { opacity: .5; } }
 
@@ -82,7 +82,7 @@ input:disabled, select:disabled, app-combobox.is-disabled { background: #f3f5f7;
 .dialog > p, .dialog .help { color: var(--flowdesk-muted); line-height: 1.5; font-size: .85rem; }
 .dialog form > label, .role-fields label { display: grid; gap: .4rem; margin-top: .9rem; font-size: .78rem; font-weight: 750; }
 .role-fields { display: grid; grid-template-columns: 1fr 2fr; gap: 1rem; }
-.field-error { display: block; margin-top: .3rem; color: var(--flowdesk-danger, #b3261e); font-size: .74rem; }
+.field-error { display: block; margin-top: .3rem; color: var(--flowdesk-danger, var(--flowdesk-danger)); font-size: .74rem; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: .75rem; margin-top: 1.3rem; }
 
 .matrix { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; margin-top: 1rem; }
@@ -109,5 +109,5 @@ legend small { color: var(--flowdesk-muted); font-size: .72rem; font-weight: 500
   .filters, .matrix, .role-fields { grid-template-columns: 1fr; }
   .dialog-actions { flex-direction: column-reverse; }
 }
-.identity .owner { justify-self: start; margin-top: .25rem; padding: .15rem .5rem; color: #7a4b00; background: #fff0cf; border-radius: 2rem; font-size: .62rem; font-weight: 800; text-transform: uppercase; white-space: nowrap; }
+.identity .owner { justify-self: start; margin-top: .25rem; padding: .15rem .5rem; color: var(--flowdesk-warning-ink); background: var(--flowdesk-warning-bg); border-radius: 2rem; font-size: .62rem; font-weight: 800; text-transform: uppercase; white-space: nowrap; }
 .own-role { padding: .22rem .55rem; border-radius: 2rem; font-size: .65rem; font-weight: 800; text-transform: uppercase; color: #1f5f8b; background: #e3f1fb; }

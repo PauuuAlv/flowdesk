@@ -1,0 +1,270 @@
+// Pipeline fijo de prospectos (tablero por etapas) y panel de seguimiento.
+.view-toggle {
+  display: inline-flex;
+  padding: 0.2rem;
+  background: #fff;
+  border: 1px solid var(--flowdesk-border);
+  border-radius: 0.55rem;
+}
+.view-toggle button {
+  padding: 0.5rem 0.85rem;
+  color: var(--flowdesk-navy);
+  background: transparent;
+  border: 0;
+  border-radius: 0.4rem;
+  font: inherit;
+  font-weight: 750;
+  cursor: pointer;
+}
+.view-toggle button.active {
+  color: #fff;
+  background: var(--flowdesk-navy);
+}
+.lead-board {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(14rem, 1fr));
+  gap: 0.8rem;
+  overflow-x: auto;
+  padding-bottom: 0.5rem;
+}
+.lead-column {
+  display: flex;
+  flex-direction: column;
+  min-height: 16rem;
+  background: var(--flowdesk-subtle);
+  border: 2px dashed transparent;
+  border-top: 4px solid var(--stage, var(--flowdesk-info));
+  border-radius: 0.7rem;
+}
+.lead-column.closing { background: #f7f8f9; }
+.lead-column.drop-target { border-color: var(--stage, var(--flowdesk-info)); }
+.lead-column > header {
+  padding: 0.75rem 0.8rem 0.5rem;
+}
+.lead-column h2 {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  font-size: 0.9rem;
+}
+.lead-column h2 span {
+  min-width: 1.5rem;
+  padding: 0 0.4rem;
+  color: var(--flowdesk-muted);
+  background: #fff;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  text-align: center;
+}
+.lead-column header small {
+  color: var(--flowdesk-muted);
+  font-size: 0.75rem;
+}
+.lead-cards {
+  display: grid;
+  align-content: start;
+  gap: 0.55rem;
+  padding: 0 0.6rem 0.7rem;
+  max-height: 34rem;
+  overflow-y: auto;
+}
+.lead-card {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.7rem;
+  background: #fff;
+  border: 1px solid var(--flowdesk-border);
+  border-radius: 0.55rem;
+  box-shadow: 0 1px 2px rgb(16 22 28 / 6%);
+}
+.lead-card.draggable { cursor: grab; }
+.card-open {
+  display: grid;
+  gap: 0.1rem;
+  padding: 0;
+  color: var(--flowdesk-ink);
+  background: none;
+  border: 0;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.card-open:hover strong { text-decoration: underline; }
+.card-open small,
+.card-meta,
+.card-activity {
+  color: var(--flowdesk-muted);
+  font-size: 0.76rem;
+}
+.card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.3rem;
+}
+.card-activity.late { color: var(--flowdesk-danger-ink); font-weight: 700; }
+.card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+}
+.column-empty {
+  margin: 0.5rem 0;
+  color: var(--flowdesk-muted);
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+// Panel lateral de seguimiento.
+.drawer-backdrop {
+  position: fixed;
+  z-index: 40;
+  inset: 0;
+  display: flex;
+  justify-content: flex-end;
+  background: #102b3b99;
+}
+.lead-drawer {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  width: min(32rem, 100%);
+  height: 100%;
+  box-sizing: border-box;
+  padding: 1.3rem;
+  overflow-y: auto;
+  background: #fff;
+  box-shadow: -1rem 0 3rem #0003;
+}
+.drawer-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.drawer-head h2 { margin: 0.4rem 0 0.15rem; }
+.drawer-head p { margin: 0; color: var(--flowdesk-muted); }
+.close {
+  align-self: flex-start;
+  padding: 0 0.4rem;
+  color: var(--flowdesk-muted);
+  background: none;
+  border: 0;
+  font-size: 1.6rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.stage-track {
+  display: flex;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.stage-track li {
+  flex: 1;
+  border-bottom: 4px solid var(--flowdesk-border);
+  font-size: 0.75rem;
+  text-align: center;
+}
+.stage-track li.done { border-color: var(--flowdesk-navy-light); }
+.stage-track li.current { border-color: var(--flowdesk-navy); font-weight: 800; }
+.stage-track li.outcome[data-lead='converted'] { border-color: var(--flowdesk-success); }
+.stage-track li.outcome[data-lead='discarded'] { border-color: var(--flowdesk-danger); }
+.stage-track span,
+.stage-track button {
+  display: block;
+  width: 100%;
+  padding: 0.35rem 0.2rem;
+  color: inherit;
+  background: none;
+  border: 0;
+  font: inherit;
+}
+.stage-track button { color: var(--flowdesk-info); cursor: pointer; }
+.stage-track button:hover { text-decoration: underline; }
+.lead-drawer .facts { margin: 0; }
+.notes {
+  margin: 0;
+  padding: 0.7rem;
+  background: var(--flowdesk-subtle);
+  border-radius: 0.5rem;
+  font-size: 0.85rem;
+  white-space: pre-line;
+}
+.drawer-activities > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.drawer-activities h3 { margin: 0; font-size: 1rem; }
+.activity-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+  margin-top: 0.7rem;
+  padding: 0.8rem;
+  border: 1px solid var(--flowdesk-border);
+  border-radius: 0.55rem;
+}
+.activity-form label {
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+.activity-form .full { grid-column: 1 / -1; }
+.activity-form input,
+.activity-form select,
+.activity-form textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--flowdesk-border);
+  border-radius: 0.45rem;
+  background: #fff;
+  font: inherit;
+  font-weight: 400;
+}
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+.activity-list {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0.7rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.activity-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--flowdesk-border);
+  border-left: 4px solid var(--flowdesk-info);
+  border-radius: 0.45rem;
+}
+.activity-list li div { display: grid; gap: 0.15rem; }
+.activity-list li small { color: var(--flowdesk-muted); font-size: 0.76rem; }
+.activity-list li[data-status='completed'] { border-left-color: var(--flowdesk-success); opacity: 0.8; }
+.activity-list li[data-status='cancelled'] { border-left-color: var(--flowdesk-border); opacity: 0.7; }
+.activity-list li.late { border-left-color: var(--flowdesk-danger); }
+.activity-list li.empty { border-left-color: var(--flowdesk-border); color: var(--flowdesk-muted); font-size: 0.85rem; }
+.drawer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: auto;
+  padding-top: 1rem;
+  border-top: 1px solid var(--flowdesk-border);
+}
+@media (max-width: 640px) {
+  .activity-form { grid-template-columns: 1fr; }
+}

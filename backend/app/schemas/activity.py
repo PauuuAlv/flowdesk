@@ -39,7 +39,9 @@ class ActivityReminderResponse(BaseModel):
 
 
 class SaveActivityRequest(BaseModel):
-    client_id: str
+    # Exactamente uno: cliente o prospecto (actividades del pipeline de prospectos).
+    client_id: str | None = None
+    lead_id: str | None = None
     opportunity_id: str | None = None
     owner_user_id: str
     activity_type: ActivityType
@@ -49,6 +51,12 @@ class SaveActivityRequest(BaseModel):
     # None = no tocar los recordatorios; lista = conjunto completo (los que
     # falten se eliminan). Así clientes anteriores no los borran por accidente.
     reminders: list[ActivityReminderInput] | None = Field(default=None, max_length=MAX_REMINDERS)
+
+    @model_validator(mode="after")
+    def client_or_lead(self):
+        if bool(self.client_id) == bool(self.lead_id):
+            raise ValueError("Indica el cliente o el prospecto de la actividad")
+        return self
 
     @field_validator("title")
     @classmethod
@@ -73,8 +81,11 @@ class UpdateActivityStatusRequest(BaseModel):
 
 class ActivityResponse(BaseModel):
     id: str
-    client_id: str
+    client_id: str | None
+    # Nombre del cliente o, en actividades de prospecto, del prospecto.
     client_name: str
+    lead_id: str | None = None
+    lead_name: str | None = None
     opportunity_id: str | None
     opportunity_name: str | None
     # Pipeline de la oportunidad relacionada (para colorear el calendario).

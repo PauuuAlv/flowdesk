@@ -1,0 +1,13 @@
+# Imagen de producción del frontend: compila Angular y sirve el resultado
+# estático con nginx (sin dev server). Ver compose.prod.yml.
+FROM node:20-alpine AS build
+WORKDIR /usr/src/app
+COPY app/package*.json ./
+RUN npm ci
+COPY app/ ./
+RUN npx ng build --configuration production
+
+FROM nginx:1.27-alpine
+COPY --from=build /usr/src/app/dist/app/browser /usr/share/nginx/html
+COPY nginx.prod.conf /etc/nginx/conf.d/default.conf
+EXPOSE 80

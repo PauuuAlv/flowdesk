@@ -1,0 +1,138 @@
+<section class="contacts-card">
+  <header class="contacts-heading">
+    <div>
+      <h2>Proveedores</h2>
+      <p>
+        Opcional. Quién te surte este {{ noun() }} y a qué costo; puede tener uno, varios o ninguno.
+      </p>
+    </div>
+    @if (canEdit() && editing() === null) {
+      <button type="button" class="primary-action" (click)="startCreate()">Agregar proveedor</button>
+    }
+  </header>
+
+  @if (errorMessage()) {
+    <p class="message error" role="alert">{{ errorMessage() }}</p>
+  }
+
+  @if (editing() !== null) {
+    <!-- No es <form>: vive dentro del formulario del producto. Enter guarda solo esta fila. -->
+    <div class="contact-form" [formGroup]="form" (keydown.enter)="save($event)">
+      <div class="form-grid">
+        <label class="field full-width">
+          <span>Proveedor *</span>
+          <app-combobox
+            formControlName="supplier_id"
+            [options]="supplierOptions()"
+            placeholder="Busca por nombre o RFC"
+            emptyText="No hay proveedores disponibles"
+          />
+          @if (form.controls.supplier_id.touched && form.controls.supplier_id.invalid) {
+            <small>Selecciona un proveedor.</small>
+          }
+        </label>
+        <label class="field">
+          <span>Costo de compra *</span>
+          <input type="number" min="0" step="0.01" formControlName="cost" placeholder="Ej: 1250.00" />
+          @if (form.controls.cost.touched && form.controls.cost.invalid) {
+            <small>Indica un costo de 0 o mayor.</small>
+          }
+        </label>
+        <label class="field">
+          <span>Moneda *</span>
+          <app-combobox formControlName="currency" [options]="currencyOptions" placeholder="Selecciona" />
+        </label>
+        <label class="field">
+          <span>Clave del proveedor</span>
+          <input formControlName="supplier_sku" placeholder="Su SKU o número de parte" />
+        </label>
+        <label class="field">
+          <span>Tiempo de entrega (días)</span>
+          <input type="number" min="0" max="365" formControlName="lead_time_days" placeholder="Vacío = el general" />
+          @if (form.controls.lead_time_days.touched && form.controls.lead_time_days.invalid) {
+            <small>Indica entre 0 y 365 días.</small>
+          }
+        </label>
+        <label class="field">
+          <span>Pedido mínimo</span>
+          <input type="number" min="0.01" [step]="quantityStep(allowsFractions())" formControlName="min_order_quantity" placeholder="Ej: 10" />
+          @if (form.controls.min_order_quantity.touched && form.controls.min_order_quantity.hasError('wholeNumber')) {
+            <small>Se maneja por unidades completas: usa un número entero.</small>
+          } @else if (form.controls.min_order_quantity.touched && form.controls.min_order_quantity.invalid) {
+            <small>Debe ser mayor que 0.</small>
+          }
+        </label>
+        <label class="field">
+          <span>Notas</span>
+          <input formControlName="notes" placeholder="Ej: precio válido hasta diciembre" />
+        </label>
+      </div>
+      <div class="form-actions">
+        <button type="button" class="secondary" (click)="editing.set(null)">Cancelar</button>
+        <button type="button" class="primary-action" [disabled]="saving()" (click)="save()">
+          {{ saving() ? 'Guardando…' : productId() ? 'Guardar proveedor' : 'Agregar a la lista' }}
+        </button>
+      </div>
+    </div>
+  }
+
+  @if (loading()) {
+    <div class="loading" aria-label="Cargando proveedores"><i></i><i></i></div>
+  } @else if (rows().length === 0) {
+    <p class="empty">Sin proveedores ligados.</p>
+  } @else {
+    <ul class="contact-list">
+      @for (row of rows(); track row.supplier_id) {
+        <li>
+          <div class="contact-info">
+            <strong>
+              {{ row.supplier_name }}
+              <span class="badge">{{ money(row) }}</span>
+              @if (row.supplier_status === 'inactive') {
+                <span class="badge">Proveedor inactivo</span>
+              }
+              @if (row.id === null) {
+                <span class="badge">Se guarda con el {{ noun() }}</span>
+              }
+            </strong>
+            <span class="meta">
+              <span>Entrega: {{ leadTime(row) }}</span>
+              @if (row.request.supplier_sku) {
+                <span>Clave: {{ row.request.supplier_sku }}</span>
+              }
+              @if (row.request.min_order_quantity !== null) {
+                <span>Pedido mínimo: {{ row.request.min_order_quantity }}</span>
+              }
+              @if (row.request.notes) {
+                <span>{{ row.request.notes }}</span>
+              }
+            </span>
+          </div>
+          @if (canEdit()) {
+            <div class="contact-actions">
+              <button type="button" [disabled]="saving()" (click)="startEdit(row)">Editar</button>
+              <button type="button" class="danger" [disabled]="saving()" (click)="rowToDelete.set(row)">
+                Quitar
+              </button>
+            </div>
+          }
+        </li>
+      }
+    </ul>
+  }
+</section>
+
+@if (rowToDelete(); as row) {
+  <div class="modal-backdrop" (click)="rowToDelete.set(null)">
+    <div class="modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+      <h3>¿Quitar a {{ row.supplier_name }}?</h3>
+      <p>Se borra el costo registrado con este proveedor. El proveedor sigue existiendo.</p>
+      <div class="form-actions">
+        <button type="button" class="secondary" (click)="rowToDelete.set(null)">Cancelar</button>
+        <button type="button" class="danger-solid" [disabled]="saving()" (click)="confirmDelete()">
+          Quitar
+        </button>
+      </div>
+    </div>
+  </div>
+}

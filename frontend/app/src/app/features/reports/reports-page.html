@@ -1,0 +1,131 @@
+<section class="module">
+  <header class="page-head">
+    <div>
+      <p class="eyebrow">Análisis</p>
+      <h1>Reportes</h1>
+      <p class="lead">Ventas, compras, inventario, utilidad y comisiones del periodo que elijas. Se exportan a PDF o a CSV para Excel.</p>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <div class="tabs" role="tablist">
+      @for (k of kinds; track k.key) {
+        <button type="button" role="tab" [class.active]="kind() === k.key" [attr.aria-selected]="kind() === k.key" (click)="select(k.key)">{{ k.title }}</button>
+      }
+    </div>
+  </div>
+
+  <div class="toolbar period">
+    <div class="filters">
+      <label class="inline">Del <input type="date" [value]="from()" (change)="from.set(value($event)); load()" /></label>
+      <label class="inline">al <input type="date" [value]="to()" (change)="to.set(value($event)); load()" /></label>
+      <button type="button" class="btn ghost small" (click)="preset('month')">Este mes</button>
+      <button type="button" class="btn ghost small" (click)="preset('last-month')">Mes pasado</button>
+      <button type="button" class="btn ghost small" (click)="preset('year')">Este año</button>
+      <button type="button" class="btn ghost small" (click)="preset('12m')">Últimos 12 meses</button>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn ghost small" (click)="exportPdf()" [disabled]="!report() || pdfBusy()">{{ pdfBusy() ? 'Generando…' : 'Descargar PDF' }}</button>
+      <button type="button" class="btn navy small" (click)="export()" [disabled]="!report()?.rows?.length">Exportar detalle CSV</button>
+    </div>
+  </div>
+
+  <p class="hint description">{{ config().description }}</p>
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+
+  @if (loading()) {
+    <div class="state">Generando reporte…</div>
+  } @else if (report(); as r) {
+    @if (r.notices?.length) {
+      <div class="warning">
+        @for (n of r.notices; track n) {
+          <p>{{ n }}</p>
+        }
+        @if (r.review?.length) {
+          <ul>
+            @for (op of r.review; track op.quote_id) {
+              <li>
+                <a class="link" [routerLink]="['/panel/utilidad', op.quote_id]">{{ op.folio }}</a> · {{ op.seller }} con {{ op.client }}:
+                {{ format(op.missing_sale, 'money', op.currency) }} vendidos sin costo (utilidad {{ format(op.profit, 'money', op.currency) }})
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    }
+    <div class="summary-cards">
+      @for (total of r.totals; track total.currency) {
+        @for (s of config().summary; track s.key) {
+          <article [class.good]="s.tone === 'good'" [class.warn]="s.tone === 'warn' && +(total.values[s.key] ?? 0) > 0" [class.bad]="s.tone === 'bad' && +(total.values[s.key] ?? 0) > 0">
+            <small>{{ s.label }}{{ s.format === 'money' ? ' · ' + total.currency : '' }}</small>
+            <strong>{{ format(total.values[s.key], s.format, total.currency) }}</strong>
+          </article>
+        }
+      } @empty {
+        <article>
+          <small>{{ config().title }}</small>
+          <strong>Sin datos</strong>
+          <span>No hay información en el periodo</span>
+        </article>
+      }
+    </div>
+
+    @for (group of config().groups; track group.key) {
+      <section class="card">
+        <header>
+          <div>
+            <h2>{{ group.title }}</h2>
+            @if (group.hint) {
+              <p>{{ group.hint }}</p>
+            }
+          </div>
+          @if (rows(group.key).length) {
+            <button type="button" class="link" (click)="exportGroup(group)">Exportar CSV</button>
+          }
+        </header>
+        @if (rows(group.key).length) {
+          <div class="table-wrap">
+            <table class="data">
+              <thead>
+                <tr>
+                  <th>{{ group.first }}</th>
+                  @for (c of group.columns; track c.key) {
+                    <th class="num">{{ c.label }}</th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of rows(group.key); track row.key + (row.currency ?? '')) {
+                  <tr>
+                    <td class="label-cell">
+                      {{ label(group, row) }}
+                      @if (row.currency && r.totals.length > 1) {
+                        <small>{{ row.currency }}</small>
+                      }
+                      @if (+(row.values['pending_review'] ?? 0) > 0) {
+                        <small class="review-flag" title="Tiene operaciones con conceptos sin costo: su utilidad puede estar sobrestimada"
+                          >⚠ {{ row.values['pending_review'] }} con conceptos sin costo por revisar</small
+                        >
+                      }
+                      @if (group.bar) {
+                        <div class="bar" aria-hidden="true"><i [style.width.%]="barWidth(group, row)"></i></div>
+                      }
+                    </td>
+                    @for (c of group.columns; track c.key) {
+                      <td class="num" [class.negative]="c.format !== 'int' && +(row.values[c.key] ?? 0) < 0">{{ format(row.values[c.key], c.format, row.currency) }}</td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="hint">Sin datos en el periodo.</p>
+        }
+      </section>
+    }
+  }
+</section>

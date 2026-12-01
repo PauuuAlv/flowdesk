@@ -32,30 +32,37 @@
             <small>Se genera automáticamente y permanece estable al editar.</small>
           </label>
           <label
-            ><span>Tipo *</span
-            ><app-combobox formControlName="item_type" [options]="typeOptions" placeholder="Selecciona un tipo"
-            /></label
-          >
-          <label
-            ><span>Unidad *</span
+            ><span class="field-head"
+              >Unidad *
+              @if (canManageCatalogs) {
+                <a class="add-link" role="button" tabindex="0" (click)="openQuickAdd('unit', $event)" (keydown.enter)="openQuickAdd('unit', $event)">+ Nueva unidad</a>
+              }</span
             ><app-combobox
               formControlName="unit_id"
               [options]="unitOptions()"
               placeholder="Escribe para buscar una unidad"
             />
             @if (!availableUnits().length) {
-              <small>No hay unidades de {{ form.controls.item_type.value === 'product' ? 'producto' : 'servicio' }}. Regístralas en Unidades de medida.</small>
+              <small>No hay unidades de {{ form.controls.item_type.value === 'product' ? 'producto' : 'servicio' }}. Agrega una con «+ Nueva unidad».</small>
             }</label
           >
           <label
-            ><span>Marca</span
+            ><span class="field-head"
+              >Marca
+              @if (canManageCatalogs) {
+                <a class="add-link" role="button" tabindex="0" (click)="openQuickAdd('brand', $event)" (keydown.enter)="openQuickAdd('brand', $event)">+ Nueva marca</a>
+              }</span
             ><app-combobox
               formControlName="brand_id"
               [options]="brandOptions()"
               placeholder="Sin marca"
           /></label>
           <label
-            ><span>Categoría</span
+            ><span class="field-head"
+              >Categoría
+              @if (canManageCatalogs) {
+                <a class="add-link" role="button" tabindex="0" (click)="openQuickAdd('category', $event)" (keydown.enter)="openQuickAdd('category', $event)">+ Nueva categoría</a>
+              }</span
             ><app-combobox
               formControlName="category_id"
               [options]="categoryOptions()"
@@ -99,6 +106,15 @@
           >
         </div>
       </section>
+      @if (canViewSuppliers) {
+        <app-product-suppliers
+          [productId]="id"
+          [canEdit]="canEditSuppliers"
+          [defaultCurrency]="form.controls.currency.value"
+          [noun]="routeType === 'product' ? 'producto' : 'servicio'"
+          [allowsFractions]="selectedUnitAllowsFractions()"
+        />
+      }
       <div class="form-actions">
         <a [routerLink]="listPath">Cancelar</a
         ><button type="submit" [disabled]="saving()">
@@ -108,3 +124,12 @@
     </form>
   }
 </section>
+
+@if (quickAdd(); as kind) {
+  <app-catalog-quick-add
+    [kind]="kind"
+    [itemType]="form.controls.item_type.value"
+    (created)="onQuickCreated($event)"
+    (cancelled)="quickAdd.set(null)"
+  />
+}

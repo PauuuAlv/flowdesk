@@ -15,6 +15,7 @@ from app.models.pipeline import Pipeline
 from app.models.quote import Quote
 from app.models.user import User
 from app.schemas.dashboard import (
+    DashboardTicket,
     DashboardActivity,
     DashboardMetrics,
     DashboardQuote,
@@ -58,6 +59,7 @@ def get_dashboard(
         OpportunityStage.tenant_id == tenant_id,
         OpportunityStage.stage_type == "normal",
         Pipeline.is_active.is_(True),
+        Pipeline.kind == "sales",
     ).order_by(Pipeline.is_default.desc(), Pipeline.position, Pipeline.name, OpportunityStage.position).all()
     pipeline_names = {p.id: p.name for p in db.query(Pipeline).filter(Pipeline.tenant_id == tenant_id)}
     pipeline_stage_keys = tuple(stage.key for stage in pipeline_stages)
@@ -109,7 +111,7 @@ def get_dashboard(
             id=str(item.id),
             title=item.title,
             activity_type=item.activity_type,
-            client_name=item.client.company_name,
+            client_name=item.subject_name,
             scheduled_at=item.scheduled_at,
             is_overdue=item.scheduled_at < now,
         )
@@ -131,8 +133,38 @@ def get_dashboard(
         for item in quotes
     ]
 
+    # RF-055: tickets abiertos (los urgentes y altos primero).
+    from app.api.v1.tickets import ticket_folio
+    from app.models.crm_service import Contract, Lead, Ticket
+    from app.services import payables
+    priority_order = {"urgent": 0, "high": 1, "normal": 2, "low": 3}
+    open_ticket_rows = db.query(Ticket).filter(
+        Ticket.tenant_id == tenant_id, Ticket.status.in_(("open", "in_progress"))
+    ).all()
+    open_ticket_rows.sort(key=lambda t: (priority_order.get(t.priority, 9), t.created_at))
+    local_today = payables.local_today()
+    contracts_to_renew = sum(
+        1 for c in db.query(Contract).filter(Contract.tenant_id == tenant_id, Contract.status == "active").all()
+        if (c.end_date - local_today).days <= c.renewal_notice_days
+    )
+    new_leads = db.query(func.count(Lead.id)).filter(
+        Lead.tenant_id == tenant_id, Lead.status == "open"
+    ).scalar() or 0
+
     return DashboardResponse(
+        open_tickets=[
+            DashboardTicket(
+                id=str(t.id), folio=ticket_folio(t), title=t.title, client_name=t.client.company_name,
+                priority=t.priority, status=t.status,
+                assignee_name=(t.assignee.full_name or t.assignee.email) if t.assignee else None,
+            )
+            for t in open_ticket_rows[:6]
+        ],
         metrics=DashboardMetrics(
+            open_tickets=len(open_ticket_rows),
+            urgent_tickets=sum(1 for t in open_ticket_rows if t.priority in ("urgent", "high")),
+            new_leads=new_leads,
+            contracts_to_renew=contracts_to_renew,
             active_clients=active_clients,
             open_opportunities=len(open_items),
             currency=currency,

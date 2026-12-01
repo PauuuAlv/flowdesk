@@ -1,0 +1,216 @@
+<section class="module">
+  <a class="back" routerLink="/panel/entregas">← Entregas</a>
+
+  @if (loading()) {
+    <div class="state">Cargando…</div>
+  } @else if (delivery(); as d) {
+    <header class="page-head">
+      <div>
+        <p class="eyebrow">Entrega · <span class="badge" [attr.data-status]="d.status">{{ statusLabels[d.status] }}</span></p>
+        <h1>{{ d.folio }}</h1>
+        <p class="lead">
+          {{ d.client_name }} · cotización
+          <a class="link" [routerLink]="['/panel/cotizaciones', d.quote_id]">{{ d.quote_folio }}</a>
+        </p>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn ghost" (click)="downloadPdf()">Descargar remisión</button>
+        @if (canUpdate && isOpen()) {
+          <button type="button" class="btn ghost" (click)="open('edit')">Editar datos</button>
+          @if (d.status === 'scheduled') {
+            <button type="button" class="btn ghost" [disabled]="busy()" (click)="setStatus('in_transit')">Marcar en camino</button>
+          } @else {
+            <button type="button" class="btn ghost" [disabled]="busy()" (click)="setStatus('scheduled')">Regresar a programada</button>
+          }
+          <button type="button" class="btn ghost danger-text" (click)="open('cancel')">Cancelar</button>
+          <button type="button" class="btn primary" (click)="open('deliver')">Registrar entrega</button>
+        }
+      </div>
+    </header>
+
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+    @if (d.status === 'cancelled') {
+      <p class="warning">Entrega cancelada: {{ d.cancel_reason }}</p>
+    }
+    @if (d.status === 'delivered') {
+      <p class="notice">Entregada el {{ deliveredAt(d.delivered_at) }} · Recibió: <strong>{{ d.received_by }}</strong></p>
+    }
+    @if (isOpen() && shortages().length) {
+      <div class="warning">
+        Para registrar la entrega falta inventario de:
+        <ul>
+          @for (item of shortages(); track item.id) {
+            <li>{{ item.description }}: hay {{ qty(item.stock_available) }}, se entregan {{ qty(item.quantity) }}</li>
+          }
+        </ul>
+        @if (canCreatePurchaseOrders && shortageOrderParams(); as params) {
+          <a class="btn navy small" routerLink="/panel/ordenes-compra/nueva" [queryParams]="params">Generar orden de compra de lo que falta</a>
+        }
+      </div>
+    }
+
+    @if (collection(); as c) {
+      <p [class]="c.status === 'paid' ? 'notice' : 'warning'">
+        Cobro de la venta {{ c.quote_folio }}: <strong>{{ collectionLabels[c.status] }}</strong> ·
+        cobrado {{ money(c.collected, c.currency) }} de {{ money(c.total, c.currency) }}
+        @if (+c.balance > 0) {
+          · saldo {{ money(c.balance, c.currency) }}{{ c.due_date ? ' (vence ' + c.due_date + ')' : '' }}
+        }
+        · <a class="link" [routerLink]="['/panel/cotizaciones', c.quote_id]">Ver cobros</a>
+      </p>
+    }
+
+    <section class="card">
+      <dl class="facts">
+        <div><dt>Fecha programada</dt><dd>{{ d.scheduled_date }}</dd></div>
+        <div><dt>Responsable</dt><dd>{{ d.owner_name }}</dd></div>
+        <div><dt>Recibe</dt><dd>{{ d.contact_name || '—' }}</dd></div>
+        <div><dt>Teléfono</dt><dd>{{ d.contact_phone || '—' }}</dd></div>
+        <div class="wide"><dt>Dirección</dt><dd>{{ d.address || 'Sin dirección registrada' }}</dd></div>
+        @if (d.notes) {
+          <div class="wide"><dt>Notas</dt><dd>{{ d.notes }}</dd></div>
+        }
+      </dl>
+    </section>
+
+    <section class="card">
+      <header><h2>Partidas</h2></header>
+      <div class="table-wrap">
+        <table class="data">
+          <thead>
+            <tr>
+              <th>Descripción</th>
+              <th class="num">Cantidad</th>
+              <th>Inventario</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of d.items; track item.id) {
+              <tr>
+                <td>{{ item.description }}</td>
+                <td class="num"><strong>{{ qty(item.quantity) }}</strong></td>
+                <td>
+                  @if (!item.tracks_stock) {
+                    <small>No mueve inventario</small>
+                  } @else if (d.status === 'delivered') {
+                    <small>Salió del inventario</small>
+                  } @else {
+                    <small [class.negative]="+item.quantity > +(item.stock_available ?? 0)">Existencia: {{ qty(item.stock_available) }}</small>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <header>
+        <div>
+          <h2>Evidencias</h2>
+          <p>Fotos de lo entregado, firma de recibido o documentos (PDF, JPG, PNG o WebP de hasta 10 MB).</p>
+        </div>
+      </header>
+      @if (canUpdate && d.status !== 'cancelled') {
+        <div class="evidence-upload">
+          <label
+            >Tipo<select (change)="evidenceKind.set($any(value($event)))">
+              @for (k of kinds; track k[0]) {
+                <option [value]="k[0]" [selected]="k[0] === evidenceKind()">{{ k[1] }}</option>
+              }
+            </select></label
+          >
+          <label class="grow">Nota<input [value]="evidenceNotes()" (input)="evidenceNotes.set(value($event))" maxlength="300" placeholder="Opcional" /></label>
+          <label class="btn navy upload-button" [class.disabled]="uploading()"
+            >{{ uploading() ? 'Subiendo…' : 'Subir archivo' }}<input type="file" [accept]="accept" [disabled]="uploading()" (change)="uploadEvidence($event)"
+          /></label>
+        </div>
+      }
+      @if (d.evidences.length) {
+        <ul class="evidence-list">
+          @for (e of d.evidences; track e.id) {
+            <li>
+              <span class="kind">{{ kindLabels[e.kind] }}</span>
+              <button type="button" class="link" (click)="openEvidence(e)">a📎 {{ e.filename }}</button>
+              <small>{{ size(e.size) }}{{ e.notes ? ' · ' + e.notes : '' }}</small>
+              @if (canUpdate) {
+                <button type="button" class="link danger" (click)="removeEvidence(e)">Quitar</button>
+              }
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="hint">Aún no hay evidencias.</p>
+      }
+    </section>
+  } @else {
+    <p class="error">{{ error() || 'Entrega no encontrada.' }}</p>
+  }
+</section>
+
+@if (dialog() === 'deliver') {
+  <div class="modal-backdrop" role="presentation" (click)="dialog.set(null)">
+    <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="deliver-title" (click)="$event.stopPropagation()">
+      <h2 id="deliver-title">Registrar entrega</h2>
+      <p>Los productos salen del inventario y la entrega queda cerrada. Puedes subir la firma o fotos antes o después.</p>
+      <div class="dialog-grid">
+        <label class="full">Recibió *<input [value]="receivedBy()" (input)="receivedBy.set(value($event))" maxlength="140" placeholder="Nombre de quien recibe" /></label>
+        <label class="full">Notas<textarea maxlength="2000" [value]="deliverNotes()" (input)="deliverNotes.set(value($event))"></textarea></label>
+      </div>
+      @if (formError()) {
+        <p class="error" role="alert">{{ formError() }}</p>
+      }
+      <div class="dialog-actions">
+        <button type="button" class="secondary" (click)="dialog.set(null)">Cancelar</button>
+        <button type="button" class="primary" [disabled]="busy()" (click)="confirmDeliver()">{{ busy() ? 'Guardando…' : 'Confirmar entrega' }}</button>
+      </div>
+    </section>
+  </div>
+}
+
+@if (dialog() === 'cancel') {
+  <div class="modal-backdrop" role="presentation" (click)="dialog.set(null)">
+    <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="cancel-title" (click)="$event.stopPropagation()">
+      <h2 id="cancel-title">Cancelar entrega</h2>
+      <p>Las partidas vuelven a quedar pendientes para programarlas en otra entrega.</p>
+      <div class="dialog-grid">
+        <label class="full">Motivo *<input [value]="cancelReason()" (input)="cancelReason.set(value($event))" maxlength="300" placeholder="Ej: el cliente reprogramó" /></label>
+      </div>
+      @if (formError()) {
+        <p class="error" role="alert">{{ formError() }}</p>
+      }
+      <div class="dialog-actions">
+        <button type="button" class="secondary" (click)="dialog.set(null)">Volver</button>
+        <button type="button" class="danger" [disabled]="busy()" (click)="confirmCancel()">Cancelar entrega</button>
+      </div>
+    </section>
+  </div>
+}
+
+@if (dialog() === 'edit') {
+  <div class="modal-backdrop" role="presentation" (click)="dialog.set(null)">
+    <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="edit-title" (click)="$event.stopPropagation()">
+      <h2 id="edit-title">Editar datos de la entrega</h2>
+      <div class="dialog-grid">
+        <label>Fecha *<input type="date" [value]="edit().scheduled_date" (input)="setEdit('scheduled_date', value($event))" /></label>
+        <label
+          >Responsable<app-combobox [options]="ownerOptions()" [selectedValue]="edit().owner_user_id" (selected)="setEdit('owner_user_id', $event)"
+        /></label>
+        <label>Recibe<input [value]="edit().contact_name" (input)="setEdit('contact_name', value($event))" maxlength="140" /></label>
+        <label>Teléfono<input [value]="edit().contact_phone" (input)="setEdit('contact_phone', value($event))" maxlength="40" /></label>
+        <label class="full">Dirección<textarea maxlength="1000" [value]="edit().address" (input)="setEdit('address', value($event))"></textarea></label>
+        <label class="full">Notas<textarea maxlength="2000" [value]="edit().notes" (input)="setEdit('notes', value($event))"></textarea></label>
+      </div>
+      @if (formError()) {
+        <p class="error" role="alert">{{ formError() }}</p>
+      }
+      <div class="dialog-actions">
+        <button type="button" class="secondary" (click)="dialog.set(null)">Cancelar</button>
+        <button type="button" class="primary" [disabled]="busy()" (click)="saveEdit()">Guardar</button>
+      </div>
+    </section>
+  </div>
+}

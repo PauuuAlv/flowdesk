@@ -27,7 +27,7 @@ h3 {
   color: var(--flowdesk-navy);
 }
 h1 {
-  font-size: clamp(2rem, 5vw, 3.2rem);
+  font-size: var(--flowdesk-font-h1);
   letter-spacing: -0.04em;
 }
 .page-heading p:last-child,
@@ -50,13 +50,13 @@ h1 {
 }
 .preview-notice {
   color: #68420f;
-  background: #fff8e8;
+  background: var(--flowdesk-warning-bg);
   border: 1px solid #ead5aa;
 }
 .message.error {
-  color: #842b22;
-  background: #fff1ef;
-  border: 1px solid #efb8b1;
+  color: var(--flowdesk-danger-ink);
+  background: var(--flowdesk-danger-bg);
+  border: 1px solid var(--flowdesk-danger-border);
 }
 .form-card {
   padding: clamp(1.25rem, 3vw, 2rem);
@@ -97,7 +97,7 @@ h1 {
   padding: 0.75rem 0.85rem;
   color: var(--flowdesk-ink);
   background: #fff;
-  border: 1px solid #cbd1d8;
+  border: 1px solid var(--flowdesk-border-strong);
   border-radius: 0.45rem;
   outline: none;
 }
@@ -137,7 +137,7 @@ h1 {
   grid-template-columns: minmax(13rem, 0.8fr) 1.2fr;
   gap: 1rem;
   padding: 1rem;
-  background: #f8f9fa;
+  background: var(--flowdesk-surface-alt);
   border: 1px solid var(--flowdesk-border);
   border-radius: 0.65rem;
 }
@@ -214,7 +214,7 @@ h1 {
 }
 .loading-card i {
   height: 2rem;
-  background: #edf0f2;
+  background: var(--flowdesk-subtle);
   border-radius: 0.4rem;
   animation: pulse 1.2s infinite;
 }

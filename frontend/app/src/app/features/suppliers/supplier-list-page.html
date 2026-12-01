@@ -1,0 +1,146 @@
+<section class="module-page">
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">Compras</p>
+      <h1>Proveedores</h1>
+      <p>Registra a quién le compras, sus condiciones de pago, tiempos de entrega y costos.</p>
+    </div>
+    <div class="header-tools">
+      <app-data-transfer entity="suppliers" [also]="['supplier_prices']" (imported)="load()" />
+      @if (canCreate) {
+        <a class="primary-action" routerLink="/panel/proveedores/nuevo">Nuevo proveedor</a>
+      }
+    </div>
+  </header>
+
+  @if (successMessage()) {
+    <p class="message success" role="status">{{ successMessage() }}</p>
+  }
+  @if (errorMessage()) {
+    <p class="message error" role="alert">{{ errorMessage() }}</p>
+  }
+
+  <div class="filters" aria-label="Filtros de proveedores">
+    <label>
+      <span>Buscar</span>
+      <input
+        type="search"
+        placeholder="Empresa, contacto, correo o RFC"
+        (input)="updateSearch($event)"
+      />
+    </label>
+    <label>
+      <span>Estado</span>
+      <app-multi-select
+        [options]="[{ value: 'active', label: 'Activos' }, { value: 'inactive', label: 'Inactivos' }]"
+        [selected]="statusFilter()"
+        ariaLabel="Estado"
+        placeholder="Todos los estados"
+        (selectedChange)="updateStatusFilter($event)"
+      />
+    </label>
+  </div>
+
+  @if (loading()) {
+    <div class="state-card skeleton" aria-label="Cargando proveedores"><i></i><i></i><i></i></div>
+  } @else if (!suppliers().length) {
+    <div class="state-card">
+      <span aria-hidden="true">⇄</span>
+      <h2>Aún no hay proveedores</h2>
+      <p>Registra el primer proveedor para llevar el control de tus compras.</p>
+      @if (canCreate) {
+        <a class="primary-action" routerLink="/panel/proveedores/nuevo">Registrar proveedor</a>
+      }
+    </div>
+  } @else if (!filteredSuppliers().length) {
+    <div class="state-card">
+      <h2>Sin resultados</h2>
+      <p>Prueba con otro término o cambia el filtro.</p>
+    </div>
+  } @else {
+    <div class="client-grid">
+      @for (supplier of filteredSuppliers(); track supplier.id) {
+        <article class="client-card" [class.inactive]="supplier.status === 'inactive'">
+          <div class="client-heading">
+            <span class="avatar" aria-hidden="true">{{ initials(supplier) }}</span>
+            <div>
+              <h2>{{ supplier.company_name }}</h2>
+              <p>{{ supplier.contact_name || 'Sin contacto registrado' }}</p>
+            </div>
+            <span class="status" [class.inactive]="supplier.status === 'inactive'">
+              {{ supplier.status === 'active' ? 'Activo' : 'Inactivo' }}
+            </span>
+          </div>
+          <dl>
+            <div>
+              <dt>Condiciones</dt>
+              <dd>{{ paymentTermsLabel(supplier) }}</dd>
+            </div>
+            <div>
+              <dt>Entrega</dt>
+              <dd>
+                {{
+                  supplier.lead_time_days === null
+                    ? 'Sin definir'
+                    : supplier.lead_time_days + (supplier.lead_time_days === 1 ? ' día' : ' días')
+                }}
+              </dd>
+            </div>
+            <div>
+              <dt>Productos</dt>
+              <dd>{{ supplier.product_count }}</dd>
+            </div>
+            <div>
+              <dt>Contacto</dt>
+              <dd>
+                @if (supplier.email) {
+                  <a [href]="'mailto:' + supplier.email">{{ supplier.email }}</a>
+                } @else {
+                  {{ supplier.phone || 'Sin registrar' }}
+                }
+              </dd>
+            </div>
+          </dl>
+          @if (supplier.notes) {
+            <p class="notes">{{ supplier.notes }}</p>
+          }
+          <footer>
+            @if (canUpdate) {
+              <a [routerLink]="['/panel/proveedores', supplier.id, 'editar']">Editar</a>
+            }
+            @if (canDelete) {
+              <button type="button" (click)="supplierToToggle.set(supplier)">
+                {{ supplier.status === 'active' ? 'Desactivar' : 'Reactivar' }}
+              </button>
+            }
+          </footer>
+        </article>
+      }
+    </div>
+  }
+</section>
+
+@if (supplierToToggle(); as supplier) {
+  <div class="modal-backdrop" role="presentation">
+    <section
+      class="confirm-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="supplier-confirm-title"
+    >
+      <span class="warning-icon" aria-hidden="true">!</span>
+      <h2 id="supplier-confirm-title">
+        {{ supplier.status === 'active' ? 'Desactivar' : 'Reactivar' }} proveedor
+      </h2>
+      <p>
+        ¿Confirmas el cambio de estado de <strong>{{ supplier.company_name }}</strong>?
+      </p>
+      <div>
+        <button class="secondary" type="button" (click)="supplierToToggle.set(null)">Cancelar</button>
+        <button class="danger" type="button" [disabled]="processing()" (click)="confirmStatusChange()">
+          {{ processing() ? 'Guardando…' : 'Confirmar' }}
+        </button>
+      </div>
+    </section>
+  </div>
+}

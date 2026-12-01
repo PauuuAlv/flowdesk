@@ -115,7 +115,7 @@ def process_due_reminders(db: Session, user_id=None, now: datetime | None = None
         reminder.sent_at = now
         if reminder.remind_at < now - STALE_AFTER:
             continue
-        client = activity.client.company_name if activity.client else ""
+        client = activity.subject_name
         minutes_left = max(0, round((activity.scheduled_at - reminder.remind_at).total_seconds() / 60))
         when = describe_offset(minutes_left)
         db.add(Notification(

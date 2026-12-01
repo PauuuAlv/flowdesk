@@ -139,6 +139,54 @@
         }
       </article>
     </section>
+    @if (showService(data)) {
+      <section class="metrics-grid service-grid" aria-label="Prospectos, contratos y soporte">
+        @if (canLeads) {
+          <a class="metric-card leads" routerLink="/panel/prospectos">
+            <span class="metric-icon" aria-hidden="true">P</span>
+            <div><span>Prospectos activos</span><strong>{{ data.metrics.new_leads ?? 0 }}</strong></div>
+            <small>Nuevos, contactados o calificados</small>
+          </a>
+        }
+        @if (canContracts) {
+          <a class="metric-card contracts" routerLink="/panel/contratos" [class.has-alert]="(data.metrics.contracts_to_renew ?? 0) > 0">
+            <span class="metric-icon" aria-hidden="true">R</span>
+            <div><span>Contratos por renovar</span><strong>{{ data.metrics.contracts_to_renew ?? 0 }}</strong></div>
+            <small>Dentro de su aviso de renovación</small>
+          </a>
+        }
+        @if (canTickets) {
+          <a class="metric-card tickets" routerLink="/panel/tickets" [class.has-alert]="(data.metrics.urgent_tickets ?? 0) > 0">
+            <span class="metric-icon" aria-hidden="true">T</span>
+            <div><span>Tickets abiertos</span><strong>{{ data.metrics.open_tickets ?? 0 }}</strong></div>
+            <small>{{ data.metrics.urgent_tickets ?? 0 }} urgentes o de prioridad alta</small>
+          </a>
+        }
+      </section>
+    }
+    @if (canTickets && data.open_tickets?.length) {
+      <section class="panel tickets-panel">
+        <div class="panel-heading">
+          <div>
+            <p class="section-label">Soporte</p>
+            <h2>Tickets abiertos</h2>
+          </div>
+          <a routerLink="/panel/tickets">Ver tickets</a>
+        </div>
+        <ul class="activity-list">
+          @for (ticket of data.open_tickets; track ticket.id) {
+            <li [class.overdue]="ticket.priority === 'urgent' || ticket.priority === 'high'">
+              <span class="activity-dot" aria-hidden="true"></span>
+              <div>
+                <strong><a [routerLink]="['/panel/tickets', ticket.id]">{{ ticket.folio }}</a> · {{ ticket.title }}</strong
+                ><span>{{ ticket.client_name }} · {{ ticket.assignee_name || 'Sin asignar' }}</span>
+              </div>
+              <time>{{ priorityLabel(ticket.priority) }}</time>
+            </li>
+          }
+        </ul>
+      </section>
+    }
     <section class="panel quotes-panel">
       <div class="panel-heading">
         <div>

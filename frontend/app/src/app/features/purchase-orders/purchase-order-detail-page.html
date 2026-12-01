@@ -1,0 +1,231 @@
+<section class="page">
+  @if (error()) {
+    <p class="error">{{ error() }}</p>
+  }
+  @if (notice()) {
+    <p class="notice" role="status">{{ notice() }}</p>
+  }
+  @if (order(); as o) {
+    <header>
+      <a routerLink="/panel/ordenes-compra">← Volver</a>
+      <div>
+        <button type="button" (click)="download()" [disabled]="downloading()">
+          {{ downloading() ? 'Generando…' : 'Descargar PDF' }}
+        </button>
+        @if (canUpdate && o.status === 'draft') {
+          <a class="edit" [routerLink]="['/panel/ordenes-compra', o.id, 'editar']">Editar</a>
+        }
+        @if (canStatus && o.status === 'draft') {
+          <button type="button" class="primary" (click)="openSend()">Enviar al proveedor</button>
+          <button type="button" class="ghost" (click)="confirming.set('sent')" title="Si ya se la enviaste por otro medio">
+            Marcar como enviada
+          </button>
+        }
+        @if (canStatus && o.status === 'sent') {
+          <button type="button" class="ghost" (click)="openSend()">Reenviar por correo</button>
+        }
+        @if (canReceive && (o.status === 'sent' || o.status === 'partial')) {
+          <button type="button" class="primary" (click)="openReceive()">Registrar recepción</button>
+        }
+        @if (canStatus && (o.status === 'draft' || (o.status === 'sent' && !hasReceived() && +o.paid_amount === 0))) {
+          <button type="button" class="danger" (click)="confirming.set('cancelled')">Cancelar orden</button>
+        }
+      </div>
+    </header>
+    <article>
+      <div class="brand">
+        <div>
+          <strong>{{ o.supplier_name }}</strong
+          ><span>{{ o.quote_folio ? 'Surte la cotización ' + o.quote_folio : 'Orden sin cotización' }}</span>
+        </div>
+        <span class="status" [attr.data-status]="o.status">{{ label(o) }}</span>
+      </div>
+      <div class="heading">
+        <div>
+          <p>ORDEN DE COMPRA</p>
+          <h1>{{ o.folio }}</h1>
+        </div>
+        <dl>
+          <div>
+            <dt>Emisión</dt>
+            <dd>{{ o.issue_date }}</dd>
+          </div>
+          <div>
+            <dt>Entrega esperada</dt>
+            <dd>{{ o.expected_date || 'Por confirmar' }}</dd>
+          </div>
+        </dl>
+      </div>
+      <div class="parties">
+        <div>
+          <small>PROVEEDOR</small><strong>{{ o.supplier_name }}</strong
+          ><span>{{ o.supplier_contact || 'Sin contacto registrado' }}</span
+          ><span>{{ o.supplier_email || 'Sin correo registrado' }}</span>
+        </div>
+        <div>
+          <small>CONDICIONES</small><strong>{{ paymentLabel(o) }}</strong
+          ><span>Solicita: {{ o.owner_name }}</span>
+          @if (o.quote_id) {
+            <span
+              >Cotización
+              <a [routerLink]="['/panel/cotizaciones', o.quote_id]">{{ o.quote_folio }}</a> ·
+              {{ o.client_name }}</span
+            >
+          }
+        </div>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Descripción</th>
+            <th>Cantidad</th>
+            <th>Recibido</th>
+            <th>Costo unitario</th>
+            <th>IVA</th>
+            <th>Importe</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of o.items; track item.id) {
+            <tr>
+              <td>
+                {{ item.description }}
+                @if (item.supplier_sku) {
+                  <small class="sku">Clave del proveedor: {{ item.supplier_sku }}</small>
+                }
+              </td>
+              <td>{{ quantity(item.quantity) }}</td>
+              <td [class.complete]="+item.pending_quantity === 0">{{ quantity(item.received_quantity) }}</td>
+              <td>{{ money(item.unit_cost, o.currency) }}</td>
+              <td>{{ quantity(item.tax_rate) }}%</td>
+              <td>{{ money(item.amount, o.currency) }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      <div class="totals">
+        <span>Subtotal <b>{{ money(o.subtotal, o.currency) }}</b></span
+        ><span>IVA <b>{{ money(o.tax, o.currency) }}</b></span
+        ><strong>Total <b>{{ money(o.total, o.currency) }}</b></strong>
+      </div>
+      @if (o.notes) {
+        <div class="notes">
+          <small>NOTAS</small>
+          <p>{{ o.notes }}</p>
+        </div>
+      }
+    </article>
+    @if (canViewPayments) {
+      <app-purchase-order-payments [order]="o" (changed)="order.set($event)" />
+    }
+  }
+</section>
+
+@if (confirming(); as action) {
+  <div class="modal-backdrop" role="presentation" (click)="confirming.set(null)">
+    <section class="dialog" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+      <h2>{{ action === 'sent' ? 'Marcar como enviada' : 'Cancelar orden' }}</h2>
+      <p>
+        @if (action === 'sent') {
+          Ya no se podrá editar. Descarga el PDF para enviárselo al proveedor.
+        } @else {
+          La orden quedará cancelada y no se podrá reactivar.
+        }
+      </p>
+      <div class="dialog-actions">
+        <button type="button" class="secondary" (click)="confirming.set(null)">Volver</button>
+        <button
+          type="button"
+          [class.primary]="action === 'sent'"
+          [class.danger]="action === 'cancelled'"
+          [disabled]="busy()"
+          (click)="confirmStatus()"
+        >
+          {{ busy() ? 'Guardando…' : action === 'sent' ? 'Marcar como enviada' : 'Cancelar orden' }}
+        </button>
+      </div>
+    </section>
+  </div>
+}
+
+@if (sending() && order(); as o) {
+  <div class="modal-backdrop" role="presentation" (click)="sending.set(false)">
+    <section class="dialog wide" role="dialog" aria-modal="true" aria-labelledby="send-title" (click)="$event.stopPropagation()">
+      <h2 id="send-title">Enviar orden {{ o.folio }}</h2>
+      <p>
+        Se enviará el PDF adjunto al proveedor{{ o.status === 'draft' ? ' y la orden quedará como enviada' : '' }}.
+      </p>
+      <dl class="send-summary">
+        <dt>Para</dt>
+        <dd>
+          @if (o.supplier_email) {
+            {{ o.supplier_contact || o.supplier_name }} &lt;{{ o.supplier_email }}&gt;
+          } @else {
+            <em class="missing">{{ o.supplier_name }} no tiene correo registrado.</em>
+          }
+        </dd>
+        <dt>Asunto</dt>
+        <dd>Orden de compra {{ o.folio }}</dd>
+        <dt>Adjunto</dt>
+        <dd>{{ o.folio }}.pdf</dd>
+      </dl>
+      <label class="send-message">
+        Mensaje (opcional)
+        <textarea
+          rows="4"
+          maxlength="2000"
+          placeholder="Ej: Favor de confirmar la fecha de entrega."
+          [value]="sendMessage()"
+          (input)="sendMessage.set($any($event.target).value)"
+        ></textarea>
+      </label>
+      @if (sendError()) {
+        <p class="error" role="alert">{{ sendError() }}</p>
+      }
+      <div class="dialog-actions">
+        <button type="button" class="secondary" [disabled]="busy()" (click)="sending.set(false)">Cancelar</button>
+        <button type="button" class="primary" [disabled]="busy() || !o.supplier_email" (click)="confirmSend()">
+          {{ busy() ? 'Enviando…' : 'Enviar correo' }}
+        </button>
+      </div>
+    </section>
+  </div>
+}
+
+@if (receiving() && order(); as o) {
+  <div class="modal-backdrop" role="presentation" (click)="receiving.set(false)">
+    <section class="dialog wide" role="dialog" aria-modal="true" aria-labelledby="receive-title" (click)="$event.stopPropagation()">
+      <h2 id="receive-title">Registrar recepción</h2>
+      <p>Indica cuánto llegó de cada concepto. Si falta algo, la orden queda como recibida parcial. Los productos entran al inventario al costo de la orden.</p>
+      <ul class="receive-list">
+        @for (item of o.items; track item.id) {
+          <li>
+            <div>
+              <strong>{{ item.description }}</strong>
+              <small>Pedido {{ quantity(item.quantity) }} · Pendiente {{ quantity(item.pending_quantity) }}</small>
+            </div>
+            <input
+              type="number"
+              min="0"
+              [step]="quantityStep(item.allows_fractions)"
+              [max]="item.pending_quantity"
+              [disabled]="+item.pending_quantity === 0"
+              [value]="receiveQuantities()[item.id]"
+              (input)="setReceiveQuantity(item.id, $event)"
+              [attr.aria-label]="'Cantidad recibida de ' + item.description"
+            />
+          </li>
+        }
+      </ul>
+      @if (receiveError()) {
+        <p class="error" role="alert">{{ receiveError() }}</p>
+      }
+      <div class="dialog-actions">
+        <button type="button" class="secondary" (click)="receiving.set(false)">Cancelar</button>
+        <button type="button" class="primary" [disabled]="busy() || receiveTotal() <= 0" (click)="confirmReceive()">
+          {{ busy() ? 'Guardando…' : 'Registrar recepción' }}
+        </button>
+      </div>
+    </section>
+  </div>
+}

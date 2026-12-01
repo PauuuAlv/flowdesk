@@ -37,6 +37,11 @@ export interface Quote {
   items: QuoteItem[];
   created_at: string;
   updated_at: string;
+  /** Cotización de la que parte esta (nueva versión de una rechazada o vencida). */
+  source_quote_id?: string | null;
+  source_quote_folio?: string | null;
+  /** Cotizaciones creadas a partir de esta. */
+  revisions?: { id: string; folio: string; status: QuoteStatus }[];
 }
 export interface SaveQuoteRequest {
   client_id: string;

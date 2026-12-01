@@ -1,0 +1,433 @@
+<section class="module">
+  <header class="page-head">
+    <div>
+      <p class="eyebrow">Comercial</p>
+      <h1>Prospectos</h1>
+      <p class="lead">Da seguimiento a tus prospectos en el pipeline: asígnales actividades y, al final, conviértelos en cliente o descártalos.</p>
+    </div>
+    <div class="actions">
+      <div class="view-toggle" role="group" aria-label="Vista">
+        <button type="button" [class.active]="view() === 'pipeline'" [attr.aria-pressed]="view() === 'pipeline'" (click)="setView('pipeline')">Pipeline</button>
+        <button type="button" [class.active]="view() === 'list'" [attr.aria-pressed]="view() === 'list'" (click)="setView('list')">Lista</button>
+      </div>
+      @if (canConfigureStages && pipelineInfo(); as p) {
+        <a class="btn ghost" routerLink="/panel/configuracion/etapas-oportunidad" [queryParams]="{ pipeline: p.id }">Configurar etapas</a>
+      }
+      <app-data-transfer entity="leads" (imported)="load()" />
+      @if (canCreate) {
+        <button type="button" class="btn primary" (click)="openForm()">Nuevo prospecto</button>
+      }
+    </div>
+  </header>
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+  @if (notice()) {
+    <p class="notice" role="status">{{ notice() }}</p>
+  }
+
+  @if (loading()) {
+    <div class="state">Cargando…</div>
+  } @else {
+    <div class="summary-cards">
+      <article><small>En seguimiento</small><strong>{{ counts().open }}</strong><span>En alguna etapa del pipeline</span></article>
+      <article class="warn"
+        ><small>{{ workingStages().at(-1)?.name ?? 'Última etapa' }}</small><strong>{{ counts().ready }}</strong><span>Listos para convertir</span></article
+      >
+      <article class="good"><small>Convertidos</small><strong>{{ counts().converted }}</strong><span>Ya son clientes</span></article>
+      <article><small>Descartados</small><strong>{{ counts().discarded }}</strong><span>Con su motivo</span></article>
+    </div>
+
+    @if (view() === 'pipeline') {
+    <div class="toolbar">
+      <p class="hint">Arrastra las tarjetas entre etapas o abre un prospecto para darle seguimiento.</p>
+      <div class="filters">
+        <input type="search" placeholder="Nombre, empresa o correo" aria-label="Buscar" [value]="search()" (input)="search.set(value($event))" />
+      </div>
+    </div>
+    <div class="lead-board" [class.is-dragging]="dragging()">
+      @for (col of stages(); track col.id) {
+        <section
+          class="lead-column"
+          [class.closing]="col.stage_type !== 'normal'"
+          [style.--stage]="col.color"
+          [class.drop-target]="dropTarget() === col.id"
+          (dragover)="onDragOver($event, col)"
+          (dragleave)="onDragLeave(col)"
+          (drop)="onDrop($event, col)"
+        >
+          <header>
+            <h2>{{ col.name }} <span>{{ column(col.id).length }}</span></h2>
+            <small>{{ stageHints[col.stage_type] }}</small>
+          </header>
+          <div class="lead-cards">
+            @for (lead of column(col.id); track lead.id) {
+              <article
+                class="lead-card"
+                [class.draggable]="canDrag(lead)"
+                [attr.draggable]="canDrag(lead)"
+                (dragstart)="onDragStart($event, lead)"
+                (dragend)="onDragEnd()"
+              >
+                <button type="button" class="card-open" (click)="openDetail(lead)">
+                  <strong>{{ lead.full_name }}</strong>
+                  <small>{{ lead.company_name || 'Sin empresa' }}</small>
+                </button>
+                <div class="card-meta">
+                  <span>{{ lead.owner_name }}</span>
+                  @if (lead.estimated_amount !== null) {
+                    <span>{{ money(lead) }}</span>
+                  }
+                </div>
+                @if (!isClosed(lead)) {
+                  <div class="card-activity" [class.late]="overdue(lead.next_activity_at)">
+                    @if (lead.pending_activities) {
+                      {{ lead.pending_activities }} pendiente{{ lead.pending_activities === 1 ? '' : 's' }} · {{ dateTime(lead.next_activity_at!) }}
+                    } @else {
+                      Sin actividades pendientes
+                    }
+                  </div>
+                  <div class="card-actions">
+                    @if (canUpdate && nextStage(lead); as next) {
+                      <button type="button" class="link" (click)="moveTo(lead, next)">Pasar a {{ next.name }} →</button>
+                    }
+                    @if (canConvert && !nextStage(lead)) {
+                      <button type="button" class="btn navy small" (click)="openConvert(lead)">Convertir en cliente</button>
+                    }
+                  </div>
+                } @else if (lead.status === 'discarded' && lead.discard_reason) {
+                  <div class="card-activity">{{ lead.discard_reason }}</div>
+                } @else if (lead.converted_client_id) {
+                  <a class="link" [routerLink]="['/panel/clientes', lead.converted_client_id, 'editar']">Ver cliente</a>
+                }
+              </article>
+            } @empty {
+              <p class="column-empty">{{ col.stage_type !== 'normal' ? 'Arrastra aquí' : 'Sin prospectos' }}</p>
+            }
+          </div>
+        </section>
+      }
+    </div>
+    } @else {
+    <div class="toolbar">
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" [class.active]="tab() === 'open'" (click)="tab.set('open')">En seguimiento ({{ counts().open }})</button>
+        <button type="button" role="tab" [class.active]="tab() === 'converted'" (click)="tab.set('converted')">Convertidos</button>
+        <button type="button" role="tab" [class.active]="tab() === 'discarded'" (click)="tab.set('discarded')">Descartados</button>
+        <button type="button" role="tab" [class.active]="tab() === 'all'" (click)="tab.set('all')">Todos</button>
+      </div>
+      <div class="filters">
+        <input type="search" placeholder="Nombre, empresa o correo" aria-label="Buscar" [value]="search()" (input)="search.set(value($event))" />
+        <button type="button" class="btn ghost small" (click)="export()" [disabled]="!visible().length">Exportar CSV</button>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table class="data">
+        <thead>
+          <tr>
+            <th>Prospecto</th>
+            <th>Contacto</th>
+            <th>Origen</th>
+            <th class="num">Monto estimado</th>
+            <th>Responsable</th>
+            <th>Estado</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (lead of visible(); track lead.id) {
+            <tr>
+              <td>
+                <strong>{{ lead.full_name }}</strong>
+                <small>{{ lead.company_name || 'Sin empresa' }}{{ lead.job_title ? ' · ' + lead.job_title : '' }}</small>
+              </td>
+              <td>{{ lead.email || '—' }}<small>{{ lead.phone || '' }}</small></td>
+              <td>{{ sourceLabels[lead.source] }}</td>
+              <td class="num">{{ money(lead) }}</td>
+              <td>{{ lead.owner_name }}</td>
+              <td>
+                <span class="badge" [attr.data-lead]="lead.status" [style.--stage]="lead.stage_color">{{ lead.stage_name ?? statusLabels[lead.status] }}</span>
+                @if (lead.discard_reason) {
+                  <small>{{ lead.discard_reason }}</small>
+                }
+              </td>
+              <td class="num actions-cell">
+                <button type="button" class="link" (click)="openDetail(lead)">Seguimiento</button>
+                @if (lead.status === 'converted') {
+                  @if (lead.converted_client_id) {
+                    <a class="link" [routerLink]="['/panel/clientes', lead.converted_client_id, 'editar']">Ver cliente</a>
+                  }
+                  @if (lead.converted_opportunity_id) {
+                    <button type="button" class="link" (click)="goToOpportunity(lead)">Ver oportunidad</button>
+                  }
+                } @else {
+                  @if (canConvert && lead.status !== 'discarded') {
+                    <button type="button" class="btn navy small" (click)="openConvert(lead)">Convertir</button>
+                  }
+                  @if (canUpdate) {
+                    <select class="status-select" aria-label="Mover a otra etapa" (change)="pickStage(lead, value($event)); $any($event.target).value = ''">
+                      <option value="">Mover a…</option>
+                      @for (s of workingStages(); track s.id) {
+                        @if (stageOf(lead) !== s.id) { <option [value]="s.id">{{ s.name }}</option> }
+                      }
+                      @if (lead.status !== 'discarded') { <option value="discard">Descartar…</option> }
+                    </select>
+                    <button type="button" class="link" (click)="openForm(lead)">Editar</button>
+                  }
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="7" class="hint">
+                {{ leads().length ? 'No hay prospectos en esta vista.' : 'Aún no hay prospectos. Registra el primero con «Nuevo prospecto».' }}
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    }
+  }
+</section>
+
+@if (dialog() === 'form') {
+  <div class="modal-backdrop" role="presentation" (click)="dialog.set(null)">
+    <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="lead-title" (click)="$event.stopPropagation()">
+      <h2 id="lead-title">{{ editing() ? 'Editar prospecto' : 'Nuevo prospecto' }}</h2>
+      <p>Solo el nombre es obligatorio; completa lo demás conforme avance el seguimiento.</p>
+      <div class="dialog-grid">
+        <label>Nombre *<input [value]="form().full_name" (input)="set('full_name', value($event))" maxlength="120" /></label>
+        <label>Empresa<input [value]="form().company_name" (input)="set('company_name', value($event))" maxlength="120" /></label>
+        <label>Correo<input type="email" [value]="form().email" (input)="set('email', value($event))" maxlength="255" /></label>
+        <label>Teléfono<input type="tel" [value]="form().phone" (input)="set('phone', value($event))" maxlength="30" /></label>
+        <label>Puesto<input [value]="form().job_title" (input)="set('job_title', value($event))" maxlength="120" /></label>
+        <label
+          >Origen<select (change)="set('source', value($event))">
+            @for (s of sources; track s[0]) {
+              <option [value]="s[0]" [selected]="s[0] === form().source">{{ s[1] }}</option>
+            }
+          </select></label
+        >
+        <label>Monto estimado<input type="number" min="0" step="0.01" [value]="form().estimated_amount" (input)="set('estimated_amount', value($event))" /></label>
+        <label
+          >Moneda<select (change)="set('currency', value($event))">
+            @for (c of currencyOptions; track c.value) {
+              <option [value]="c.value" [selected]="c.value === form().currency">{{ c.label }}</option>
+            }
+          </select></label
+        >
+        <label class="full"
+          >Responsable<app-combobox [options]="ownerOptions()" [selectedValue]="form().owner_user_id" placeholder="Quién da seguimiento" (selected)="set('owner_user_id', $event)"
+        /></label>
+        <label class="full">Notas<textarea maxlength="2000" [value]="form().notes" (input)="set('notes', value($event))"></textarea></label>
+      </div>
+      @if (formError()) {
+        <p class="error" role="alert">{{ formError() }}</p>
+      }
+      <div class="dialog-actions">
+        <button type="button" class="secondary" (click)="dialog.set(null)">Cancelar</button>
+        <button type="button" class="primary" [disabled]="busy()" (click)="save()">{{ busy() ? 'Guardando…' : 'Guardar' }}</button>
+      </div>
+    </section>
+  </div>
+}
+
+@if (dialog() === 'discard') {
+  <div class="modal-backdrop" role="presentation" (click)="dialog.set(null)">
+    <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="discard-title" (click)="$event.stopPropagation()">
+      <h2 id="discard-title">Descartar prospecto</h2>
+      <p>«{{ editing()?.full_name }}» saldrá del seguimiento. Puedes reactivarlo después.</p>
+      <div class="dialog-grid">
+        <label class="full">Motivo *<input [value]="discardReason()" (input)="discardReason.set(value($event))" maxlength="300" placeholder="Ej: sin presupuesto, eligió a otro proveedor" /></label>
+      </div>
+      @if (formError()) {
+        <p class="error" role="alert">{{ formError() }}</p>
+      }
+      <div class="dialog-actions">
+        <button type="button" class="secondary" (click)="dialog.set(null)">Volver</button>
+        <button type="button" class="danger" [disabled]="busy()" (click)="confirmDiscard()">Descartar</button>
+      </div>
+    </section>
+  </div>
+}
+
+@if (dialog() === 'convert') {
+  <div class="modal-backdrop" role="presentation" (click)="dialog.set(null)">
+    <section class="dialog wide-dialog" role="dialog" aria-modal="true" aria-labelledby="convert-title" (click)="$event.stopPropagation()">
+      <h2 id="convert-title">Convertir en cliente</h2>
+      <p>«{{ editing()?.full_name }}» se registra como cliente y sale del pipeline de prospectos. Sus actividades pasan al cliente.</p>
+      <div class="dialog-grid">
+        <div class="full choice">
+          @if (canCreateClients) {
+            <label class="check"><input type="radio" name="client-mode" [checked]="!convertUseExisting()" (change)="convertUseExisting.set(false)" /> Cliente nuevo</label>
+          }
+          <label class="check"><input type="radio" name="client-mode" [checked]="convertUseExisting()" (change)="convertUseExisting.set(true)" /> Cliente existente</label>
+        </div>
+        @if (convertUseExisting()) {
+          <label class="full"
+            >Cliente *<app-combobox [options]="clientOptions()" [selectedValue]="convertClientId()" placeholder="Busca el cliente" (selected)="convertClientId.set($event || null)"
+          /></label>
+        } @else {
+          <label>Empresa *<input [value]="convertCompany()" (input)="convertCompany.set(value($event))" maxlength="120" /></label>
+          <label>Contacto *<input [value]="convertContact()" (input)="convertContact.set(value($event))" maxlength="120" /></label>
+          <label>Correo *<input type="email" [value]="convertEmail()" (input)="convertEmail.set(value($event))" maxlength="255" /></label>
+          <label>Teléfono<input type="tel" [value]="convertPhone()" (input)="convertPhone.set(value($event))" maxlength="30" /></label>
+          <label>RFC<input [value]="convertTaxId()" (input)="convertTaxId.set(value($event))" maxlength="20" /></label>
+        }
+        @if (canCreateOpportunities) {
+          <label class="full check"
+            ><input type="checkbox" [checked]="convertCreateOpportunity()" (change)="convertCreateOpportunity.set(!convertCreateOpportunity())" /> Abrir también una
+            oportunidad de venta (opcional)</label
+          >
+        }
+        @if (convertCreateOpportunity()) {
+          <label class="full">Nombre de la oportunidad *<input [value]="convertOpportunityName()" (input)="convertOpportunityName.set(value($event))" maxlength="140" /></label>
+          <label>Monto ({{ editing()?.currency }})<input type="number" min="0" step="0.01" [value]="convertAmount() ?? ''" (input)="convertAmount.set(value($event) === '' ? null : +value($event))" /></label>
+          <label>Cierre estimado<input type="date" [value]="convertCloseDate()" (input)="convertCloseDate.set(value($event))" /></label>
+        }
+      </div>
+      @if (formError()) {
+        <p class="error" role="alert">{{ formError() }}</p>
+      }
+      <div class="dialog-actions">
+        <button type="button" class="secondary" (click)="dialog.set(null)">Cancelar</button>
+        <button type="button" class="primary" [disabled]="busy()" (click)="confirmConvert()">{{ busy() ? 'Registrando…' : 'Registrar cliente' }}</button>
+      </div>
+    </section>
+  </div>
+}
+
+@if (detail(); as lead) {
+  <div class="drawer-backdrop" role="presentation" (click)="closeDetail()">
+    <aside class="lead-drawer" role="dialog" aria-modal="true" aria-labelledby="detail-title" (click)="$event.stopPropagation()">
+      <header class="drawer-head">
+        <div>
+          <span class="badge" [attr.data-lead]="lead.status" [style.--stage]="lead.stage_color">{{ lead.stage_name ?? statusLabels[lead.status] }}</span>
+          <h2 id="detail-title">{{ lead.full_name }}</h2>
+          <p>{{ lead.company_name || 'Sin empresa' }}{{ lead.job_title ? ' · ' + lead.job_title : '' }}</p>
+        </div>
+        <button type="button" class="close" aria-label="Cerrar" (click)="closeDetail()">×</button>
+      </header>
+
+      <ol class="stage-track" aria-label="Etapa del prospecto">
+        @for (col of workingStages(); track col.id; let i = $index) {
+          <li [class.current]="lead.status === 'open' && stageOf(lead) === col.id" [class.done]="stageIndex(lead) > i">
+            @if (canUpdate && !isClosed(lead) && stageOf(lead) !== col.id) {
+              <button type="button" (click)="moveTo(lead, col)">{{ col.name }}</button>
+            } @else {
+              <span>{{ col.name }}</span>
+            }
+          </li>
+        }
+        <li class="outcome" [attr.data-lead]="isClosed(lead) ? lead.status : null" [class.current]="isClosed(lead)">
+          <span>{{ isClosed(lead) ? (lead.stage_name ?? statusLabels[lead.status]) : 'Resultado: cliente o descartado' }}</span>
+        </li>
+      </ol>
+
+      <dl class="facts">
+        <div><dt>Correo</dt><dd>{{ lead.email || '—' }}</dd></div>
+        <div><dt>Teléfono</dt><dd>{{ lead.phone || '—' }}</dd></div>
+        <div><dt>Origen</dt><dd>{{ sourceLabels[lead.source] }}</dd></div>
+        <div><dt>Responsable</dt><dd>{{ lead.owner_name }}</dd></div>
+        <div><dt>Monto estimado</dt><dd>{{ money(lead) }}</dd></div>
+        @if (lead.discard_reason) {
+          <div><dt>Motivo de descarte</dt><dd>{{ lead.discard_reason }}</dd></div>
+        }
+      </dl>
+      @if (lead.notes) {
+        <p class="notes">{{ lead.notes }}</p>
+      }
+
+      <section class="drawer-activities">
+        <header>
+          <h3>Actividades de seguimiento</h3>
+          @if (canAddActivity && lead.status !== 'converted' && !activityFormOpen()) {
+            <button type="button" class="btn ghost small" (click)="openActivityForm()">Nueva actividad</button>
+          }
+        </header>
+        @if (activityFormOpen()) {
+          <div class="activity-form">
+            <label
+              >Tipo<select (change)="setActivity('activity_type', value($event))">
+                @for (t of activityTypes; track t[0]) {
+                  <option [value]="t[0]" [selected]="t[0] === activityDraft().activity_type">{{ t[1] }}</option>
+                }
+              </select></label
+            >
+            <label>Fecha y hora<input type="datetime-local" [value]="activityDraft().scheduled_at" (input)="setActivity('scheduled_at', value($event))" /></label>
+            <label class="full"
+              >Título *<input maxlength="140" [value]="activityDraft().title" (input)="setActivity('title', value($event))" placeholder="Ej: Llamada para presentar la propuesta"
+            /></label>
+            <label class="full"
+              >Responsable<app-combobox
+                [options]="ownerOptions()"
+                [selectedValue]="activityDraft().owner_user_id"
+                placeholder="Quién la realiza"
+                (selected)="setActivity('owner_user_id', $event)"
+            /></label>
+            <label class="full">Descripción<textarea maxlength="1000" [value]="activityDraft().description" (input)="setActivity('description', value($event))"></textarea></label>
+            <div class="full form-actions">
+              <button type="button" class="btn ghost small" (click)="activityFormOpen.set(false)">Cancelar</button>
+              <button type="button" class="btn primary small" [disabled]="activitySaving()" (click)="saveActivity()">
+                {{ activitySaving() ? 'Guardando…' : 'Guardar actividad' }}
+              </button>
+            </div>
+          </div>
+        }
+        @if (detailError()) {
+          <p class="error" role="alert">{{ detailError() }}</p>
+        }
+        @if (detailLoading()) {
+          <p class="hint">Cargando actividades…</p>
+        } @else {
+          <ul class="activity-list">
+            @for (a of detailActivities(); track a.id) {
+              <li [class.late]="a.status === 'pending' && overdue(a.scheduled_at)" [attr.data-status]="a.status">
+                <div>
+                  <strong>{{ activityTypeLabel(a.activity_type) }} · {{ a.title }}</strong>
+                  <small>{{ dateTime(a.scheduled_at) }} · {{ a.owner_name }} · {{ activityStatusLabel(a.status) }}</small>
+                  @if (a.description) {
+                    <small>{{ a.description }}</small>
+                  }
+                </div>
+                @if (canChangeActivity(a)) {
+                  @if (a.status === 'pending') {
+                    <button type="button" class="link" (click)="setActivityStatus(a, 'completed')">Completar</button>
+                  } @else {
+                    <button type="button" class="link" (click)="setActivityStatus(a, 'pending')">Reabrir</button>
+                  }
+                }
+              </li>
+            } @empty {
+              <li class="empty">Aún no hay actividades. Programa la primera llamada o reunión.</li>
+            }
+          </ul>
+        }
+      </section>
+
+      <footer class="drawer-actions">
+        @if (lead.status === 'converted') {
+          @if (lead.converted_client_id) {
+            <a class="btn navy" [routerLink]="['/panel/clientes', lead.converted_client_id, 'editar']">Ver cliente</a>
+          }
+        } @else {
+          @if (canUpdate) {
+            <button type="button" class="btn ghost" (click)="openForm(lead)">Editar datos</button>
+          }
+          @if (canUpdate && lead.status === 'discarded') {
+            <button type="button" class="btn ghost" (click)="reactivate(lead)">Reactivar</button>
+          }
+          @if (canUpdate && lead.status !== 'discarded') {
+            <button type="button" class="btn danger" (click)="discard(lead)">No se concretó</button>
+          }
+          @if (canConvert && lead.status !== 'discarded') {
+            <button type="button" class="btn primary" (click)="openConvert(lead)">Convertir en cliente</button>
+          }
+        }
+      </footer>
+    </aside>
+  </div>
+}

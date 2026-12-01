@@ -8,7 +8,6 @@
     </div>
 
     <nav>
-      <p class="nav-label">Espacio de trabajo</p>
       <a
         routerLink="/panel"
         routerLinkActive="active"
@@ -18,14 +17,15 @@
         <span class="nav-icon" aria-hidden="true">⌂</span>
         Inicio
       </a>
-      @if (canViewUsers) {
-        <a routerLink="/panel/usuarios" routerLinkActive="active" (click)="closeSidebar()">
-          <span class="nav-icon" aria-hidden="true">◎</span>
-          Usuarios
-        </a>
-      }
 
-      <p class="nav-label modules-label">Módulos</p>
+      @if (canViewClients || canViewLeads || canViewOpportunities || canViewActivities || canViewQuotes || canViewContracts) {
+        <p class="nav-label modules-label">Comercial</p>
+      }
+      @if (canViewLeads) {
+        <a routerLink="/panel/prospectos" routerLinkActive="active" (click)="closeSidebar()"
+          ><span class="nav-icon" aria-hidden="true">✦</span>Prospectos</a
+        >
+      }
       @if (canViewClients) {
         <a routerLink="/panel/clientes" routerLinkActive="active" (click)="closeSidebar()">
           <span class="nav-icon" aria-hidden="true">◎</span>
@@ -51,6 +51,22 @@
         <a routerLink="/panel/cotizaciones" routerLinkActive="active" (click)="closeSidebar()"
           ><span class="nav-icon" aria-hidden="true">▤</span>Cotizaciones</a
         >
+      }
+      @if (canViewContracts) {
+        <a routerLink="/panel/contratos" routerLinkActive="active" (click)="closeSidebar()"
+          ><span class="nav-icon" aria-hidden="true">✎</span>Contratos</a
+        >
+      }
+
+      @if (canViewTickets) {
+        <p class="nav-label modules-label">Servicio</p>
+        <a routerLink="/panel/tickets" routerLinkActive="active" (click)="closeSidebar()"
+          ><span class="nav-icon" aria-hidden="true">☏</span>Tickets de soporte</a
+        >
+      }
+
+      @if (canViewProducts || canViewSuppliers || canViewPurchaseOrders || canViewInventory || canViewDeliveries) {
+        <p class="nav-label modules-label">Operación</p>
       }
       @if (canViewProducts) {
         @if (canManageProductCatalogs) {
@@ -86,6 +102,60 @@
           >
         }
       }
+      @if (canViewSuppliers) {
+        <a routerLink="/panel/proveedores" routerLinkActive="active" (click)="closeSidebar()"
+          ><span class="nav-icon" aria-hidden="true">⇄</span>Proveedores</a
+        >
+      }
+      @if (canViewPurchaseOrders) {
+        <a routerLink="/panel/ordenes-compra" routerLinkActive="active" (click)="closeSidebar()"
+          ><span class="nav-icon" aria-hidden="true">▤</span>Órdenes de compra</a
+        >
+      }
+      @if (canViewInventory) {
+        <a routerLink="/panel/inventario" routerLinkActive="active" (click)="closeSidebar()"
+          ><span class="nav-icon" aria-hidden="true">▦</span>Inventario</a
+        >
+      }
+      @if (canViewDeliveries) {
+        <a routerLink="/panel/entregas" routerLinkActive="active" (click)="closeSidebar()"
+          ><span class="nav-icon" aria-hidden="true">➜</span>Entregas</a
+        >
+      }
+
+      @if (canViewCollections || canViewPayments || canViewProfitability || canViewReports) {
+        <p class="nav-label modules-label">Finanzas</p>
+      }
+      @if (canViewCollections) {
+        <a routerLink="/panel/cuentas-por-cobrar" routerLinkActive="active" (click)="closeSidebar()"
+          ><span class="nav-icon" aria-hidden="true">¢</span>Cuentas por cobrar</a
+        >
+      }
+      @if (canViewPayments) {
+        <a routerLink="/panel/cuentas-por-pagar" routerLinkActive="active" (click)="closeSidebar()"
+          ><span class="nav-icon" aria-hidden="true">$</span>Cuentas por pagar</a
+        >
+      }
+      @if (canViewProfitability) {
+        <a routerLink="/panel/utilidad" routerLinkActive="active" (click)="closeSidebar()"
+          ><span class="nav-icon" aria-hidden="true">%</span>Utilidad y comisiones</a
+        >
+      }
+      @if (canViewReports) {
+        <a routerLink="/panel/reportes" routerLinkActive="active" (click)="closeSidebar()"
+          ><span class="nav-icon" aria-hidden="true">▧</span>Reportes</a
+        >
+      }
+
+      @if (canViewUsers || canViewRoles || canViewSettings || canViewAudit) {
+        <p class="nav-label modules-label">Administración</p>
+      }
+      @if (canViewUsers) {
+        <a routerLink="/panel/usuarios" routerLinkActive="active" (click)="closeSidebar()">
+          <span class="nav-icon" aria-hidden="true">◎</span>
+          Usuarios
+        </a>
+      }
       @if (canViewRoles) {
         <a routerLink="/panel/roles" routerLinkActive="active" (click)="closeSidebar()">
           <span class="nav-icon" aria-hidden="true">◇</span>
@@ -93,16 +163,10 @@
         </a>
       }
       @if (canViewSettings) {
-        <a
-          routerLink="/panel/configuracion/plan"
-          routerLinkActive="active"
-          (click)="closeSidebar()"
+        <a routerLink="/panel/configuracion/plan" routerLinkActive="active" (click)="closeSidebar()"
           ><span class="nav-icon" aria-hidden="true">▥</span>Plan y uso</a
         >
-        <a
-          routerLink="/panel/configuracion/empresa"
-          routerLinkActive="active"
-          (click)="closeSidebar()"
+        <a routerLink="/panel/configuracion/empresa" routerLinkActive="active" (click)="closeSidebar()"
           ><span class="nav-icon" aria-hidden="true">⚙</span>Configuración</a
         >
       }

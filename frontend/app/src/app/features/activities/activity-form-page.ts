@@ -1,3 +1,6 @@
+import { QuickClientDialog } from '../../shared/ui/quick-client-dialog/quick-client-dialog';
+import { PERMISSIONS } from '../../core/models/permission.models';
+import { SessionService } from '../../core/services/session.service';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -12,7 +15,7 @@ import { ActivityRemindersEditor, loadReminders, ReminderGroup, reminderPayload 
 
 @Component({
   selector: 'app-activity-form-page',
-  imports: [ReactiveFormsModule, RouterLink, Combobox, ActivityRemindersEditor],
+  imports: [ReactiveFormsModule, RouterLink, Combobox, ActivityRemindersEditor, QuickClientDialog],
   templateUrl: './activity-form-page.html',
   styleUrl: './activity-form-page.scss',
 })
@@ -25,6 +28,17 @@ export class ActivityFormPage {
   private readonly router = inject(Router);
   protected readonly id = this.route.snapshot.paramMap.get('activityId');
   protected readonly clients = signal<Client[]>([]);
+  /** Alta rápida de cliente sin salir del formulario. */
+  protected readonly quickClient = signal(false);
+  protected readonly canQuickClient = Boolean(
+    inject(SessionService).getUser()?.permissions?.includes(PERMISSIONS.clientsCreate),
+  );
+  protected clientCreated(client: Client): void {
+    this.clients.update((rows) => [...rows, client].sort((a, b) => a.company_name.localeCompare(b.company_name, 'es')));
+    this.quickClient.set(false);
+    this.form.controls.client_id.setValue(client.id);
+    this.form.controls.client_id.markAsDirty();
+  }
   protected readonly opportunities = signal<Opportunity[]>([]);
   protected readonly assignees = signal<OpportunityAssignee[]>([]);
   protected readonly selectedClient = signal('');
@@ -131,7 +145,7 @@ export class ActivityFormPage {
       next: (x) => {
         loadReminders(this.fb.nonNullable, this.form.controls.reminders, x.reminders ?? []);
         this.form.patchValue({
-          client_id: x.client_id,
+          client_id: x.client_id ?? '',
           opportunity_id: '',
           owner_user_id: x.owner_user_id,
           activity_type: x.activity_type,
@@ -139,7 +153,7 @@ export class ActivityFormPage {
           description: x.description ?? '',
           scheduled_at: this.toLocal(x.scheduled_at),
         });
-        this.selectedClient.set(x.client_id);
+        this.selectedClient.set(x.client_id ?? '');
         this.form.controls.opportunity_id.setValue(x.opportunity_id ?? '');
         this.loading.set(false);
       },
