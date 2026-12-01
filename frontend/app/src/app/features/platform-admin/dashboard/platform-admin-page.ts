@@ -1,6 +1,21 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, HostListener, computed, effect, inject, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  Component,
+  ElementRef,
+  HostListener,
+  ViewChild,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
+import {
+  AbstractControl,
+  FormBuilder,
+  ReactiveFormsModule,
+  ValidationErrors,
+  Validators,
+} from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 
 import {
@@ -22,6 +37,7 @@ import { PLAN_OPTIONS, SUBSCRIPTION_STATUS_OPTIONS } from '../platform-options';
   styleUrl: './platform-admin-page.scss',
 })
 export class PlatformAdminPage {
+  @ViewChild('createErrorAlert') private createErrorAlert?: ElementRef<HTMLElement>;
   protected readonly planOptions: ComboOption[] = [
     { value: 'basic', label: 'Básico', hint: '5 usuarios' },
     { value: 'professional', label: 'Profesional', hint: '20 usuarios' },
@@ -52,10 +68,10 @@ export class PlatformAdminPage {
     );
   });
   protected readonly tenantForm = this.formBuilder.nonNullable.group({
-    name: ['', [Validators.required, Validators.minLength(2)]],
+    name: ['', [Validators.required, this.trimmedText(2)]],
     slug: ['', [Validators.required, Validators.pattern(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)]],
-    admin_full_name: ['', [Validators.required, Validators.minLength(3)]],
-    admin_email: ['', [Validators.required, Validators.email]],
+    admin_full_name: ['', [Validators.required, this.trimmedText(3)]],
+    admin_email: ['', [Validators.required, Validators.email, this.businessEmail]],
     plan_key: ['basic' as SaaSPlanKey, Validators.required],
   });
 
@@ -148,6 +164,13 @@ export class PlatformAdminPage {
       error: (error: HttpErrorResponse) => {
         this.submitting.set(false);
         this.createError.set(this.getErrorMessage(error));
+        queueMicrotask(() => {
+          this.createErrorAlert?.nativeElement.scrollIntoView({
+            behavior: 'smooth',
+            block: 'center',
+          });
+          this.createErrorAlert?.nativeElement.focus();
+        });
       },
     });
   }
@@ -243,5 +266,15 @@ export class PlatformAdminPage {
     if (error.status === 409) return 'Ese identificador de empresa ya está en uso. Elige otro.';
     if (error.status === 401) return 'La sesión del superadministrador expiró.';
     return 'No fue posible crear la empresa. Revisa los datos e intenta nuevamente.';
+  }
+
+  private trimmedText(minLength: number) {
+    return (control: AbstractControl<string>): ValidationErrors | null =>
+      control.value.trim().length >= minLength ? null : { trimmedMinLength: true };
+  }
+
+  private businessEmail(control: AbstractControl<string>): ValidationErrors | null {
+    const value = control.value.trim();
+    return /^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/.test(value) ? null : { businessEmail: true };
   }
 }

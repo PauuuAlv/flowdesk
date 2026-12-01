@@ -13,12 +13,7 @@ describe('SessionService', () => {
 
   afterEach(() => localStorage.clear());
 
-  it('should store and clear a tenant user session', () => {
-    service.saveTokens({
-      access_token: 'access-token',
-      refresh_token: 'refresh-token',
-      token_type: 'bearer',
-    });
+  it('should store only the non-sensitive tenant user profile', () => {
     service.saveUser({
       id: 'user-id',
       tenant_id: 'tenant-id',
@@ -28,26 +23,17 @@ describe('SessionService', () => {
       status: 'active',
     });
 
-    expect(service.getAccessToken()).toBe('access-token');
-    expect(service.getRefreshToken()).toBe('refresh-token');
     expect(service.getUser()?.tenant_id).toBe('tenant-id');
 
     service.clear();
-    expect(service.getAccessToken()).toBeNull();
-    expect(service.getRefreshToken()).toBeNull();
     expect(service.getUser()).toBeNull();
   });
 
-  it('should keep the platform administrator token separate', () => {
-    service.savePlatformAdminToken({
-      access_token: 'platform-token',
-      token_type: 'bearer',
-    });
-
-    expect(service.getPlatformAdminToken()).toBe('platform-token');
-    expect(service.getAccessToken()).toBeNull();
+  it('should keep only the non-sensitive platform administrator email', () => {
+    service.savePlatformAdminEmail('admin@example.com');
+    expect(service.getPlatformAdminEmail()).toBe('admin@example.com');
 
     service.clearPlatformAdmin();
-    expect(service.getPlatformAdminToken()).toBeNull();
+    expect(service.getPlatformAdminEmail()).toBeNull();
   });
 });

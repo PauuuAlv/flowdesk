@@ -12,7 +12,6 @@ import {
   LoginRequest,
   PlatformAdminLoginRequest,
   PlatformAdminTokenResponse,
-  RefreshRequest,
   RegisterRequest,
   ResetPasswordRequest,
   ResetPasswordResponse,
@@ -38,13 +37,13 @@ export class AuthService {
     return this.http.post<TokenResponse>(`${this.baseUrl}/login`, request);
   }
 
-  refresh(request: RefreshRequest): Observable<TokenResponse> {
-    return this.http.post<TokenResponse>(`${this.baseUrl}/refresh`, request);
+  refresh(): Observable<TokenResponse> {
+    return this.http.post<TokenResponse>(`${this.baseUrl}/refresh`, {});
   }
 
   /** Revoca el refresh token en el servidor (cierre de sesión real). */
-  logout(refreshToken: string): Observable<void> {
-    return this.http.post<void>(`${this.baseUrl}/logout`, { refresh_token: refreshToken });
+  logout(): Observable<void> {
+    return this.http.post<void>(`${this.baseUrl}/logout`, {});
   }
 
   me(): Observable<UserMeResponse> {
@@ -70,6 +69,10 @@ export class AuthService {
     return this.http.get<PlatformAdminMe>('/api/platform-admin/auth/me');
   }
 
+  platformAdminLogout(): Observable<void> {
+    return this.http.post<void>('/api/platform-admin/auth/logout', {});
+  }
+
   updatePlatformProfile(fullName: string): Observable<PlatformAdminMe> {
     return this.http.patch<PlatformAdminMe>('/api/platform-admin/auth/me', { full_name: fullName });
   }
@@ -81,7 +84,10 @@ export class AuthService {
     });
   }
 
-  acceptPlatformInvitation(token: string, password: string): Observable<PlatformAdminTokenResponse> {
+  acceptPlatformInvitation(
+    token: string,
+    password: string,
+  ): Observable<PlatformAdminTokenResponse> {
     return this.http.post<PlatformAdminTokenResponse>('/api/platform-admin/auth/accept-invite', {
       token,
       password,
@@ -108,10 +114,9 @@ export class AuthService {
     id: string,
     status: 'approved' | 'rejected',
   ): Observable<PlanChangeRequest> {
-    return this.http.patch<PlanChangeRequest>(
-      `/api/platform-admin/subscription-requests/${id}`,
-      { status },
-    );
+    return this.http.patch<PlanChangeRequest>(`/api/platform-admin/subscription-requests/${id}`, {
+      status,
+    });
   }
 
   updateTenantSubscription(
@@ -134,10 +139,16 @@ export class AuthService {
   }
 
   platformForgotPassword(request: ForgotPasswordRequest): Observable<ForgotPasswordResponse> {
-    return this.http.post<ForgotPasswordResponse>('/api/platform-admin/auth/forgot-password', request);
+    return this.http.post<ForgotPasswordResponse>(
+      '/api/platform-admin/auth/forgot-password',
+      request,
+    );
   }
 
   platformResetPassword(request: ResetPasswordRequest): Observable<ResetPasswordResponse> {
-    return this.http.post<ResetPasswordResponse>('/api/platform-admin/auth/reset-password', request);
+    return this.http.post<ResetPasswordResponse>(
+      '/api/platform-admin/auth/reset-password',
+      request,
+    );
   }
 }

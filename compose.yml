@@ -23,7 +23,13 @@ services:
   backend:
     build:
       context: ./backend
-    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    # Mantiene el esquema sincronizado antes de aceptar peticiones. Los seeds
+    # son idempotentes, por lo que reiniciar el servicio no duplica registros.
+    command: >-
+      sh -c "alembic upgrade head &&
+      python -m app.scripts.seed_superadmin &&
+      python -m app.scripts.recover_tenant_admin &&
+      exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
     restart: unless-stopped
     env_file:
       - .env

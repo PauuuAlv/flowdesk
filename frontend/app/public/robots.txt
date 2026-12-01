@@ -1,0 +1,5 @@
+User-agent: *
+Disallow: /administracion-flowdesk/
+Disallow: /panel/
+
+Sitemap: /sitemap.xml

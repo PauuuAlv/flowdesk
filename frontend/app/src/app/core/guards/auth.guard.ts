@@ -11,10 +11,6 @@ export const authGuard: CanActivateFn = (_route, state) => {
   const sessionService = inject(SessionService);
   const router = inject(Router);
 
-  if (!sessionService.getAccessToken() && !sessionService.getRefreshToken()) {
-    return router.createUrlTree(['/iniciar-sesion'], { queryParams: { returnUrl: state.url } });
-  }
-
   return authService.me().pipe(
     tap((user) => sessionService.saveUser(user)),
     map(() => true),
@@ -30,14 +26,19 @@ export const authGuard: CanActivateFn = (_route, state) => {
 };
 
 export const platformAdminGuard: CanActivateFn = (_route, state) => {
-  const sessionService = inject(SessionService);
+  const authService = inject(AuthService);
   const router = inject(Router);
 
-  return sessionService.getPlatformAdminToken()
-    ? true
-    : router.createUrlTree(['/administracion-flowdesk/iniciar-sesion'], {
-        queryParams: { returnUrl: state.url },
-      });
+  return authService.platformAdminMe().pipe(
+    map(() => true),
+    catchError(() =>
+      of(
+        router.createUrlTree(['/administracion-flowdesk/iniciar-sesion'], {
+          queryParams: { returnUrl: state.url, sesion: 'expirada' },
+        }),
+      ),
+    ),
+  );
 };
 
 export const inviteUsersGuard: CanActivateFn = () => {
@@ -87,13 +88,17 @@ export const updatePurchaseOrdersGuard: CanActivateFn = () =>
 export const viewPaymentsGuard: CanActivateFn = () => permissionGuard(PERMISSIONS.paymentsView);
 export const viewInventoryGuard: CanActivateFn = () => permissionGuard(PERMISSIONS.inventoryView);
 export const viewDeliveriesGuard: CanActivateFn = () => permissionGuard(PERMISSIONS.deliveriesView);
-export const createDeliveriesGuard: CanActivateFn = () => permissionGuard(PERMISSIONS.deliveriesCreate);
-export const viewProfitabilityGuard: CanActivateFn = () => permissionGuard(PERMISSIONS.profitabilityView);
+export const createDeliveriesGuard: CanActivateFn = () =>
+  permissionGuard(PERMISSIONS.deliveriesCreate);
+export const viewProfitabilityGuard: CanActivateFn = () =>
+  permissionGuard(PERMISSIONS.profitabilityView);
 export const viewReportsGuard: CanActivateFn = () => permissionGuard(PERMISSIONS.reportsView);
-export const viewCollectionsGuard: CanActivateFn = () => permissionGuard(PERMISSIONS.collectionsView);
+export const viewCollectionsGuard: CanActivateFn = () =>
+  permissionGuard(PERMISSIONS.collectionsView);
 export const viewLeadsGuard: CanActivateFn = () => permissionGuard(PERMISSIONS.leadsView);
 export const viewContractsGuard: CanActivateFn = () => permissionGuard(PERMISSIONS.contractsView);
-export const createContractsGuard: CanActivateFn = () => permissionGuard(PERMISSIONS.contractsCreate);
+export const createContractsGuard: CanActivateFn = () =>
+  permissionGuard(PERMISSIONS.contractsCreate);
 export const viewTicketsGuard: CanActivateFn = () => permissionGuard(PERMISSIONS.ticketsView);
 export const createTicketsGuard: CanActivateFn = () => permissionGuard(PERMISSIONS.ticketsCreate);
 export const viewCompanySettingsGuard: CanActivateFn = () =>

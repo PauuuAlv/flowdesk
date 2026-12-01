@@ -2,7 +2,7 @@ import logging
 import uuid
 from datetime import datetime, timedelta, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from jose import JWTError
 from sqlalchemy.orm import Session
 
@@ -39,6 +39,42 @@ router = APIRouter()
 logger = logging.getLogger("flowdesk.auth")
 
 
+ACCESS_COOKIE = "flowdesk_access_session"
+REFRESH_COOKIE = "flowdesk_refresh_session"
+
+
+def _secure_cookie() -> bool:
+    return settings.FRONTEND_URL.lower().startswith("https://")
+
+
+def _set_session_cookies(response: Response, access_token: str, refresh_token: str) -> None:
+    common = {"httponly": True, "secure": _secure_cookie(), "samesite": "strict"}
+    response.set_cookie(
+        ACCESS_COOKIE,
+        access_token,
+        path="/api",
+        max_age=settings.JWT_ACCESS_TOKEN_EXPIRE_MINUTES * 60,
+        **common,
+    )
+    response.set_cookie(
+        REFRESH_COOKIE,
+        refresh_token,
+        path="/api/auth",
+        max_age=settings.JWT_REFRESH_TOKEN_EXPIRE_DAYS * 24 * 60 * 60,
+        **common,
+    )
+
+
+def _clear_session_cookies(response: Response) -> None:
+    common = {"httponly": True, "secure": _secure_cookie(), "samesite": "strict"}
+    response.delete_cookie(ACCESS_COOKIE, path="/api", **common)
+    response.delete_cookie(REFRESH_COOKIE, path="/api/auth", **common)
+
+
+def _refresh_value(request: Request, payload: RefreshRequest | None) -> str | None:
+    return payload.refresh_token if payload else request.cookies.get(REFRESH_COOKIE)
+
+
 def _record_failed_login(db: Session, user: User, email: str, reason: str) -> None:
     """Intento fallido sobre una cuenta existente: queda en la auditoría de su
     empresa (los correos que no existen no se registran)."""
@@ -57,7 +93,7 @@ def _user_agent(request: Request | None) -> str | None:
 
 
 @router.post("/login", response_model=TokenResponse)
-def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)):
+def login(payload: LoginRequest, request: Request, response: Response, db: Session = Depends(get_db)):
     # RNF-008: demasiados intentos fallidos bloquean temporalmente (429).
     ip = rate_limit.client_ip(request)
     rate_limit.check(ip, payload.email)
@@ -99,13 +135,17 @@ def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)
     db.commit()
 
     access_token = create_access_token(user_id=user.id, tenant_id=user.tenant_id, role=user.role_key)
+    _set_session_cookies(response, access_token, refresh_token)
     return TokenResponse(access_token=access_token, refresh_token=refresh_token)
 
 
 @router.post("/refresh", response_model=TokenResponse)
-def refresh(payload: RefreshRequest, request: Request, db: Session = Depends(get_db)):
+def refresh(request: Request, response: Response, payload: RefreshRequest | None = None, db: Session = Depends(get_db)):
+    refresh_value = _refresh_value(request, payload)
+    if not refresh_value:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Refresh token required")
     try:
-        data = decode_token(payload.refresh_token)
+        data = decode_token(refresh_value)
     except JWTError:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or expired refresh token")
 
@@ -130,6 +170,7 @@ def refresh(payload: RefreshRequest, request: Request, db: Session = Depends(get
         refresh_token, _session = sessions.issue(db, user.id, user.tenant_id, user_agent=_user_agent(request))
     db.commit()
     access_token = create_access_token(user_id=user.id, tenant_id=user.tenant_id, role=user.role_key)
+    _set_session_cookies(response, access_token, refresh_token)
     return TokenResponse(access_token=access_token, refresh_token=refresh_token)
 
 
@@ -142,19 +183,24 @@ def _session_exists(db: Session, jti: str) -> bool:
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
-def logout(payload: RefreshRequest, db: Session = Depends(get_db)):
+def logout(request: Request, response: Response, payload: RefreshRequest | None = None, db: Session = Depends(get_db)):
     """RF-004: cierra la sesión revocando su refresh token (el access token
     vence solo en minutos). Siempre responde 204 para no revelar nada."""
+    refresh_value = _refresh_value(request, payload)
+    _clear_session_cookies(response)
+    response.status_code = status.HTTP_204_NO_CONTENT
+    if not refresh_value:
+        return response
     try:
-        data = decode_token(payload.refresh_token)
+        data = decode_token(refresh_value)
     except JWTError:
-        return None
+        return response
     if data.get("type") == "refresh" and sessions.revoke(db, data):
         db.commit()
-    return None
+    return response
 
 @router.post("/register", response_model=TokenResponse)
-def register(payload: RegisterRequest, db: Session = Depends(get_db)):
+def register(payload: RegisterRequest, request: Request, response: Response, db: Session = Depends(get_db)):
     """Acepta una invitación existente: valida el token, define la contraseña,
     activa al usuario, y de una vez lo deja logueado (regresa tokens),
     para no obligarlo a hacer login por separado justo después."""
@@ -190,11 +236,12 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)):
         tenant_id=user.tenant_id, entity="users", entity_id=user.id,
     )
 
-    refresh_token, _session = sessions.issue(db, user.id, user.tenant_id)
+    refresh_token, _session = sessions.issue(db, user.id, user.tenant_id, user_agent=_user_agent(request))
     db.commit()
     db.refresh(user)
 
     access_token = create_access_token(user_id=user.id, tenant_id=user.tenant_id, role=user.role_key)
+    _set_session_cookies(response, access_token, refresh_token)
     return TokenResponse(access_token=access_token, refresh_token=refresh_token)
 
 @router.get("/me", response_model=UserMeResponse)

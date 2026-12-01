@@ -87,7 +87,7 @@ export const PERMISSION_MODULES = [
   {
     key: 'settings',
     label: 'Configuración de empresa',
-    description: 'Identidad fiscal y preferencias comerciales del tenant.',
+    description: 'Identidad fiscal y preferencias comerciales de la empresa.',
     permissions: [
       { code: PERMISSIONS.settingsView, label: 'Ver' },
       { code: PERMISSIONS.settingsUpdate, label: 'Editar' },

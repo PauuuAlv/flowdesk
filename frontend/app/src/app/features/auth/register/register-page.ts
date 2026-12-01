@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { switchMap, tap } from 'rxjs';
+import { switchMap } from 'rxjs';
 
 import { AuthService } from '../../../core/services/auth.service';
 import { SessionService } from '../../../core/services/session.service';
@@ -78,10 +78,7 @@ export class RegisterPage {
 
     this.authService
       .register({ token: this.token, password })
-      .pipe(
-        tap((tokens) => this.sessionService.saveTokens(tokens)),
-        switchMap(() => this.authService.me()),
-      )
+      .pipe(switchMap(() => this.authService.me()))
       .subscribe({
         next: (user) => {
           this.submitting.set(false);

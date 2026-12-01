@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { switchMap, tap } from 'rxjs';
+import { switchMap } from 'rxjs';
 
 import { AuthService } from '../../../core/services/auth.service';
 import { KnownAccount, KnownAccountsService } from '../../../core/services/known-accounts.service';
@@ -81,7 +81,12 @@ export class LoginPage {
 
   protected removeAccount(account: KnownAccount): void {
     const name = account.full_name || account.email;
-    if (!confirm(`¿Quitar a ${name} de este navegador? Podrás volver a iniciar sesión con esa cuenta cuando quieras.`)) return;
+    if (
+      !confirm(
+        `¿Quitar a ${name} de este navegador? Podrás volver a iniciar sesión con esa cuenta cuando quieras.`,
+      )
+    )
+      return;
     this.knownAccounts.forget(account.id);
     if (!this.accounts().length) this.removing.set(false);
   }
@@ -115,10 +120,7 @@ export class LoginPage {
     this.submitting.set(true);
     this.authService
       .login(this.loginForm.getRawValue())
-      .pipe(
-        tap((tokens) => this.sessionService.saveTokens(tokens)),
-        switchMap(() => this.authService.me()),
-      )
+      .pipe(switchMap(() => this.authService.me()))
       .subscribe({
         next: (user) => {
           this.submitting.set(false);
@@ -145,7 +147,9 @@ export class LoginPage {
       return 'Correo o contraseña incorrectos. Verifica tus datos e intenta de nuevo.';
     if (error.status === 429) {
       // Límite de intentos (RNF-008): el servidor indica cuántos segundos esperar.
-      const seconds = Number(error.error?.detail?.retry_after ?? error.headers?.get('Retry-After') ?? 0);
+      const seconds = Number(
+        error.error?.detail?.retry_after ?? error.headers?.get('Retry-After') ?? 0,
+      );
       const minutes = Math.max(1, Math.ceil(seconds / 60));
       return `Demasiados intentos fallidos. Por seguridad, espera ${minutes} ${minutes === 1 ? 'minuto' : 'minutos'} antes de volver a intentar.`;
     }

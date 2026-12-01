@@ -31,10 +31,13 @@ class TenantContextMiddleware(BaseHTTPMiddleware):
             return await call_next(request)
 
         auth_header = request.headers.get("Authorization", "")
-        if not auth_header.startswith("Bearer "):
+        token = (
+            auth_header.removeprefix("Bearer ").strip()
+            if auth_header.startswith("Bearer ")
+            else request.cookies.get("flowdesk_access_session")
+        )
+        if not token:
             return JSONResponse(status_code=401, content={"detail": "Not authenticated"})
-
-        token = auth_header.removeprefix("Bearer ").strip()
         try:
             payload = decode_token(token)
         except JWTError:

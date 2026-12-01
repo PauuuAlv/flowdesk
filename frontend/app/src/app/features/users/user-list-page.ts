@@ -46,7 +46,8 @@ export class UserListPage {
     const term = this.search().trim().toLowerCase();
     return this.users().filter((user) => {
       const matchesTerm = !term || `${user.full_name} ${user.email}`.toLowerCase().includes(term);
-      const matchesStatus = !this.statusFilter().length || this.statusFilter().includes(user.status);
+      const matchesStatus =
+        !this.statusFilter().length || this.statusFilter().includes(user.status);
       const matchesRole = !this.roleFilter().length || this.roleFilter().includes(user.role_id);
       return matchesTerm && matchesStatus && matchesRole;
     });
@@ -122,6 +123,12 @@ export class UserListPage {
   }
 
   protected requestDeactivate(user: TenantMember): void {
+    if (this.isSelf(user)) {
+      this.errorMessage.set(
+        'No puedes desactivar tu propia cuenta. Otro administrador debe realizar esa acción.',
+      );
+      return;
+    }
     this.userToDeactivate.set(user);
   }
 

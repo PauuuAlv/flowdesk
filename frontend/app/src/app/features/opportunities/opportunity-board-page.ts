@@ -371,7 +371,7 @@ export class OpportunityBoardPage {
   protected toggleArchived(event: Event) {
     this.showArchived.set((event.target as HTMLInputElement).checked);
   }
-  protected money(value: number, currency: string) {
+  protected money(value: number | string, currency: string) {
     return formatMoney(value, currency, 0);
   }
   private replace(item: Opportunity) {

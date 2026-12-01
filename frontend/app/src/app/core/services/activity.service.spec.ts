@@ -15,7 +15,7 @@ describe('ActivityService', () => {
   afterEach(() => http.verify());
   it('lists activities', () => {
     service.list().subscribe();
-    const request = http.expectOne('/api/activities');
+    const request = http.expectOne('/api/activities?scope=mine');
     expect(request.request.method).toBe('GET');
     request.flush([]);
   });

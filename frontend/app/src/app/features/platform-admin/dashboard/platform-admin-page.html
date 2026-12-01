@@ -3,7 +3,7 @@
     <section class="intro">
       <p class="eyebrow">Control SaaS</p>
       <h1>Empresas</h1>
-      <p>Consulta cada tenant, su equipo, plan, estado y consumo de la plataforma.</p>
+      <p>Consulta cada empresa, su equipo, plan, estado y consumo de la plataforma.</p>
     </section>
     @if (errorMessage()) {
       <div class="message error" role="alert">{{ errorMessage() }}</div>
@@ -28,13 +28,17 @@
             (input)="setSearch($event)" /></label
         ><label
           >Estado<app-multi-select
-        [options]="[{ value: 'trial', label: 'En prueba' }, { value: 'active', label: 'Activos' }, { value: 'suspended', label: 'Suspendidos' }, { value: 'cancelled', label: 'Cancelados' }]"
-        [selected]="statusFilter()"
-        ariaLabel="Estado"
-        placeholder="Todos los estados"
-        (selectedChange)="setStatusFilter($event)"
-      /></label
-        >
+            [options]="[
+              { value: 'trial', label: 'En prueba' },
+              { value: 'active', label: 'Activos' },
+              { value: 'suspended', label: 'Suspendidos' },
+              { value: 'cancelled', label: 'Cancelados' },
+            ]"
+            [selected]="statusFilter()"
+            ariaLabel="Estado"
+            placeholder="Todos los estados"
+            (selectedChange)="setStatusFilter($event)"
+        /></label>
       </div>
       @if (loadingTenants()) {
         <div class="empty">Cargando empresas…</div>
@@ -87,8 +91,7 @@
                     [selectedValue]="tenant.plan_key"
                     [disabled]="updatingTenant() === tenant.id || !access.canManage()"
                     placeholder="Plan"
-                    (selected)="changePlan(tenant, $event, planCombo)"
-                /></label
+                    (selected)="changePlan(tenant, $event, planCombo)" /></label
                 ><label
                   >Estado<app-combobox
                     #statusCombo
@@ -97,8 +100,7 @@
                     [disabled]="updatingTenant() === tenant.id || !access.canManage()"
                     placeholder="Estado"
                     (selected)="changeStatus(tenant, $event, statusCombo)"
-                /></label
-                >
+                /></label>
               </div>
               <a class="details" [routerLink]="['/administracion-flowdesk/empresas', tenant.id]"
                 >Consultar empresa</a
@@ -123,7 +125,7 @@
         >
           <header class="modal-header">
             <div>
-              <p class="eyebrow">Alta de tenant</p>
+              <p class="eyebrow">Alta de empresa</p>
               <h2 id="create-tenant-title">Crear nueva empresa</h2>
               <p>Registra la empresa y genera la invitación para su primer administrador.</p>
             </div>
@@ -139,7 +141,9 @@
           </header>
 
           @if (createError()) {
-            <div class="message error" role="alert">{{ createError() }}</div>
+            <div #createErrorAlert class="message error" role="alert" tabindex="-1">
+              {{ createError() }}
+            </div>
           }
 
           @if (createdTenant(); as tenant) {
@@ -220,7 +224,8 @@
                     placeholder="Ej: admin@empresa.com"
                   />
                   @if (
-                    tenantForm.controls.admin_email.touched && tenantForm.controls.admin_email.invalid
+                    tenantForm.controls.admin_email.touched &&
+                    tenantForm.controls.admin_email.invalid
                   ) {
                     <small>Ingresa un correo válido.</small>
                   }

@@ -46,8 +46,7 @@ export class PlatformAdminLoginPage {
 
     this.submitting.set(true);
     this.authService.platformAdminLogin(this.loginForm.getRawValue()).subscribe({
-      next: (tokens) => {
-        this.sessionService.savePlatformAdminToken(tokens);
+      next: () => {
         this.sessionService.savePlatformAdminEmail(this.loginForm.controls.email.value);
         this.submitting.set(false);
         const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');

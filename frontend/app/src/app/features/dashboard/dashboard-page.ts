@@ -37,7 +37,11 @@ export class DashboardPage {
     return this.canLeads || this.canContracts || this.canTickets;
   }
   protected priorityLabel(priority: string): string {
-    return ({ urgent: 'Urgente', high: 'Alta', normal: 'Normal', low: 'Baja' } as Record<string, string>)[priority] ?? priority;
+    return (
+      (
+        { urgent: 'Urgente', high: 'Alta', normal: 'Normal', low: 'Baja' } as Record<string, string>
+      )[priority] ?? priority
+    );
   }
   constructor() {
     this.load();
@@ -70,7 +74,14 @@ export class DashboardPage {
   }
   /** Importe en la moneda de la empresa (el primero de la lista); define el largo de la barra. */
   private primaryAmount(item: DashboardPipelineStage): number {
-    return Number(item.value[0]?.amount ?? 0);
+    const amount = Number(item.value?.[0]?.amount ?? 0);
+    return Number.isFinite(amount) ? amount : 0;
+  }
+  protected stageName(item: DashboardPipelineStage): string {
+    return item.stage_name?.trim() || item.stage?.trim() || 'Sin etapa';
+  }
+  protected opportunityCount(count: number): string {
+    return `${count} ${count === 1 ? 'oportunidad' : 'oportunidades'}`;
   }
   protected pipelineWidth(item: DashboardPipelineStage) {
     return Math.max((this.primaryAmount(item) / this.maxPipelineValue()) * 100, item.count ? 7 : 0);

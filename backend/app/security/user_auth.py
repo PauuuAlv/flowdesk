@@ -13,7 +13,7 @@ from app.repositories.tenant_repository import TenantRepository
 # (eso ya lo hizo TenantContextMiddleware antes de llegar aquí). Solo existe
 # para que FastAPI genere el esquema de seguridad y Swagger muestre el
 # botón "Authorize" en estos endpoints.
-bearer_scheme = HTTPBearer()
+bearer_scheme = HTTPBearer(auto_error=False)
 
 
 def get_current_user(

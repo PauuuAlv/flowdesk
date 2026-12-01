@@ -90,13 +90,17 @@
         <div class="pipeline-list">
           @for (item of data.pipeline; track item.stage; let i = $index) {
             <!-- Con varios pipelines, sus etapas se agrupan bajo su nombre. -->
-            @if (hasSeveralPipelines() && (i === 0 || data.pipeline[i - 1].pipeline_id !== item.pipeline_id)) {
+            @if (
+              hasSeveralPipelines() &&
+              (i === 0 || data.pipeline[i - 1].pipeline_id !== item.pipeline_id)
+            ) {
               <p class="pipeline-group">{{ item.pipeline_name }}</p>
             }
             <div class="pipeline-row">
               <div class="pipeline-meta">
-                <strong>{{ item.stage_name }}</strong
-                ><span>{{ item.count }} oportunidades</span>
+                <strong>{{ stageName(item) }}</strong><span>{{
+                  opportunityCount(item.count)
+                }}</span>
               </div>
               <div class="pipeline-bar" aria-hidden="true">
                 <span [style.width.%]="pipelineWidth(item)" [style.background]="item.color"></span>
@@ -120,8 +124,7 @@
               <li [class.overdue]="activity.is_overdue">
                 <span class="activity-dot" aria-hidden="true"></span>
                 <div>
-                  <strong>{{ activity.title }}</strong
-                  ><span
+                  <strong>{{ activity.title }}</strong><span
                     >{{ activity.client_name }} · {{ activityType(activity.activity_type) }}</span
                   >
                 </div>
@@ -144,21 +147,36 @@
         @if (canLeads) {
           <a class="metric-card leads" routerLink="/panel/prospectos">
             <span class="metric-icon" aria-hidden="true">P</span>
-            <div><span>Prospectos activos</span><strong>{{ data.metrics.new_leads ?? 0 }}</strong></div>
+            <div>
+              <span>Prospectos activos</span><strong>{{ data.metrics.new_leads ?? 0 }}</strong>
+            </div>
             <small>Nuevos, contactados o calificados</small>
           </a>
         }
         @if (canContracts) {
-          <a class="metric-card contracts" routerLink="/panel/contratos" [class.has-alert]="(data.metrics.contracts_to_renew ?? 0) > 0">
+          <a
+            class="metric-card contracts"
+            routerLink="/panel/contratos"
+            [class.has-alert]="(data.metrics.contracts_to_renew ?? 0) > 0"
+          >
             <span class="metric-icon" aria-hidden="true">R</span>
-            <div><span>Contratos por renovar</span><strong>{{ data.metrics.contracts_to_renew ?? 0 }}</strong></div>
+            <div>
+              <span>Contratos por renovar</span
+              ><strong>{{ data.metrics.contracts_to_renew ?? 0 }}</strong>
+            </div>
             <small>Dentro de su aviso de renovación</small>
           </a>
         }
         @if (canTickets) {
-          <a class="metric-card tickets" routerLink="/panel/tickets" [class.has-alert]="(data.metrics.urgent_tickets ?? 0) > 0">
+          <a
+            class="metric-card tickets"
+            routerLink="/panel/tickets"
+            [class.has-alert]="(data.metrics.urgent_tickets ?? 0) > 0"
+          >
             <span class="metric-icon" aria-hidden="true">T</span>
-            <div><span>Tickets abiertos</span><strong>{{ data.metrics.open_tickets ?? 0 }}</strong></div>
+            <div>
+              <span>Tickets abiertos</span><strong>{{ data.metrics.open_tickets ?? 0 }}</strong>
+            </div>
             <small>{{ data.metrics.urgent_tickets ?? 0 }} urgentes o de prioridad alta</small>
           </a>
         }
@@ -178,7 +196,9 @@
             <li [class.overdue]="ticket.priority === 'urgent' || ticket.priority === 'high'">
               <span class="activity-dot" aria-hidden="true"></span>
               <div>
-                <strong><a [routerLink]="['/panel/tickets', ticket.id]">{{ ticket.folio }}</a> · {{ ticket.title }}</strong
+                <strong
+                  ><a [routerLink]="['/panel/tickets', ticket.id]">{{ ticket.folio }}</a> ·
+                  {{ ticket.title }}</strong
                 ><span>{{ ticket.client_name }} · {{ ticket.assignee_name || 'Sin asignar' }}</span>
               </div>
               <time>{{ priorityLabel(ticket.priority) }}</time>

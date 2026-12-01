@@ -3,6 +3,7 @@ import logging
 from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI
+from starlette.middleware.base import BaseHTTPMiddleware
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import settings
@@ -11,6 +12,18 @@ from app.middleware.tenant import TenantContextMiddleware
 from app.api.v1 import activities, audit, auth, clients, collections, company_settings, contacts, contracts, dashboard, data_transfer, deliveries, documents, leads, tickets, inventory, notifications, opportunities, opportunity_stages, pipelines, platform_admin, platform_roles, product_catalogs, products, profitability, purchase_orders, quotes, reports, roles, supplier_payments, suppliers, tenant_plan, users
 
 logger = logging.getLogger("flowdesk")
+
+
+class SecurityHeadersMiddleware(BaseHTTPMiddleware):
+    async def dispatch(self, request, call_next):
+        response = await call_next(request)
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+        response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+        if request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https":
+            response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+        return response
 
 
 @asynccontextmanager
@@ -70,6 +83,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.add_middleware(SecurityHeadersMiddleware)
 
 app.add_middleware(TenantContextMiddleware)
 # Se agrega al final para que sea el más externo: el contexto de auditoría

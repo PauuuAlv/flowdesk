@@ -1,4 +1,12 @@
-import { Component, DestroyRef, ElementRef, HostListener, inject, signal, viewChild } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  HostListener,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { catchError, filter, firstValueFrom, merge, of, Subject, switchMap, timer } from 'rxjs';
@@ -41,25 +49,34 @@ export class TenantShell {
   constructor() {
     // Al entrar a una página de la sección, su submenú se despliega solo.
     const syncSection = (url: string) => {
-      const inside = /^\/panel\/(productos|servicios|configuracion\/(categorias|unidades|marcas))(\/|\?|#|$)/.test(url);
+      const inside =
+        /^\/panel\/(productos|servicios|configuracion\/(categorias|unidades|marcas))(\/|\?|#|$)/.test(
+          url,
+        );
       this.inProductsSection.set(inside);
       if (inside) this.productsOpen.set(true);
     };
     syncSection(this.router.url);
-    this.router.events.pipe(
-      filter((event): event is NavigationEnd => event instanceof NavigationEnd),
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe((event) => syncSection(event.urlAfterRedirects));
-    this.sessionService.userUpdates$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((user) => this.user = user);
-    merge(timer(0, 60_000), this.refreshNotifications).pipe(
-      switchMap(() => this.notificationsService.list().pipe(catchError(() => of(null)))),
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe((response) => {
-      if (!response) return;
-      this.notifications.set(response.items);
-      this.unreadCount.set(response.unread_count);
-      this.notificationsLoading.set(false);
-    });
+    this.router.events
+      .pipe(
+        filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((event) => syncSection(event.urlAfterRedirects));
+    this.sessionService.userUpdates$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((user) => (this.user = user));
+    merge(timer(0, 60_000), this.refreshNotifications)
+      .pipe(
+        switchMap(() => this.notificationsService.list().pipe(catchError(() => of(null)))),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((response) => {
+        if (!response) return;
+        this.notifications.set(response.items);
+        this.unreadCount.set(response.unread_count);
+        this.notificationsLoading.set(false);
+      });
     this.listenToServiceWorker();
     // Sesiones abiertas antes de existir el selector de cuentas también quedan registradas.
     inject(KnownAccountsService).remember(this.user);
@@ -72,10 +89,13 @@ export class TenantShell {
     const onMessage = (event: MessageEvent) => {
       const data = event.data as { type?: string; url?: string } | null;
       if (data?.type === 'flowdesk:push') this.refreshNotifications.next();
-      if (data?.type === 'flowdesk:navigate' && data.url?.startsWith('/')) void this.router.navigateByUrl(data.url);
+      if (data?.type === 'flowdesk:navigate' && data.url?.startsWith('/'))
+        void this.router.navigateByUrl(data.url);
     };
     navigator.serviceWorker.addEventListener('message', onMessage);
-    this.destroyRef.onDestroy(() => navigator.serviceWorker.removeEventListener('message', onMessage));
+    this.destroyRef.onDestroy(() =>
+      navigator.serviceWorker.removeEventListener('message', onMessage),
+    );
   }
 
   protected async enablePush(): Promise<void> {
@@ -85,7 +105,9 @@ export class TenantShell {
       if (state === 'subscribed') {
         await this.sendTestPush();
       } else if (state === 'denied') {
-        this.pushMessage.set('El navegador bloqueó las notificaciones. Habilítalas en la configuración del sitio.');
+        this.pushMessage.set(
+          'El navegador bloqueó las notificaciones. Habilítalas en la configuración del sitio.',
+        );
       }
     } catch {
       this.pushMessage.set('No fue posible activar las notificaciones en este navegador.');
@@ -95,9 +117,11 @@ export class TenantShell {
   protected async sendTestPush(): Promise<void> {
     try {
       const result = await this.push.sendTest();
-      this.pushMessage.set(result.delivered > 0
-        ? 'Aviso de prueba enviado. Si no lo ves, revisa que Windows/tu sistema permita notificaciones del navegador.'
-        : 'El servicio push no aceptó el aviso. Desactiva y vuelve a activar las notificaciones.');
+      this.pushMessage.set(
+        result.delivered > 0
+          ? 'Aviso de prueba enviado. Si no lo ves, revisa que Windows/tu sistema permita notificaciones del navegador.'
+          : 'El servicio push no aceptó el aviso. Desactiva y vuelve a activar las notificaciones.',
+      );
     } catch {
       this.pushMessage.set('No fue posible enviar el aviso de prueba.');
     }
@@ -247,7 +271,11 @@ export class TenantShell {
     if (!item.is_read) {
       this.notificationsService.markRead(item.id).subscribe({
         next: () => {
-          this.notifications.update((items) => items.map((current) => current.id === item.id ? { ...current, is_read: true } : current));
+          this.notifications.update((items) =>
+            items.map((current) =>
+              current.id === item.id ? { ...current, is_read: true } : current,
+            ),
+          );
           this.unreadCount.update((count) => Math.max(0, count - 1));
         },
       });
@@ -265,15 +293,16 @@ export class TenantShell {
   }
 
   protected notificationDate(value: string): string {
-    return new Intl.DateTimeFormat('es-MX', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(value));
+    return new Intl.DateTimeFormat('es-MX', { dateStyle: 'short', timeStyle: 'short' }).format(
+      new Date(value),
+    );
   }
 
   protected async logout(): Promise<void> {
     // El servidor deja de enviar aquí los avisos de esta cuenta; la suscripción del
     // navegador se conserva y se reactiva sola al volver a iniciar sesión.
     await this.push.detach().catch(() => undefined);
-    const refreshToken = this.sessionService.getRefreshToken();
-    if (refreshToken) await firstValueFrom(this.auth.logout(refreshToken)).catch(() => undefined);
+    await firstValueFrom(this.auth.logout()).catch(() => undefined);
     this.sessionService.clear();
     void this.router.navigate(['/iniciar-sesion']);
   }

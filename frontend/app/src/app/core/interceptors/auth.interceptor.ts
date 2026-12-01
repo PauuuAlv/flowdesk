@@ -1,7 +1,7 @@
 import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { catchError, finalize, Observable, shareReplay, switchMap, tap, throwError } from 'rxjs';
+import { catchError, finalize, Observable, shareReplay, switchMap, throwError } from 'rxjs';
 
 import { TokenResponse } from '../models/auth.models';
 import { AuthService } from '../services/auth.service';
@@ -26,15 +26,9 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
   const isPublicUserRequest = publicUserEndpoints.some((url) => request.url.startsWith(url));
   const isProtectedUserRequest =
     request.url.startsWith('/api/') && !isPlatformAdminRequest && !isPublicUserRequest;
-  const accessToken = sessionService.getAccessToken();
 
   if (isPlatformAdminRequest && !isPlatformAdminLogin) {
-    const platformAdminToken = sessionService.getPlatformAdminToken();
-    const platformRequest = platformAdminToken
-      ? request.clone({ setHeaders: { Authorization: `Bearer ${platformAdminToken}` } })
-      : request;
-
-    return next(platformRequest).pipe(
+    return next(request).pipe(
       catchError((error: HttpErrorResponse) => {
         if (error.status === 401) {
           sessionService.clearPlatformAdmin();
@@ -54,18 +48,12 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
     return next(request);
   }
 
-  const authenticatedRequest = accessToken
-    ? request.clone({ setHeaders: { Authorization: `Bearer ${accessToken}` } })
-    : request;
-
-  return next(authenticatedRequest).pipe(
+  return next(request).pipe(
     catchError((error: HttpErrorResponse) => {
-      const refreshToken = sessionService.getRefreshToken();
-      if (error.status !== 401 || !refreshToken) return throwError(() => error);
+      if (error.status !== 401) return throwError(() => error);
 
       if (!refreshRequest$) {
-        refreshRequest$ = authService.refresh({ refresh_token: refreshToken }).pipe(
-          tap((tokens) => sessionService.saveTokens(tokens)),
+        refreshRequest$ = authService.refresh().pipe(
           catchError((refreshError) => {
             sessionService.clear();
             void router.navigate(['/iniciar-sesion'], {
@@ -78,15 +66,7 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
         );
       }
 
-      return refreshRequest$.pipe(
-        switchMap((tokens) =>
-          next(
-            request.clone({
-              setHeaders: { Authorization: `Bearer ${tokens.access_token}` },
-            }),
-          ),
-        ),
-      );
+      return refreshRequest$.pipe(switchMap(() => next(request)));
     }),
   );
 };

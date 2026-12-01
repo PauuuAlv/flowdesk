@@ -116,8 +116,20 @@ def _serialize_tenant(db: Session, tenant: Tenant) -> TenantSaaSResponse:
     )
 
 
+def _set_platform_session_cookie(response: Response, token: str) -> None:
+    response.set_cookie(
+        key="flowdesk_platform_session",
+        value=token,
+        httponly=True,
+        secure=settings.FRONTEND_URL.lower().startswith("https://"),
+        samesite="strict",
+        path="/api/platform-admin",
+        max_age=settings.JWT_ACCESS_TOKEN_EXPIRE_MINUTES * 60,
+    )
+
+
 @router.post("/auth/login", response_model=PlatformAdminTokenResponse)
-def platform_admin_login(payload: PlatformAdminLoginRequest, db: Session = Depends(get_db)):
+def platform_admin_login(payload: PlatformAdminLoginRequest, response: Response, db: Session = Depends(get_db)):
     admin_repo = PlatformAdminRepository()
     admin = admin_repo.find_by_email(db, payload.email)
 
@@ -149,7 +161,21 @@ def platform_admin_login(payload: PlatformAdminLoginRequest, db: Session = Depen
     )
     db.commit()
     token = create_platform_admin_token(admin_id=admin.id)
+    _set_platform_session_cookie(response, token)
     return PlatformAdminTokenResponse(access_token=token)
+
+
+@router.post("/auth/logout", status_code=status.HTTP_204_NO_CONTENT)
+def platform_admin_logout(response: Response):
+    response.delete_cookie(
+        key="flowdesk_platform_session",
+        path="/api/platform-admin",
+        secure=settings.FRONTEND_URL.lower().startswith("https://"),
+        httponly=True,
+        samesite="strict",
+    )
+    response.status_code = status.HTTP_204_NO_CONTENT
+    return response
 
 
 @router.get("/auth/me", response_model=PlatformAdminMeResponse)
@@ -273,7 +299,7 @@ def _me_response(admin: PlatformAdmin) -> PlatformAdminMeResponse:
 
 
 @router.post("/auth/accept-invite", response_model=PlatformAdminTokenResponse)
-def accept_platform_invitation(payload: AcceptPlatformInvitationRequest, db: Session = Depends(get_db)):
+def accept_platform_invitation(payload: AcceptPlatformInvitationRequest, response: Response, db: Session = Depends(get_db)):
     admin = db.query(PlatformAdmin).filter(
         PlatformAdmin.invitation_token_hash == hash_token(payload.token)
     ).first()
@@ -293,7 +319,9 @@ def accept_platform_invitation(payload: AcceptPlatformInvitationRequest, db: Ses
     admin.invitation_token_hash = None
     admin.invitation_expires_at = None
     db.commit(); db.refresh(admin)
-    return PlatformAdminTokenResponse(access_token=create_platform_admin_token(admin.id))
+    token = create_platform_admin_token(admin.id)
+    _set_platform_session_cookie(response, token)
+    return PlatformAdminTokenResponse(access_token=token)
 
 
 # --- Equipo de plataforma ---------------------------------------------------

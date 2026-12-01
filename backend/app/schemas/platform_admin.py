@@ -111,11 +111,37 @@ class AcceptPlatformInvitationRequest(BaseModel):
 
 
 class CreateTenantRequest(BaseModel):
-    name: str
+    name: str = Field(min_length=2, max_length=255)
     slug: str
     admin_email: EmailStr
-    admin_full_name: str | None = None
+    admin_full_name: str | None = Field(default=None, min_length=3, max_length=255)
     plan_key: PlanKey = "basic"
+
+    @field_validator("name")
+    @classmethod
+    def normalize_company_name(cls, value: str) -> str:
+        normalized = " ".join(value.split())
+        if len(normalized) < 2:
+            raise ValueError("Company name must contain at least 2 characters")
+        return normalized
+
+    @field_validator("admin_full_name")
+    @classmethod
+    def normalize_admin_name(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        normalized = " ".join(value.split())
+        if len(normalized) < 3:
+            raise ValueError("Administrator name must contain at least 3 characters")
+        return normalized
+
+    @field_validator("admin_email")
+    @classmethod
+    def require_fully_qualified_email(cls, value: EmailStr) -> EmailStr:
+        domain = str(value).rsplit("@", 1)[-1]
+        if "." not in domain or len(domain.rsplit(".", 1)[-1]) < 2:
+            raise ValueError("Email domain must include a valid extension")
+        return value
 
 
 class CreateTenantResponse(BaseModel):

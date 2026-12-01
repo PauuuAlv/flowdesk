@@ -1,6 +1,6 @@
 import uuid
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from jose import JWTError
 from sqlalchemy.orm import Session
@@ -14,14 +14,17 @@ from app.security.jwt import decode_token
 # Usar HTTPBearer (en vez de leer el header a mano) es lo que hace que FastAPI
 # genere el esquema de seguridad en el OpenAPI/Swagger, y por lo tanto aparezca
 # el botón "Authorize" para poder probar estos endpoints desde /docs.
-bearer_scheme = HTTPBearer()
+bearer_scheme = HTTPBearer(auto_error=False)
 
 
 def get_current_platform_admin(
-    credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
+    request: Request,
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
     db: Session = Depends(get_db),
 ) -> PlatformAdmin:
-    token = credentials.credentials
+    token = credentials.credentials if credentials else request.cookies.get("flowdesk_platform_session")
+    if not token:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required")
     try:
         payload = decode_token(token)
     except JWTError:

@@ -96,9 +96,9 @@ def get_dashboard(
         pipeline.append(
             PipelineStage(
                 pipeline_id=str(stage.pipeline_id),
-                pipeline_name=pipeline_names.get(stage.pipeline_id, ""),
+                pipeline_name=pipeline_names.get(stage.pipeline_id) or "Proceso comercial",
                 stage=stage.key,
-                stage_name=stage.name,
+                stage_name=(stage.name or stage.key or "Sin etapa").strip(),
                 color=stage.color,
                 count=len(stage_items),
                 value=_totals(((item.currency, item.amount) for item in stage_items), currency),

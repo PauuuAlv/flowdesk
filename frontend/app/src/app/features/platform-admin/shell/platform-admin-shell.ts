@@ -5,6 +5,7 @@ import { filter } from 'rxjs';
 
 import { SessionService } from '../../../core/services/session.service';
 import { PlatformAccessService } from '../../../core/services/platform-access.service';
+import { AuthService } from '../../../core/services/auth.service';
 import { PLATFORM_PERMISSIONS } from '../../../core/models/platform-access.models';
 
 @Component({
@@ -15,6 +16,7 @@ import { PLATFORM_PERMISSIONS } from '../../../core/models/platform-access.model
 })
 export class PlatformAdminShell {
   private readonly session = inject(SessionService);
+  private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   protected readonly access = inject(PlatformAccessService);
   protected readonly P = PLATFORM_PERMISSIONS;
@@ -27,7 +29,10 @@ export class PlatformAdminShell {
     this.access.load();
     // Al navegar se cierran el panel lateral (móvil) y el menú de perfil.
     this.router.events
-      .pipe(filter((event) => event instanceof NavigationEnd), takeUntilDestroyed(inject(DestroyRef)))
+      .pipe(
+        filter((event) => event instanceof NavigationEnd),
+        takeUntilDestroyed(inject(DestroyRef)),
+      )
       .subscribe(() => this.closeMenus());
   }
 
@@ -65,6 +70,13 @@ export class PlatformAdminShell {
   }
 
   protected logout(): void {
+    this.auth.platformAdminLogout().subscribe({
+      next: () => this.finishLogout(),
+      error: () => this.finishLogout(),
+    });
+  }
+
+  private finishLogout(): void {
     this.session.clearPlatformAdmin();
     this.access.clear();
     void this.router.navigate(['/administracion-flowdesk/iniciar-sesion']);

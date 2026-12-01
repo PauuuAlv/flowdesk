@@ -1,7 +1,7 @@
 <section class="settings-page">
   <header>
     <div>
-      <p class="eyebrow">Administración del tenant</p>
+      <p class="eyebrow">Administración de la empresa</p>
       <h1>Configuración de empresa</h1>
       <p>
         Define la identidad y los valores predeterminados que Flowdesk utilizará en tus documentos.
@@ -31,13 +31,37 @@
         </div>
         <div class="logo-editor">
           <div class="logo-preview">
-            @if (logoUrl()) { <img [src]="logoUrl()" alt="Logotipo de la empresa" /> }
-            @else { <span>{{ form.controls.name.value.charAt(0).toUpperCase() || 'E' }}</span> }
+            @if (logoUrl()) {
+              <img [src]="logoUrl()" alt="Logotipo de la empresa" />
+            } @else {
+              <span>{{ form.controls.name.value.charAt(0).toUpperCase() || 'E' }}</span>
+            }
           </div>
-          <div><strong>Logotipo de la empresa</strong><p>JPG, PNG o WebP. Máximo 5 MB. Se optimizará automáticamente.</p>
+          <div>
+            <strong>Logotipo de la empresa</strong>
+            <p>JPG, PNG o WebP. Máximo 5 MB. Se optimizará automáticamente.</p>
             @if (canUpdate) {
-              <div class="logo-actions"><label class="upload-button"><input type="file" accept="image/jpeg,image/png,image/webp" (change)="selectLogo($event)" />{{ uploadingLogo() ? 'Procesando…' : logoUrl() ? 'Cambiar imagen' : 'Subir imagen' }}</label>
-              @if (logoUrl()) { <button type="button" class="remove-logo" [disabled]="uploadingLogo()" (click)="removeLogo()">Eliminar</button> }</div>
+              <div class="logo-actions">
+                <label class="upload-button"
+                  ><input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    (change)="selectLogo($event)"
+                  />{{
+                    uploadingLogo() ? 'Procesando…' : logoUrl() ? 'Cambiar imagen' : 'Subir imagen'
+                  }}</label
+                >
+                @if (logoUrl()) {
+                  <button
+                    type="button"
+                    class="remove-logo"
+                    [disabled]="uploadingLogo()"
+                    (click)="removeLogo()"
+                  >
+                    Eliminar
+                  </button>
+                }
+              </div>
             }
           </div>
         </div>
@@ -58,8 +82,8 @@
             ><input formControlName="legal_name" placeholder="Ej: ArmSystem S.A. de C.V." /></label
           ><label
             ><span>RFC</span
-            ><input formControlName="tax_id" maxlength="20" placeholder="Ej: ARM010101AA1" /></label
-          >
+            ><input formControlName="tax_id" maxlength="20" placeholder="Ej: ARM010101AA1"
+          /></label>
         </div>
       </section>
       <section class="card">
@@ -107,8 +131,13 @@
         <div class="grid thirds">
           <label
             ><span>Moneda *</span
-            ><app-combobox formControlName="currency" [options]="currencyOptions" placeholder="Selecciona una moneda"
-            /><small class="hint">Predeterminada en oportunidades, cotizaciones y productos nuevos.</small></label
+            ><app-combobox
+              formControlName="currency"
+              [options]="currencyOptions"
+              placeholder="Selecciona una moneda"
+            /><small class="hint"
+              >Predeterminada en oportunidades, cotizaciones y productos nuevos.</small
+            ></label
           ><label
             ><span>IVA predeterminado *</span>
             <div class="suffix">
@@ -162,15 +191,20 @@
         <div>
           <h2 id="data-title">Importar y exportar información</h2>
           <p>
-            Respalda toda la información de la empresa en un ZIP con un CSV por módulo, o actualízala de forma masiva.
-            Las referencias usan datos legibles (correo del cliente, código del producto, nombre del pipeline, folio).
+            Respalda toda la información de la empresa en un ZIP con un CSV por módulo, o
+            actualízala de forma masiva. Las referencias usan datos legibles (correo del cliente,
+            código del producto, nombre del pipeline, folio).
           </p>
         </div>
       </div>
       <div class="data-all">
         <div>
           <strong>Toda la empresa</strong>
-          <small>Catálogos, productos, clientes, oportunidades, cotizaciones, proveedores, compras, inventario, cobranza, prospectos, contratos y tickets. Los CSV de solo exportación (entregas, kárdex y comisiones) se ignoran al importar.</small>
+          <small
+            >Catálogos, productos, clientes, oportunidades, cotizaciones, proveedores, compras,
+            inventario, cobranza, prospectos, contratos y tickets. Los CSV de solo exportación
+            (entregas, kárdex y comisiones) se ignoran al importar.</small
+          >
         </div>
         <app-data-transfer entity="all" [menu]="false" />
       </div>

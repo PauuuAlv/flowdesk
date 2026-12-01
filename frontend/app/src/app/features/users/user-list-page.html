@@ -26,13 +26,16 @@
     <label
       ><span>Estado</span
       ><app-multi-select
-        [options]="[{ value: 'active', label: 'Activos' }, { value: 'pending', label: 'Pendientes' }, { value: 'inactive', label: 'Inactivos' }]"
+        [options]="[
+          { value: 'active', label: 'Activos' },
+          { value: 'pending', label: 'Pendientes' },
+          { value: 'inactive', label: 'Inactivos' },
+        ]"
         [selected]="statusFilter()"
         ariaLabel="Estado"
         placeholder="Todos los estados"
         (selectedChange)="updateStatus($event)"
-      /></label
-    >
+    /></label>
     <label
       ><span>Rol</span
       ><app-multi-select
@@ -41,8 +44,7 @@
         ariaLabel="Rol"
         placeholder="Todos los roles"
         (selectedChange)="updateRoleFilter($event)"
-      /></label
-    >
+    /></label>
   </section>
 
   @if (errorMessage()) {
@@ -83,8 +85,7 @@
           <div class="identity">
             <span class="avatar">{{ user.full_name.charAt(0) }}</span>
             <div>
-              <strong>{{ user.full_name }}</strong
-              ><small>{{ user.email }}</small>
+              <strong>{{ user.full_name }}</strong><small>{{ user.email }}</small>
             </div>
           </div>
           <label class="role-select"
@@ -97,8 +98,7 @@
               [ariaLabel]="'Rol de ' + user.full_name"
               placeholder="Rol"
               (selected)="changeRole(user, $event, roleCombo)"
-          /></label
-          >
+          /></label>
           <span class="status" [class]="'status ' + user.status">{{
             statusLabel(user.status)
           }}</span>
@@ -106,10 +106,13 @@
             @if (user.status === 'pending' && canInvite) {
               <button type="button" (click)="resendInvitation(user)">Reenviar</button>
             }
-            @if (user.status === 'active' && canDeactivate) {
+            @if (user.status === 'active' && canDeactivate && !isSelf(user)) {
               <button class="danger-link" type="button" (click)="requestDeactivate(user)">
                 Desactivar
               </button>
+            }
+            @if (user.status === 'active' && isSelf(user)) {
+              <span>Cuenta actual</span>
             }
             @if (user.status === 'inactive' && canDeactivate) {
               <button type="button" (click)="reactivate(user)" [disabled]="processing()">

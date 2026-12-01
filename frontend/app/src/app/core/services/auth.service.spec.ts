@@ -5,7 +5,6 @@ import { TestBed } from '@angular/core/testing';
 import {
   ForgotPasswordRequest,
   LoginRequest,
-  RefreshRequest,
   RegisterRequest,
   ResetPasswordRequest,
 } from '../models/auth.models';
@@ -67,15 +66,13 @@ describe('AuthService', () => {
   });
 
   it('should request a new access token with the refresh token', () => {
-    const requestBody: RefreshRequest = { refresh_token: 'refresh-token' };
-
-    service.refresh(requestBody).subscribe((response) => {
+    service.refresh().subscribe((response) => {
       expect(response.access_token).toBe('new-access-token');
     });
 
     const request = httpController.expectOne('/api/auth/refresh');
     expect(request.request.method).toBe('POST');
-    expect(request.request.body).toEqual(requestBody);
+    expect(request.request.body).toEqual({});
     request.flush({
       access_token: 'new-access-token',
       refresh_token: 'refresh-token',
