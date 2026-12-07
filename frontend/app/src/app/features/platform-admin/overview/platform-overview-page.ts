@@ -48,7 +48,7 @@ export class PlatformOverviewPage {
     return new Intl.DateTimeFormat('es-MX', { dateStyle: 'medium' }).format(new Date(value));
   }
   protected status(value: string): string {
-    return { trial: 'Prueba', active: 'Activo', suspended: 'Suspendido', cancelled: 'Cancelado' }[
+    return { trial: 'Prueba', active: 'Activo', payment_pending: 'Pago pendiente', grace_period: 'Periodo de gracia', expired: 'Vencido', suspended: 'Suspendido', cancelled: 'Cancelado' }[
       value
     ] ?? value;
   }

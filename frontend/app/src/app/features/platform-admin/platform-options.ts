@@ -10,6 +10,9 @@ export const PLAN_OPTIONS: ComboOption[] = [
 export const SUBSCRIPTION_STATUS_OPTIONS: ComboOption[] = [
   { value: 'trial', label: 'Prueba' },
   { value: 'active', label: 'Activo' },
+  { value: 'payment_pending', label: 'Pago pendiente' },
+  { value: 'grace_period', label: 'Periodo de gracia' },
+  { value: 'expired', label: 'Vencido' },
   { value: 'suspended', label: 'Suspendido' },
   { value: 'cancelled', label: 'Cancelado' },
 ];

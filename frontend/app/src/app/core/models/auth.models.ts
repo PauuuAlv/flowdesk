@@ -85,7 +85,7 @@ export interface CreateTenantRequest {
 }
 
 export type SaaSPlanKey = 'basic' | 'professional' | 'enterprise';
-export type SubscriptionStatus = 'trial' | 'active' | 'suspended' | 'cancelled';
+export type SubscriptionStatus = 'trial' | 'active' | 'payment_pending' | 'grace_period' | 'expired' | 'suspended' | 'cancelled';
 export interface TenantUsage {
   users: number;
   active_users: number;
@@ -113,6 +113,10 @@ export interface TenantSaaS {
   billing_email: string | null;
   subscription_started_at: string;
   subscription_renews_at: string | null;
+  billing_cycle: 'monthly' | 'annual';
+  trial_ends_at: string | null;
+  grace_ends_at: string | null;
+  cancel_at_period_end: boolean;
   created_at: string;
 }
 export interface UpdateTenantSubscriptionRequest {
@@ -130,6 +134,9 @@ export interface SaaSPlan {
   max_products: number;
   tenant_count: number;
   features: string[];
+  monthly_price_mxn: number;
+  annual_price_mxn: number;
+  included_users: number;
 }
 
 export interface CreateTenantResponse {

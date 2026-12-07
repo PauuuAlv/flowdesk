@@ -36,6 +36,10 @@ class Tenant(BaseModel):
     max_products = Column(Integer, nullable=False, default=100)
     subscription_started_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
     subscription_renews_at = Column(DateTime(timezone=True), nullable=True)
+    billing_cycle = Column(String(20), nullable=False, default="monthly", server_default="monthly")
+    trial_ends_at = Column(DateTime(timezone=True), nullable=True)
+    grace_ends_at = Column(DateTime(timezone=True), nullable=True)
+    cancel_at_period_end = Column(Boolean, nullable=False, default=False, server_default="false")
     # Comisiones de vendedores: porcentaje por defecto y si se calcula sobre la
     # utilidad o sobre la venta (sin IVA) de cada operación.
     commission_rate = Column(Numeric(5, 2), nullable=False, default=10, server_default="10")

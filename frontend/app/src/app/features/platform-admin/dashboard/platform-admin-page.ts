@@ -237,7 +237,7 @@ export class PlatformAdminPage {
     return Math.min(100, Math.round((value / Math.max(1, limit)) * 100));
   }
   protected statusLabel(status: SubscriptionStatus) {
-    return { trial: 'Prueba', active: 'Activo', suspended: 'Suspendido', cancelled: 'Cancelado' }[
+    return { trial: 'Prueba', active: 'Activo', payment_pending: 'Pago pendiente', grace_period: 'Periodo de gracia', expired: 'Vencido', suspended: 'Suspendido', cancelled: 'Cancelado' }[
       status
     ];
   }

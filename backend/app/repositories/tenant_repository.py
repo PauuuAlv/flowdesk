@@ -12,6 +12,7 @@ from app.models.pipeline import Pipeline
 from app.models.opportunity_stage_history import OpportunityStageHistory
 from app.models.password_reset_token import PasswordResetToken
 from app.models.plan_change_request import PlanChangeRequest
+from app.models.subscription_payment import SubscriptionPayment
 from app.models.product import Product
 from app.models.product_catalog import Brand, MeasurementUnit, ProductCategory
 from app.models.quote import Quote, QuoteItem
@@ -28,8 +29,13 @@ class TenantRepository:
         return db.query(Tenant).filter(Tenant.id == tenant_id).first()
 
     def is_active(self, db: Session, tenant_id: uuid.UUID) -> bool:
-        active = db.query(Tenant.is_active).filter(Tenant.id == tenant_id).scalar()
-        return bool(active)
+        tenant = db.query(Tenant).filter(Tenant.id == tenant_id).first()
+        if not tenant:
+            return False
+        from app.services.subscriptions import refresh_subscription_state
+        if refresh_subscription_state(tenant):
+            db.commit()
+        return bool(tenant.is_active)
 
     def create(self, db: Session, name: str, slug: str, **values) -> Tenant:
         tenant = Tenant(name=name, slug=slug, is_active=True, **values)
@@ -44,7 +50,7 @@ class TenantRepository:
         models = (
             Activity, Quote, OpportunityStageHistory, Opportunity, OpportunityStage,
             Pipeline, Client, Product, Brand, ProductCategory, MeasurementUnit,
-            PlanChangeRequest, User, Role,
+            PlanChangeRequest, SubscriptionPayment, User, Role,
         )
         counts = {
             model.__tablename__: db.query(func.count()).select_from(model).filter(model.tenant_id == tenant_id).scalar() or 0
@@ -74,6 +80,7 @@ class TenantRepository:
         db.execute(delete(ProductCategory).where(ProductCategory.tenant_id == tenant_id))
         db.execute(delete(MeasurementUnit).where(MeasurementUnit.tenant_id == tenant_id))
         db.execute(delete(PlanChangeRequest).where(PlanChangeRequest.tenant_id == tenant_id))
+        db.execute(delete(SubscriptionPayment).where(SubscriptionPayment.tenant_id == tenant_id))
         db.execute(delete(PasswordResetToken).where(PasswordResetToken.tenant_id == tenant_id))
         # Usuarios se referencian entre sí (invited_by_user_id): se limpia primero.
         db.execute(

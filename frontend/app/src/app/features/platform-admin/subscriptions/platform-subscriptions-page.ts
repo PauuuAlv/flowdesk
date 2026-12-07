@@ -44,7 +44,7 @@ export class PlatformSubscriptionsPage {
     });
   }
   protected inputDate(value: string | null): string { return value?.slice(0, 10) ?? ''; }
-  protected status(value: string): string { return {trial:'Prueba',active:'Activo',suspended:'Suspendido',cancelled:'Cancelado'}[value] ?? value; }
+  protected status(value: string): string { return {trial:'Prueba',active:'Activo',payment_pending:'Pago pendiente',grace_period:'Periodo de gracia',expired:'Vencido',suspended:'Suspendido',cancelled:'Cancelado'}[value] ?? value; }
   protected planName(value: string): string { return {basic:'Básico',professional:'Profesional',enterprise:'Empresarial'}[value] ?? value; }
   protected resolve(request: PlanChangeRequest, status: 'approved'|'rejected'): void {
     if (!this.access.canManage()) return;

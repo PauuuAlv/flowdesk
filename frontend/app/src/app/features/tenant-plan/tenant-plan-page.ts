@@ -20,6 +20,8 @@ export class TenantPlanPage {
   protected readonly data = signal<TenantPlan | null>(null);
   protected readonly loading = signal(true);
   protected readonly sending = signal(false);
+  protected readonly paying = signal(false);
+  protected readonly billingCycle = signal<'monthly' | 'annual'>('monthly');
   protected readonly error = signal('');
   protected readonly success = signal('');
   protected readonly canRequest = this.session.getUser()?.role === 'admin';
@@ -40,7 +42,26 @@ export class TenantPlanPage {
   protected percent(value: number, limit: number): number { return Math.min(100, Math.round(value / Math.max(1, limit) * 100)); }
   protected number(value: number): string { return new Intl.NumberFormat('es-MX').format(value); }
   protected date(value: string | null): string { return value ? new Intl.DateTimeFormat('es-MX',{dateStyle:'long'}).format(new Date(value)) : 'Sin fecha definida'; }
-  protected status(value: string): string { return {trial:'Prueba',active:'Activo',suspended:'Suspendido',cancelled:'Cancelado'}[value] ?? value; }
+  protected status(value: string): string { return {trial:'Prueba',active:'Activo',payment_pending:'Pago pendiente',grace_period:'Periodo de gracia',expired:'Vencido',suspended:'Suspendido',cancelled:'Cancelado'}[value] ?? value; }
+  protected money(cents: number): string { return new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN',maximumFractionDigits:0}).format(cents/100); }
+  protected cycleLabel(value: string): string { return value === 'annual' ? 'Anual' : 'Mensual'; }
+  protected price(plan: TenantPlan['plans'][number]): number { return this.billingCycle() === 'annual' ? plan.annual_price_mxn : plan.monthly_price_mxn; }
+  protected simulate(planKey: SaaSPlanKey, result: 'approved' | 'declined'): void {
+    if (this.paying()) return;
+    this.paying.set(true); this.error.set(''); this.success.set('');
+    this.service.simulatePayment(planKey, this.billingCycle(), result).subscribe({
+      next: () => { this.success.set(result === 'approved' ? 'Pago simulado aprobado. La suscripción quedó activa.' : 'El pago fue rechazado y comenzó el periodo de gracia.'); this.paying.set(false); this.load(); },
+      error: () => { this.error.set('No fue posible completar la simulación del pago.'); this.paying.set(false); },
+    });
+  }
+  protected checkout(planKey: SaaSPlanKey): void {
+    if (this.paying()) return;
+    this.paying.set(true); this.error.set(''); this.success.set('');
+    this.service.createCheckout(planKey, this.billingCycle()).subscribe({
+      next: (checkout) => { window.location.assign(checkout.checkout_url); },
+      error: (response) => { this.error.set(response.status === 503 ? 'Mercado Pago todavía no está configurado o no está disponible.' : 'No fue posible iniciar el pago.'); this.paying.set(false); },
+    });
+  }
   protected planName(key: string): string { return this.data()?.plans.find((x) => x.key === key)?.name ?? key; }
   protected selectPlan(key: SaaSPlanKey): void { this.form.controls.requested_plan_key.setValue(key); document.getElementById('solicitar-plan')?.scrollIntoView({behavior:'smooth'}); }
   protected submit(): void {
@@ -52,5 +73,5 @@ export class TenantPlanPage {
       error: (response) => { this.error.set(response.status===409?'Ya existe una solicitud pendiente o seleccionaste tu plan actual.':'No fue posible enviar la solicitud.'); this.sending.set(false); },
     });
   }
-  private load(): void { this.service.get().subscribe({next:(x)=>{this.data.set(x);this.loading.set(false)},error:()=>{this.error.set('No fue posible consultar el plan de tu empresa.');this.loading.set(false)}}); }
+  private load(): void { this.service.get().subscribe({next:(x)=>{this.data.set(x);this.billingCycle.set(x.billing_cycle);this.loading.set(false)},error:()=>{this.error.set('No fue posible consultar el plan de tu empresa.');this.loading.set(false)}}); }
 }

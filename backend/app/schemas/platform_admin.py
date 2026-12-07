@@ -8,7 +8,7 @@ from pydantic import BaseModel, EmailStr, Field, field_validator
 from app.schemas.validators import validate_password_strength
 
 PlanKey = Literal["basic", "professional", "enterprise"]
-SubscriptionStatus = Literal["trial", "active", "suspended", "cancelled"]
+SubscriptionStatus = Literal["trial", "active", "payment_pending", "grace_period", "expired", "suspended", "cancelled"]
 # 'superadmin' | 'operator' | 'viewer' para roles por defecto, 'custom' si no.
 PlatformRoleKey = Literal["superadmin", "operator", "viewer", "custom"]
 
@@ -189,6 +189,10 @@ class TenantSaaSResponse(BaseModel):
     billing_email: str | None
     subscription_started_at: datetime
     subscription_renews_at: datetime | None
+    billing_cycle: Literal["monthly", "annual"]
+    trial_ends_at: datetime | None
+    grace_ends_at: datetime | None
+    cancel_at_period_end: bool
     created_at: datetime
 
 
@@ -232,3 +236,6 @@ class SaaSPlanResponse(BaseModel):
     max_products: int
     tenant_count: int
     features: list[str]
+    monthly_price_mxn: int
+    annual_price_mxn: int
+    included_users: int

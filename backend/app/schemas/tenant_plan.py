@@ -19,6 +19,20 @@ class TenantPlanOption(BaseModel):
     max_clients: int
     max_products: int
     features: list[str]
+    monthly_price_mxn: int
+    annual_price_mxn: int
+    included_users: int
+
+
+class SubscriptionPaymentResponse(BaseModel):
+    id: str
+    plan_key: PlanKey
+    billing_cycle: Literal["monthly", "annual"]
+    amount_mxn: int
+    status: Literal["pending", "paid", "failed"]
+    provider: str
+    paid_at: datetime | None
+    created_at: datetime
 
 
 class PlanChangeRequestResponse(BaseModel):
@@ -41,12 +55,19 @@ class TenantPlanResponse(BaseModel):
     subscription_started_at: datetime
     subscription_renews_at: datetime | None
     billing_email: str | None
+    billing_cycle: Literal["monthly", "annual"]
+    trial_ends_at: datetime | None
+    grace_ends_at: datetime | None
+    cancel_at_period_end: bool
     max_users: int
     max_clients: int
     max_products: int
     usage: TenantPlanUsage
     plans: list[TenantPlanOption]
     current_request: PlanChangeRequestResponse | None
+    recent_payments: list[SubscriptionPaymentResponse]
+    payment_provider_enabled: bool
+    payment_simulation_enabled: bool
 
 
 class CreatePlanChangeRequest(BaseModel):
@@ -61,3 +82,20 @@ class CreatePlanChangeRequest(BaseModel):
 
 class ResolvePlanChangeRequest(BaseModel):
     status: Literal["approved", "rejected"]
+
+
+class SimulateSubscriptionPayment(BaseModel):
+    plan_key: PlanKey
+    billing_cycle: Literal["monthly", "annual"] = "monthly"
+    result: Literal["approved", "declined"] = "approved"
+
+
+class CreateCheckoutRequest(BaseModel):
+    plan_key: PlanKey
+    billing_cycle: Literal["monthly", "annual"] = "monthly"
+
+
+class CheckoutResponse(BaseModel):
+    payment_id: str
+    checkout_url: str
+    provider: Literal["mercado_pago"] = "mercado_pago"

@@ -43,6 +43,14 @@ class Settings(BaseSettings):
     RESEND_API_KEY: str | None = None
     RESEND_API_URL: str = "https://api.resend.com/emails"
 
+    # Cobro de suscripciones SaaS con Checkout Pro. Las credenciales se crean
+    # en "Tus integraciones" de Mercado Pago y nunca se envían al frontend.
+    MERCADO_PAGO_ACCESS_TOKEN: str | None = None
+    MERCADO_PAGO_WEBHOOK_SECRET: str | None = None
+    MERCADO_PAGO_WEBHOOK_URL: str | None = None
+    MERCADO_PAGO_API_URL: str = "https://api.mercadopago.com"
+    PAYMENT_SIMULATION_ENABLED: bool = True
+
     # Archivos locales en desarrollo. En producción este servicio puede
     # sustituirse por un adaptador S3/R2 sin guardar binarios en PostgreSQL.
     MEDIA_ROOT: str = "/app/storage"

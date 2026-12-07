@@ -66,12 +66,13 @@ from app.services import audit_queries
 from app.services.audit_report import MAX_REPORT_ROWS, build_audit_pdf, resolve_timezone
 from app.services.email import EmailService, get_email_service
 from app.services.platform_access import count_active_superadmins
+from app.services.subscriptions import initialize_trial
 
 router = APIRouter()
 logger = logging.getLogger("flowdesk.platform_admin")
 
 # Estados de suscripción con los que la empresa puede operar.
-ACTIVE_SUBSCRIPTION_STATUSES = ("trial", "active")
+ACTIVE_SUBSCRIPTION_STATUSES = ("trial", "active", "payment_pending", "grace_period")
 
 
 def _serialize_tenant(db: Session, tenant: Tenant) -> TenantSaaSResponse:
@@ -112,6 +113,10 @@ def _serialize_tenant(db: Session, tenant: Tenant) -> TenantSaaSResponse:
         billing_email=tenant.billing_email,
         subscription_started_at=tenant.subscription_started_at,
         subscription_renews_at=tenant.subscription_renews_at,
+        billing_cycle=tenant.billing_cycle,
+        trial_ends_at=tenant.trial_ends_at,
+        grace_ends_at=tenant.grace_ends_at,
+        cancel_at_period_end=tenant.cancel_at_period_end,
         created_at=tenant.created_at,
     )
 
@@ -536,8 +541,9 @@ def create_tenant(
         subscription_status="trial", max_users=plan["max_users"],
         max_clients=plan["max_clients"], max_products=plan["max_products"],
         billing_email=payload.admin_email,
-        subscription_renews_at=datetime.now(timezone.utc) + timedelta(days=30),
+        subscription_renews_at=None,
     )
+    initialize_trial(tenant)
     # Cada empresa nueva recibe SUS PROPIOS roles por defecto: Administrador, Miembro y Visor.
     default_roles = create_default_roles(db, tenant.id)
     create_opportunity_stage_templates(db, tenant.id)
@@ -727,6 +733,9 @@ def list_plans(
             max_products=value["max_products"],
             tenant_count=counts.get(key, 0),
             features=value["features"],
+            monthly_price_mxn=value["monthly_price_mxn"],
+            annual_price_mxn=value["annual_price_mxn"],
+            included_users=value["included_users"],
         )
         for key, value in PLAN_TEMPLATES.items()
     ]

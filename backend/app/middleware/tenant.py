@@ -17,6 +17,7 @@ PUBLIC_PATHS = {
     "/api/auth/register",
     "/api/auth/forgot-password",
     "/api/auth/reset-password",
+    "/api/tenant-plan/webhooks/mercado-pago",
 }
 
 

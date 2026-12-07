@@ -105,7 +105,7 @@ export class PlatformTenantDetailPage {
       : 'Sin fecha definida';
   }
   protected status(value: string): string {
-    return { trial: 'Prueba', active: 'Activo', suspended: 'Suspendido', cancelled: 'Cancelado' }[
+    return { trial: 'Prueba', active: 'Activo', payment_pending: 'Pago pendiente', grace_period: 'Periodo de gracia', expired: 'Vencido', suspended: 'Suspendido', cancelled: 'Cancelado' }[
       value
     ] ?? value;
   }
