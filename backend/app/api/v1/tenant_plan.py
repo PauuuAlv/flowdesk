@@ -199,12 +199,76 @@ def get_subscription_payment(
     ).first()
     if not payment:
         raise HTTPException(status_code=404, detail="Subscription payment not found")
+    if payment.status == "pending" and payment.provider == "mercado_pago" and payment.provider_reference:
+        try:
+            provider_order = get_order(payment.provider_reference)
+            _apply_mercado_pago_order(
+                db=db,
+                payment=payment,
+                provider_order=provider_order,
+                provider_order_id=payment.provider_reference,
+            )
+        except MercadoPagoError:
+            # La consulta de estado no debe dejar de responder si el proveedor
+            # está temporalmente indisponible; el webhook podrá reintentarlo.
+            pass
     return SubscriptionPaymentResponse(
         id=str(payment.id), plan_key=payment.plan_key,
         billing_cycle=payment.billing_cycle, amount_mxn=payment.amount_mxn,
         status=payment.status, provider=payment.provider,
         paid_at=payment.paid_at, created_at=payment.created_at,
     )
+
+
+def _apply_mercado_pago_order(
+    *,
+    db: Session,
+    payment: SubscriptionPayment,
+    provider_order: dict,
+    provider_order_id: str,
+) -> None:
+    expected = Decimal(payment.amount_mxn) / Decimal(100)
+    order_total = Decimal(str(provider_order.get("total_amount", "0")))
+    if provider_order.get("currency") != "MXN" or order_total != expected:
+        raise HTTPException(status_code=409, detail="Payment amount does not match")
+    if payment.status == "paid":
+        return
+    tenant = db.query(Tenant).filter(Tenant.id == payment.tenant_id).first()
+    if not tenant:
+        raise HTTPException(status_code=404, detail="Tenant not found")
+    provider_status = provider_order.get("status")
+    status_detail = str(provider_order.get("status_detail") or provider_status or "unknown")
+    payment.provider_reference = str(provider_order.get("id") or provider_order_id)
+    if provider_status == "processed" and status_detail == "accredited":
+        paid_total = Decimal(str(provider_order.get("total_paid_amount", "0")))
+        if paid_total != expected:
+            raise HTTPException(status_code=409, detail="Paid amount does not match")
+        payment.status = "paid"; payment.paid_at = utcnow(); payment.failure_reason = None
+        activate_subscription(tenant, payment.plan_key, payment.billing_cycle, payment.paid_at)
+    elif provider_status in {"failed", "cancelled", "expired", "refunded"}:
+        payment.status = "failed"; payment.failure_reason = status_detail
+        now = utcnow()
+        has_valid_subscription = (
+            tenant.subscription_status == "active"
+            and tenant.subscription_renews_at
+            and tenant.subscription_renews_at > now
+        )
+        has_valid_trial = (
+            tenant.subscription_status == "trial"
+            and tenant.trial_ends_at
+            and tenant.trial_ends_at > now
+        )
+        if not has_valid_subscription and not has_valid_trial:
+            tenant.subscription_status = "grace_period"
+            tenant.grace_ends_at = now + timedelta(days=GRACE_DAYS)
+            tenant.is_active = True
+    db.add(PlatformAuditLog(
+        tenant_id=tenant.id, action="subscription.payment_updated",
+        description=f"Mercado Pago actualizó el cobro de {tenant.name}: {provider_status}.",
+        details={"payment_id": str(payment.id), "provider_order_id": provider_order_id,
+                 "provider_status": provider_status},
+    ))
+    db.commit()
 
 
 @router.post("/webhooks/mercado-pago", status_code=status.HTTP_200_OK)
@@ -235,48 +299,14 @@ def mercado_pago_webhook(
         payment = None
     if not payment or payment.provider != "mercado_pago":
         raise HTTPException(status_code=404, detail="Subscription payment not found")
-    expected = Decimal(payment.amount_mxn) / Decimal(100)
-    order_total = Decimal(str(provider_order.get("total_amount", "0")))
-    if provider_order.get("currency") != "MXN" or order_total != expected:
-        raise HTTPException(status_code=409, detail="Payment amount does not match")
     if payment.status == "paid":
         return {"received": True}
-    tenant = db.query(Tenant).filter(Tenant.id == payment.tenant_id).first()
-    if not tenant:
-        raise HTTPException(status_code=404, detail="Tenant not found")
-    provider_status = provider_order.get("status")
-    status_detail = str(provider_order.get("status_detail") or provider_status or "unknown")
-    payment.provider_reference = str(provider_order.get("id") or data_id)
-    if provider_status == "processed" and status_detail == "accredited":
-        paid_total = Decimal(str(provider_order.get("total_paid_amount", "0")))
-        if paid_total != expected:
-            raise HTTPException(status_code=409, detail="Paid amount does not match")
-        payment.status = "paid"; payment.paid_at = utcnow(); payment.failure_reason = None
-        activate_subscription(tenant, payment.plan_key, payment.billing_cycle, payment.paid_at)
-    elif provider_status in {"failed", "cancelled", "expired", "refunded"}:
-        payment.status = "failed"; payment.failure_reason = status_detail
-        now = utcnow()
-        has_valid_subscription = (
-            tenant.subscription_status == "active"
-            and tenant.subscription_renews_at
-            and tenant.subscription_renews_at > now
-        )
-        has_valid_trial = (
-            tenant.subscription_status == "trial"
-            and tenant.trial_ends_at
-            and tenant.trial_ends_at > now
-        )
-        if not has_valid_subscription and not has_valid_trial:
-            tenant.subscription_status = "grace_period"
-            tenant.grace_ends_at = now + timedelta(days=GRACE_DAYS)
-            tenant.is_active = True
-    db.add(PlatformAuditLog(
-        tenant_id=tenant.id, action="subscription.payment_updated",
-        description=f"Mercado Pago actualizó el cobro de {tenant.name}: {provider_status}.",
-        details={"payment_id": str(payment.id), "provider_order_id": data_id,
-                 "provider_status": provider_status},
-    ))
-    db.commit()
+    _apply_mercado_pago_order(
+        db=db,
+        payment=payment,
+        provider_order=provider_order,
+        provider_order_id=data_id,
+    )
     return {"received": True}
 
 
