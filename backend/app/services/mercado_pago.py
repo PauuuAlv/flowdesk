@@ -52,7 +52,7 @@ def create_order(*, payment_id: str, plan_name: str, billing_cycle: str, amount_
     payload = {
         "type": "online",
         "processing_mode": "manual",
-        "capture_mode": "automatic_async",
+        "capture_mode": "automatic",
         "total_amount": amount,
         "external_reference": payment_id,
         "description": f"Flowdesk {plan_name} - suscripción {cycle}",

@@ -38,6 +38,7 @@ class MercadoPagoOrderTests(unittest.TestCase):
         self.assertEqual((method, path), ("POST", "/v1/orders"))
         self.assertEqual(payload["type"], "online")
         self.assertEqual(payload["processing_mode"], "manual")
+        self.assertEqual(payload["capture_mode"], "automatic")
         self.assertEqual(payload["total_amount"], "2499.00")
         self.assertEqual(payload["items"][0]["unit_price"], "2499.00")
         self.assertNotIn("payer", payload)
