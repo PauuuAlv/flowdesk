@@ -66,9 +66,9 @@ def create_order(*, payment_id: str, plan_name: str, billing_cycle: str, amount_
         "config": {
             "statement_descriptor": "FLOWDESK",
             "online": {
-                "success_url": f"{settings.FRONTEND_URL}/panel/configuracion/plan?pago=aprobado",
-                "pending_url": f"{settings.FRONTEND_URL}/panel/configuracion/plan?pago=pendiente",
-                "failure_url": f"{settings.FRONTEND_URL}/panel/configuracion/plan?pago=rechazado",
+                "success_url": f"{settings.FRONTEND_URL}/panel/configuracion/plan/resultado?pago=aprobado&referencia={payment_id}",
+                "pending_url": f"{settings.FRONTEND_URL}/panel/configuracion/plan/resultado?pago=pendiente&referencia={payment_id}",
+                "failure_url": f"{settings.FRONTEND_URL}/panel/configuracion/plan/resultado?pago=rechazado&referencia={payment_id}",
                 "auto_return": "approved",
             },
         },

@@ -42,6 +42,10 @@ class MercadoPagoOrderTests(unittest.TestCase):
         self.assertEqual(payload["total_amount"], "2499.00")
         self.assertEqual(payload["items"][0]["unit_price"], "2499.00")
         self.assertEqual(payload["config"]["online"]["auto_return"], "approved")
+        self.assertIn("/panel/configuracion/plan/resultado?pago=aprobado", payload["config"]["online"]["success_url"])
+        self.assertIn("referencia=3d17ae4e-100f-4a84-981b-123456789abc", payload["config"]["online"]["success_url"])
+        self.assertIn("pago=pendiente", payload["config"]["online"]["pending_url"])
+        self.assertIn("pago=rechazado", payload["config"]["online"]["failure_url"])
         self.assertTrue(request_mock.call_args.kwargs["idempotency_key"])
 
     def test_webhook_signature_matches_mercado_pago_manifest(self):

@@ -19,6 +19,8 @@ import {
   UserMeResponse,
   TenantSaaS,
   SaaSPlan,
+  SaaSPlanKey,
+  UpdateSaaSPlanRequest,
   PlatformAdminMe,
   UpdateTenantSubscriptionRequest,
 } from '../models/auth.models';
@@ -104,6 +106,10 @@ export class AuthService {
 
   listSaaSPlans(): Observable<SaaSPlan[]> {
     return this.http.get<SaaSPlan[]>('/api/platform-admin/plans');
+  }
+
+  updateSaaSPlan(planKey: SaaSPlanKey, request: UpdateSaaSPlanRequest): Observable<SaaSPlan> {
+    return this.http.patch<SaaSPlan>(`/api/platform-admin/plans/${planKey}`, request);
   }
 
   listSubscriptionRequests(): Observable<PlanChangeRequest[]> {

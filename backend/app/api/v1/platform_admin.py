@@ -19,6 +19,7 @@ from app.models.platform_audit import PlatformAuditLog
 from app.models.platform_admin import PlatformAdmin
 from app.models.platform_role import PlatformRole
 from app.models.plan_change_request import PlanChangeRequest
+from app.models.saas_plan import SaaSPlanConfiguration
 from app.models.tenant import Tenant
 from app.core.permissions import ADMIN_ROLE_KEY
 from app.core.platform_permissions import SUPERADMIN_ROLE_KEY
@@ -37,6 +38,7 @@ from app.schemas.platform_admin import (
     UpdateTenantStatusRequest,
     UpdateTenantSubscriptionRequest,
     SaaSPlanResponse,
+    UpdateSaaSPlanRequest,
     PlatformAdminMeResponse,
     InvitePlatformMemberRequest,
     PlatformMemberResponse,
@@ -67,6 +69,7 @@ from app.services.audit_report import MAX_REPORT_ROWS, build_audit_pdf, resolve_
 from app.services.email import EmailService, get_email_service
 from app.services.platform_access import count_active_superadmins
 from app.services.subscriptions import initialize_trial
+from app.services.plan_catalog import update_plan_cache
 
 router = APIRouter()
 logger = logging.getLogger("flowdesk.platform_admin")
@@ -536,6 +539,8 @@ def create_tenant(
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Slug already in use")
 
     plan = get_plan(payload.plan_key)
+    if not plan["is_active"]:
+        raise HTTPException(status_code=409, detail="El plan seleccionado no está disponible para nuevas empresas")
     tenant = tenant_repo.create(
         db, name=payload.name, slug=payload.slug, plan_key=payload.plan_key,
         subscription_status="trial", max_users=plan["max_users"],
@@ -736,9 +741,49 @@ def list_plans(
             monthly_price_mxn=value["monthly_price_mxn"],
             annual_price_mxn=value["annual_price_mxn"],
             included_users=value["included_users"],
+            is_active=value["is_active"],
         )
         for key, value in PLAN_TEMPLATES.items()
     ]
+
+
+@router.patch("/plans/{plan_key}", response_model=SaaSPlanResponse)
+def update_plan(
+    plan_key: str,
+    payload: UpdateSaaSPlanRequest,
+    db: Session = Depends(get_db),
+    admin=Depends(require_platform_permission("platform.plans.update")),
+):
+    item = db.query(SaaSPlanConfiguration).filter(SaaSPlanConfiguration.key == plan_key).first()
+    if not item:
+        raise HTTPException(status_code=404, detail="Plan not found")
+    before = {
+        "name": item.name, "monthly_price_mxn": item.monthly_price_mxn,
+        "annual_price_mxn": item.annual_price_mxn, "included_users": item.included_users,
+        "max_users": item.max_users, "max_clients": item.max_clients,
+        "max_products": item.max_products, "features": item.features, "is_active": item.is_active,
+    }
+    for field, value in payload.model_dump().items():
+        setattr(item, field, value)
+    db.add(PlatformAuditLog(
+        platform_admin_id=admin.id,
+        action="plan.updated",
+        description=f"Se actualizó la configuración del plan {item.name}.",
+        details={"plan_key": item.key, "before": before, "after": payload.model_dump()},
+        entity="saas_plan_configurations",
+        entity_id=item.key,
+    ))
+    db.commit(); db.refresh(item)
+    update_plan_cache(item)
+    tenant_count = db.query(func.count(Tenant.id)).filter(Tenant.plan_key == item.key).scalar() or 0
+    return SaaSPlanResponse(
+        key=item.key, name=item.name, max_users=item.max_users,
+        max_clients=item.max_clients, max_products=item.max_products,
+        tenant_count=tenant_count, features=item.features,
+        monthly_price_mxn=item.monthly_price_mxn,
+        annual_price_mxn=item.annual_price_mxn,
+        included_users=item.included_users, is_active=item.is_active,
+    )
 
 
 @router.get("/audit", response_model=AuditPageResponse)

@@ -137,6 +137,19 @@ export interface SaaSPlan {
   monthly_price_mxn: number;
   annual_price_mxn: number;
   included_users: number;
+  is_active: boolean;
+}
+
+export interface UpdateSaaSPlanRequest {
+  name: string;
+  monthly_price_mxn: number;
+  annual_price_mxn: number;
+  included_users: number;
+  max_users: number;
+  max_clients: number;
+  max_products: number;
+  features: string[];
+  is_active: boolean;
 }
 
 export interface CreateTenantResponse {

@@ -43,6 +43,7 @@ export class App {
       ['/panel/configuracion/marcas', 'Marcas | Flowdesk'],
       ['/panel/configuracion/categorias', 'Categorías | Flowdesk'],
       ['/panel/configuracion/empresa', 'Configuración de empresa | Flowdesk'],
+      ['/panel/configuracion/plan/resultado', 'Resultado del pago | Flowdesk'],
       ['/panel/configuracion/plan', 'Plan y uso | Flowdesk'],
       ['/panel/ordenes-compra', 'Órdenes de compra | Flowdesk'],
       ['/panel/cuentas-por-cobrar', 'Cuentas por cobrar | Flowdesk'],

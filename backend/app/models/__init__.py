@@ -18,6 +18,7 @@ from app.models.product import Product
 from app.models.product_catalog import Brand, MeasurementUnit, ProductCategory
 from app.models.plan_change_request import PlanChangeRequest
 from app.models.subscription_payment import SubscriptionPayment
+from app.models.saas_plan import SaaSPlanConfiguration
 from app.models.notification import Notification
 from app.models.push_subscription import PushSubscription
 from app.models.supplier import Supplier, SupplierProduct
@@ -57,6 +58,7 @@ __all__ = [
     "MeasurementUnit",
     "PlanChangeRequest",
     "SubscriptionPayment",
+    "SaaSPlanConfiguration",
     "Notification",
     "PushSubscription",
     "Supplier",

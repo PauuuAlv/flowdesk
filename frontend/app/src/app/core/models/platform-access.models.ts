@@ -6,6 +6,7 @@ export const PLATFORM_PERMISSIONS = {
   tenantsUpdate: 'platform.tenants.update',
   tenantsDelete: 'platform.tenants.delete',
   plansView: 'platform.plans.view',
+  plansUpdate: 'platform.plans.update',
   subscriptionsView: 'platform.subscriptions.view',
   subscriptionsResolve: 'platform.subscriptions.resolve',
   auditView: 'platform.audit.view',
@@ -46,7 +47,10 @@ export const PLATFORM_PERMISSION_MODULES: ReadonlyArray<PlatformPermissionModule
   },
   {
     key: 'plans', label: 'Planes', description: 'Catálogo de planes y empresas por plan.',
-    permissions: [{ code: P.plansView, label: 'Ver' }],
+    permissions: [
+      { code: P.plansView, label: 'Ver' },
+      { code: P.plansUpdate, label: 'Editar' },
+    ],
   },
   {
     key: 'subscriptions', label: 'Suscripciones', description: 'Solicitudes de cambio de plan de las empresas.',

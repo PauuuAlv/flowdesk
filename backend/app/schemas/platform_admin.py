@@ -3,7 +3,7 @@ import uuid
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, EmailStr, Field, field_validator
+from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
 
 from app.schemas.validators import validate_password_strength
 
@@ -239,3 +239,26 @@ class SaaSPlanResponse(BaseModel):
     monthly_price_mxn: int
     annual_price_mxn: int
     included_users: int
+    is_active: bool
+
+
+class UpdateSaaSPlanRequest(BaseModel):
+    name: str = Field(min_length=2, max_length=80)
+    monthly_price_mxn: int = Field(ge=0, le=100_000_000)
+    annual_price_mxn: int = Field(ge=0, le=1_000_000_000)
+    included_users: int = Field(ge=1, le=100_000)
+    max_users: int = Field(ge=1, le=100_000)
+    max_clients: int = Field(ge=1, le=10_000_000)
+    max_products: int = Field(ge=1, le=10_000_000)
+    features: list[str] = Field(min_length=1, max_length=30)
+    is_active: bool
+
+    @model_validator(mode="after")
+    def validate_plan(self):
+        self.name = self.name.strip()
+        self.features = [feature.strip() for feature in self.features if feature.strip()]
+        if len(self.name) < 2 or not self.features:
+            raise ValueError("El nombre y las funciones del plan son obligatorios")
+        if self.included_users > self.max_users:
+            raise ValueError("Los usuarios incluidos no pueden superar el límite de usuarios")
+        return self

@@ -10,6 +10,7 @@ export interface TenantPlanOption {
   monthly_price_mxn: number;
   annual_price_mxn: number;
   included_users: number;
+  is_active: boolean;
 }
 export interface SubscriptionPayment {
   id: string;

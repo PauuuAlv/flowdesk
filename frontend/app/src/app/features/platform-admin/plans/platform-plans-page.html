@@ -1,15 +1,34 @@
 <section class="page">
-  <header><p>CATÁLOGO SAAS</p><h1>Planes</h1><span>Consulta la capacidad y las funciones disponibles en cada plan de Flowdesk.</span></header>
-  @if (error()) { <div class="error">{{ error() }}</div> }
+  <header><p>ADMINISTRACIÓN SAAS</p><h1>Planes</h1><span>Administra precios, capacidad, funciones y disponibilidad para nuevas contrataciones.</span></header>
+  @if (error()) { <div class="message error">{{ error() }}</div> }
+  @if (success()) { <div class="message success">{{ success() }}</div> }
   @if (loading()) { <div class="empty">Cargando planes…</div> } @else {
     <div class="plans">@for (plan of plans(); track plan.key) {
-      <article [class.featured]="plan.key === 'professional'">
-        @if (plan.key === 'professional') { <small class="recommended">MÁS UTILIZADO</small> }
-        <h2>{{ plan.name }}</h2><p>{{ plan.tenant_count }} empresas utilizan este plan</p>
-        <div class="limits"><span><b>{{ number(plan.max_users) }}</b> usuarios</span><span><b>{{ number(plan.max_clients) }}</b> clientes</span><span><b>{{ number(plan.max_products) }}</b> productos</span></div>
+      <article [class.featured]="plan.key === 'professional'" [class.inactive]="!plan.is_active">
+        <div class="plan-heading"><div><small [class.active]="plan.is_active">{{ plan.is_active ? 'DISPONIBLE' : 'NO DISPONIBLE' }}</small><h2>{{ plan.name }}</h2></div>@if (canUpdate()) { <button class="edit" type="button" (click)="edit(plan)">Editar</button> }</div>
+        <p>{{ plan.tenant_count }} empresas utilizan este plan</p>
+        <div class="prices"><span><b>{{ money(plan.monthly_price_mxn) }}</b> al mes</span><span><b>{{ money(plan.annual_price_mxn) }}</b> al año</span></div>
+        <div class="limits"><span><b>{{ number(plan.included_users) }}</b> usuarios incluidos</span><span><b>{{ number(plan.max_users) }}</b> usuarios máximos</span><span><b>{{ number(plan.max_clients) }}</b> clientes</span><span><b>{{ number(plan.max_products) }}</b> productos</span></div>
         <h3>Incluye</h3><ul>@for (feature of plan.features; track feature) { <li>✓ {{ feature }}</li> }</ul>
         <footer><span>Clave interna</span><code>{{ plan.key }}</code></footer>
       </article>
     }</div>
+  }
+  @if (editing(); as planKey) {
+    <form id="editar-plan" class="editor" [formGroup]="form" (ngSubmit)="save()">
+      <div class="editor-heading"><div><small>CONFIGURACIÓN GLOBAL</small><h2>Editar {{ form.controls.name.value }}</h2></div><code>{{ planKey }}</code></div>
+      <div class="fields">
+        <label>Nombre del plan<input formControlName="name" maxlength="80" /></label>
+        <label>Precio mensual (MXN)<input type="number" min="0" step="1" formControlName="monthly_price" /></label>
+        <label>Precio anual (MXN)<input type="number" min="0" step="1" formControlName="annual_price" /></label>
+        <label>Usuarios incluidos<input type="number" min="1" formControlName="included_users" /></label>
+        <label>Máximo de usuarios<input type="number" min="1" formControlName="max_users" /></label>
+        <label>Máximo de clientes<input type="number" min="1" formControlName="max_clients" /></label>
+        <label>Máximo de productos<input type="number" min="1" formControlName="max_products" /></label>
+      </div>
+      <label class="features">Funciones incluidas — una por línea<textarea rows="6" maxlength="1500" formControlName="features"></textarea></label>
+      <label class="availability"><input type="checkbox" formControlName="is_active" /><span><b>Disponible para nuevas contrataciones</b><small>Al desactivarlo, las empresas que ya lo tienen lo conservan.</small></span></label>
+      <div class="actions"><button class="secondary" type="button" (click)="cancel()">Cancelar</button><button [disabled]="saving()">{{ saving() ? 'Guardando…' : 'Guardar cambios' }}</button></div>
+    </form>
   }
 </section>

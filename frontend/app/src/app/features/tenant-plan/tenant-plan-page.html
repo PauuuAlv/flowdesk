@@ -122,12 +122,12 @@
               }
             </ul>
             @if (canRequest) {
-              @if (plan.payment_provider_enabled) {
-                <button type="button" [disabled]="paying()" (click)="checkout(option.key)">
-                  {{ paying() ? 'Abriendo pago…' : 'Pagar con Mercado Pago' }}
+              @if (option.key !== 'enterprise' && plan.payment_provider_enabled) {
+                <button type="button" [disabled]="paying() || downgradeUnavailable(option.key)" (click)="checkout(option.key)">
+                  {{ paying() ? 'Abriendo pago…' : actionLabel(option.key) }}
                 </button>
               }
-              @if (plan.payment_simulation_enabled) {
+              @if (option.key !== 'enterprise' && plan.payment_simulation_enabled) {
                 <div class="simulation">
                   <button type="button" [disabled]="paying()" (click)="simulate(option.key, 'approved')">
                     Simular pago aprobado
@@ -138,12 +138,19 @@
                 </div>
               }
             }
-            @if (option.key !== plan.plan_key && canRequest && !plan.current_request) {
-              <button type="button" (click)="selectPlan(option.key)">Solicitar este plan</button>
+            @if (option.key === 'enterprise' && option.key !== plan.plan_key && canRequest && !plan.current_request) {
+              <button type="button" (click)="selectPlan(option.key)">Solicitar plan empresarial</button>
             }
           </article>
         }
       </div>
+    </section>
+    <section class="notice billing-flow">
+      <strong>¿Cómo funciona el cambio de plan?</strong>
+      <span>Básico y Profesional se activan automáticamente cuando Mercado Pago confirma el pago.</span>
+      <span>Los aumentos de capacidad se aplican de inmediato; una reducción queda disponible al terminar el periodo ya pagado.</span>
+      <span>La renovación es manual. Si vence, dispones de 5 días de gracia antes de que se restrinja el acceso.</span>
+      <span>El plan Empresarial se solicita para preparar una propuesta personalizada.</span>
     </section>
     @if (plan.recent_payments.length) {
       <section class="card history">
@@ -167,12 +174,12 @@
         }
       </section>
     }
-    @if (canRequest && !plan.current_request) {
+    @if (canRequest && !plan.current_request && plan.plan_key !== 'enterprise') {
       <form id="solicitar-plan" class="card request" [formGroup]="form" (ngSubmit)="submit()">
         <div>
-          <h2>Solicitar cambio de plan</h2>
+          <h2>Solicitar plan Empresarial</h2>
           <p>
-            La solicitud será revisada por el superadministrador y no cambia tu plan inmediatamente.
+            El equipo de Flowdesk revisará las necesidades de tu empresa antes de realizar el cambio.
           </p>
         </div>
         <label
@@ -185,9 +192,9 @@
             rows="3"
             maxlength="500"
             formControlName="note"
-            placeholder="Explica por qué necesitas cambiar de plan"
+            placeholder="Cuéntanos cuántos usuarios y qué capacidad necesita tu empresa"
           ></textarea></label
-        ><button [disabled]="sending()">{{ sending() ? 'Enviando…' : 'Enviar solicitud' }}</button>
+        ><button [disabled]="sending()">{{ sending() ? 'Enviando…' : 'Solicitar propuesta' }}</button>
       </form>
     } @else if (!canRequest) {
       <div class="notice">Solo un administrador de la empresa puede solicitar cambios de plan.</div>

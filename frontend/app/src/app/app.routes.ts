@@ -406,6 +406,14 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'configuracion/plan/resultado',
+        canActivate: [viewCompanySettingsGuard],
+        loadComponent: () =>
+          import('./features/tenant-plan/payment-result-page').then(
+            (c) => c.PaymentResultPage,
+          ),
+      },
+      {
         path: 'configuracion/plan',
         canActivate: [viewCompanySettingsGuard],
         loadComponent: () =>

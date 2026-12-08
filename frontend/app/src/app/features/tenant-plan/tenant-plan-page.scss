@@ -182,6 +182,13 @@ ul {
   background: var(--flowdesk-navy);
   font-weight: 750;
 }
+.plans button:disabled {
+  cursor: not-allowed;
+  opacity: 0.58;
+}
+.billing-flow {
+  margin-top: 1.5rem;
+}
 .request {
   display: grid;
   grid-template-columns: 1.3fr 1fr 1.5fr auto;

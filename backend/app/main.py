@@ -33,11 +33,13 @@ async def lifespan(_app: FastAPI):
     from app.core.database import SessionLocal
     from app.services.access_control import sync_permission_catalog
     from app.services.platform_access import sync_platform_access
+    from app.services.plan_catalog import sync_plan_catalog
 
     db = SessionLocal()
     try:
         sync_permission_catalog(db)
         sync_platform_access(db)
+        sync_plan_catalog(db)
     except Exception:  # la API debe arrancar aunque la DB aun no este migrada
         logger.exception("No fue posible sincronizar el catalogo de permisos")
         db.rollback()

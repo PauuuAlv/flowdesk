@@ -1,0 +1,25 @@
+<section class="result-page">
+  <article class="result-card">
+    @if (loading()) {
+      <div class="icon pending">···</div><small>VERIFICANDO CON MERCADO PAGO</small>
+      <h1>Estamos confirmando tu pago</h1><p>Esto puede tardar unos segundos. No cierres esta pantalla.</p>
+    } @else if (error()) {
+      <div class="icon failed">!</div><small>NO PUDIMOS VERIFICARLO</small>
+      <h1>Revisa el estado de tu suscripción</h1><p>{{ error() }}</p>
+      <button type="button" (click)="retry()">Verificar nuevamente</button>
+    } @else if (payment(); as item) {
+      @if (item.status === 'paid') {
+        <div class="icon paid">✓</div><small>PAGO CONFIRMADO</small>
+        <h1>Tu suscripción está activa</h1><p>Mercado Pago confirmó la operación y Flowdesk aplicó el plan automáticamente.</p>
+      } @else if (item.status === 'failed') {
+        <div class="icon failed">×</div><small>PAGO NO COMPLETADO</small>
+        <h1>No se realizó ningún cambio</h1><p>El cobro fue rechazado o cancelado. Tu plan anterior se mantiene mientras continúe vigente.</p>
+      } @else {
+        <div class="icon pending">⌛</div><small>PAGO PENDIENTE</small>
+        <h1>Seguimos esperando la confirmación</h1><p>La operación todavía no fue acreditada. Puedes volver más tarde para consultar su estado.</p>
+      }
+      <dl><div><dt>Plan</dt><dd>{{ planName(item.plan_key) }}</dd></div><div><dt>Periodo</dt><dd>{{ cycle(item.billing_cycle) }}</dd></div><div><dt>Importe</dt><dd>{{ money(item.amount_mxn) }}</dd></div></dl>
+    }
+    <a routerLink="/panel/configuracion/plan">Volver a Plan y uso</a>
+  </article>
+</section>

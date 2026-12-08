@@ -22,6 +22,7 @@ class TenantPlanOption(BaseModel):
     monthly_price_mxn: int
     annual_price_mxn: int
     included_users: int
+    is_active: bool
 
 
 class SubscriptionPaymentResponse(BaseModel):

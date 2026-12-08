@@ -45,12 +45,22 @@ def apply_plan(tenant: Tenant, plan_key: str) -> None:
 
 def activate_subscription(tenant: Tenant, plan_key: str, billing_cycle: str, now: datetime | None = None) -> None:
     now = now or utcnow()
+    renews_from = now
+    is_early_renewal = (
+        tenant.plan_key == plan_key
+        and tenant.billing_cycle == billing_cycle
+        and tenant.subscription_renews_at is not None
+        and tenant.subscription_renews_at > now
+    )
+    if is_early_renewal:
+        renews_from = tenant.subscription_renews_at
     apply_plan(tenant, plan_key)
     tenant.billing_cycle = billing_cycle
     tenant.subscription_status = "active"
     tenant.is_active = True
-    tenant.subscription_started_at = now
-    tenant.subscription_renews_at = next_renewal(now, billing_cycle)
+    if not is_early_renewal:
+        tenant.subscription_started_at = now
+    tenant.subscription_renews_at = next_renewal(renews_from, billing_cycle)
     tenant.trial_ends_at = None
     tenant.grace_ends_at = None
     tenant.cancel_at_period_end = False
@@ -69,9 +79,20 @@ def create_simulated_payment(tenant: Tenant, plan_key: str, billing_cycle: str, 
     if approved:
         activate_subscription(tenant, plan_key, billing_cycle, now)
     else:
-        tenant.subscription_status = "grace_period"
-        tenant.is_active = True
-        tenant.grace_ends_at = now + timedelta(days=GRACE_DAYS)
+        has_valid_subscription = (
+            tenant.subscription_status == "active"
+            and tenant.subscription_renews_at
+            and tenant.subscription_renews_at > now
+        )
+        has_valid_trial = (
+            tenant.subscription_status == "trial"
+            and tenant.trial_ends_at
+            and tenant.trial_ends_at > now
+        )
+        if not has_valid_subscription and not has_valid_trial:
+            tenant.subscription_status = "grace_period"
+            tenant.is_active = True
+            tenant.grace_ends_at = now + timedelta(days=GRACE_DAYS)
     return payment
 
 

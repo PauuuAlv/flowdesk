@@ -18,4 +18,7 @@ export class TenantPlanService {
   createCheckout(plan_key: SaaSPlanKey, billing_cycle: 'monthly' | 'annual'): Observable<SubscriptionCheckout> {
     return this.http.post<SubscriptionCheckout>('/api/tenant-plan/checkout', { plan_key, billing_cycle });
   }
+  getPayment(paymentId: string): Observable<SubscriptionPayment> {
+    return this.http.get<SubscriptionPayment>(`/api/tenant-plan/payments/${paymentId}`);
+  }
 }

@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.config import settings
-from app.core.plans import PLAN_TEMPLATES, get_plan
+from app.core.plans import PLAN_TEMPLATES, get_plan, is_plan_downgrade
 from app.models.client import Client
 from app.models.plan_change_request import PlanChangeRequest
 from app.models.platform_audit import PlatformAuditLog
@@ -77,7 +77,11 @@ def get_tenant_plan(
             clients=db.query(func.count(Client.id)).filter(Client.tenant_id == tenant.id).scalar() or 0,
             products=db.query(func.count(Product.id)).filter(Product.tenant_id == tenant.id).scalar() or 0,
         ),
-        plans=[TenantPlanOption(key=key, **value) for key, value in PLAN_TEMPLATES.items()],
+        plans=[
+            TenantPlanOption(key=key, **value)
+            for key, value in PLAN_TEMPLATES.items()
+            if value["is_active"] or key == tenant.plan_key
+        ],
         current_request=_request_response(pending, tenant, current_user) if pending else None,
         recent_payments=[SubscriptionPaymentResponse(
             id=str(payment.id), plan_key=payment.plan_key,
@@ -105,6 +109,17 @@ def simulate_payment(
     tenant = db.query(Tenant).filter(Tenant.id == current_user.tenant_id).first()
     if not tenant:
         raise HTTPException(status_code=404, detail="Tenant not found")
+    if payload.plan_key == "enterprise":
+        raise HTTPException(status_code=409, detail="El plan Empresarial requiere una solicitud y revisión personalizada")
+    if not get_plan(payload.plan_key)["is_active"] and payload.plan_key != tenant.plan_key:
+        raise HTTPException(status_code=409, detail="El plan seleccionado no está disponible")
+    if (
+        is_plan_downgrade(tenant.plan_key, payload.plan_key)
+        and tenant.subscription_status == "active"
+        and tenant.subscription_renews_at
+        and tenant.subscription_renews_at > utcnow()
+    ):
+        raise HTTPException(status_code=409, detail="La reducción de plan estará disponible al finalizar el periodo contratado")
     payment = create_simulated_payment(
         tenant, payload.plan_key, payload.billing_cycle, payload.result == "approved"
     )
@@ -134,6 +149,17 @@ def create_checkout(
     tenant = db.query(Tenant).filter(Tenant.id == current_user.tenant_id).first()
     if not tenant:
         raise HTTPException(status_code=404, detail="Tenant not found")
+    if payload.plan_key == "enterprise":
+        raise HTTPException(status_code=409, detail="El plan Empresarial requiere una solicitud y revisión personalizada")
+    if not get_plan(payload.plan_key)["is_active"] and payload.plan_key != tenant.plan_key:
+        raise HTTPException(status_code=409, detail="El plan seleccionado no está disponible")
+    if (
+        is_plan_downgrade(tenant.plan_key, payload.plan_key)
+        and tenant.subscription_status == "active"
+        and tenant.subscription_renews_at
+        and tenant.subscription_renews_at > utcnow()
+    ):
+        raise HTTPException(status_code=409, detail="La reducción de plan estará disponible al finalizar el periodo contratado")
     plan = get_plan(payload.plan_key)
     from app.core.plans import get_plan_price
     payment = SubscriptionPayment(
@@ -152,7 +178,6 @@ def create_checkout(
         db.rollback()
         raise HTTPException(status_code=503, detail="Payment provider is unavailable") from exc
     payment.provider_reference = order.id
-    tenant.subscription_status = "payment_pending"
     db.add(PlatformAuditLog(
         tenant_id=tenant.id, action="subscription.checkout_created",
         description=f"Se inició el pago del plan {plan['name']} para {tenant.name}.",
@@ -161,6 +186,26 @@ def create_checkout(
     ))
     db.commit()
     return CheckoutResponse(payment_id=str(payment.id), checkout_url=order.checkout_url)
+
+
+@router.get("/payments/{payment_id}", response_model=SubscriptionPaymentResponse)
+def get_subscription_payment(
+    payment_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_permission("settings.view")),
+):
+    payment = db.query(SubscriptionPayment).filter(
+        SubscriptionPayment.id == payment_id,
+        SubscriptionPayment.tenant_id == current_user.tenant_id,
+    ).first()
+    if not payment:
+        raise HTTPException(status_code=404, detail="Subscription payment not found")
+    return SubscriptionPaymentResponse(
+        id=str(payment.id), plan_key=payment.plan_key,
+        billing_cycle=payment.billing_cycle, amount_mxn=payment.amount_mxn,
+        status=payment.status, provider=payment.provider,
+        paid_at=payment.paid_at, created_at=payment.created_at,
+    )
 
 
 @router.post("/webhooks/mercado-pago", status_code=status.HTTP_200_OK)
@@ -211,7 +256,21 @@ def mercado_pago_webhook(
         activate_subscription(tenant, payment.plan_key, payment.billing_cycle, payment.paid_at)
     elif provider_status in {"failed", "cancelled", "expired", "refunded"}:
         payment.status = "failed"; payment.failure_reason = status_detail
-        tenant.subscription_status = "grace_period"; tenant.grace_ends_at = utcnow() + timedelta(days=GRACE_DAYS); tenant.is_active = True
+        now = utcnow()
+        has_valid_subscription = (
+            tenant.subscription_status == "active"
+            and tenant.subscription_renews_at
+            and tenant.subscription_renews_at > now
+        )
+        has_valid_trial = (
+            tenant.subscription_status == "trial"
+            and tenant.trial_ends_at
+            and tenant.trial_ends_at > now
+        )
+        if not has_valid_subscription and not has_valid_trial:
+            tenant.subscription_status = "grace_period"
+            tenant.grace_ends_at = now + timedelta(days=GRACE_DAYS)
+            tenant.is_active = True
     db.add(PlatformAuditLog(
         tenant_id=tenant.id, action="subscription.payment_updated",
         description=f"Mercado Pago actualizó el cobro de {tenant.name}: {provider_status}.",
@@ -233,6 +292,10 @@ def request_plan_change(
     tenant = db.query(Tenant).filter(Tenant.id == current_user.tenant_id).first()
     if not tenant:
         raise HTTPException(status_code=404, detail="Tenant not found")
+    if payload.requested_plan_key != "enterprise":
+        raise HTTPException(status_code=409, detail="Los planes Básico y Profesional se contratan directamente mediante el pago")
+    if not get_plan(payload.requested_plan_key)["is_active"]:
+        raise HTTPException(status_code=409, detail="El plan Empresarial no está disponible actualmente")
     if payload.requested_plan_key == tenant.plan_key:
         raise HTTPException(status_code=409, detail="Requested plan is already active")
     existing = db.query(PlanChangeRequest).filter(

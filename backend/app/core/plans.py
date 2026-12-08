@@ -8,6 +8,7 @@ PLAN_TEMPLATES = {
         "max_clients": 100,
         "max_products": 100,
         "features": ["CRM comercial", "Cotizaciones", "Catálogo de productos", "Roles y permisos"],
+        "is_active": True,
     },
     "professional": {
         "name": "Profesional",
@@ -18,6 +19,7 @@ PLAN_TEMPLATES = {
         "max_clients": 1000,
         "max_products": 1000,
         "features": ["Todo lo del plan Básico", "Mayor capacidad", "Roles personalizados", "Soporte prioritario"],
+        "is_active": True,
     },
     "enterprise": {
         "name": "Empresarial",
@@ -28,8 +30,11 @@ PLAN_TEMPLATES = {
         "max_clients": 50000,
         "max_products": 50000,
         "features": ["Todo lo del plan Profesional", "Capacidad empresarial", "Administración avanzada", "Atención especializada"],
+        "is_active": True,
     },
 }
+
+PLAN_LEVELS = {"basic": 1, "professional": 2, "enterprise": 3}
 
 
 def get_plan(plan_key: str) -> dict:
@@ -41,3 +46,8 @@ def get_plan_price(plan_key: str, billing_cycle: str) -> int:
     if billing_cycle not in {"monthly", "annual"}:
         raise ValueError("Unsupported billing cycle")
     return PLAN_TEMPLATES[plan_key][f"{billing_cycle}_price_mxn"]
+
+
+def is_plan_downgrade(current_plan_key: str, requested_plan_key: str) -> bool:
+    """Indica si el cambio reduciría la capacidad contratada."""
+    return PLAN_LEVELS[requested_plan_key] < PLAN_LEVELS[current_plan_key]
