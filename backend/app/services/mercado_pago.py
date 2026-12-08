@@ -44,7 +44,7 @@ def _request(method: str, path: str, *, payload: dict | None = None, idempotency
         raise MercadoPagoError(f"Mercado Pago request failed: {detail[:500]}") from exc
 
 
-def create_order(*, payment_id: str, plan_name: str, billing_cycle: str, amount_cents: int, payer_email: str) -> MercadoPagoOrder:
+def create_order(*, payment_id: str, plan_name: str, billing_cycle: str, amount_cents: int) -> MercadoPagoOrder:
     if not settings.MERCADO_PAGO_WEBHOOK_URL:
         raise MercadoPagoError("Mercado Pago webhook URL is not configured")
     cycle = "anual" if billing_cycle == "annual" else "mensual"
@@ -62,7 +62,6 @@ def create_order(*, payment_id: str, plan_name: str, billing_cycle: str, amount_
             "quantity": 1,
             "unit_price": amount,
         }],
-        "payer": {"email": payer_email},
         "config": {
             "statement_descriptor": "FLOWDESK",
             "online": {

@@ -172,7 +172,6 @@ def create_checkout(
         order = create_order(
             payment_id=str(payment.id), plan_name=plan["name"],
             billing_cycle=payload.billing_cycle, amount_cents=payment.amount_mxn,
-            payer_email=tenant.billing_email or current_user.email,
         )
     except MercadoPagoError as exc:
         db.rollback()

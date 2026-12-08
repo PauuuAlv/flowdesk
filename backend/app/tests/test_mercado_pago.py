@@ -30,7 +30,6 @@ class MercadoPagoOrderTests(unittest.TestCase):
             plan_name="Pro",
             billing_cycle="monthly",
             amount_cents=249900,
-            payer_email="cliente@example.com",
         )
 
         self.assertEqual(order.id, "ORDTST123")
@@ -41,6 +40,7 @@ class MercadoPagoOrderTests(unittest.TestCase):
         self.assertEqual(payload["processing_mode"], "manual")
         self.assertEqual(payload["total_amount"], "2499.00")
         self.assertEqual(payload["items"][0]["unit_price"], "2499.00")
+        self.assertNotIn("payer", payload)
         self.assertEqual(payload["config"]["online"]["auto_return"], "approved")
         self.assertIn("/panel/configuracion/plan/resultado?pago=aprobado", payload["config"]["online"]["success_url"])
         self.assertIn("referencia=3d17ae4e-100f-4a84-981b-123456789abc", payload["config"]["online"]["success_url"])
