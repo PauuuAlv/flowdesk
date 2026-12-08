@@ -49,15 +49,15 @@ def create_order(*, payment_id: str, plan_name: str, billing_cycle: str, amount_
         raise MercadoPagoError("Mercado Pago webhook URL is not configured")
     cycle = "anual" if billing_cycle == "annual" else "mensual"
     amount = f"{Decimal(amount_cents) / Decimal(100):.2f}"
+    external_reference = payment_id.replace("-", "")
     payload = {
         "type": "online",
         "processing_mode": "manual",
         "capture_mode": "automatic",
         "total_amount": amount,
-        "external_reference": payment_id,
+        "external_reference": external_reference,
         "description": f"Flowdesk {plan_name} - suscripción {cycle}",
         "items": [{
-            "external_code": payment_id,
             "title": f"Flowdesk {plan_name} - suscripción {cycle}",
             "quantity": 1,
             "unit_price": amount,
