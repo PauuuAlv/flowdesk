@@ -58,7 +58,7 @@ class MercadoPagoOrderTests(unittest.TestCase):
             data_id = "ORDTST123"
             request_id = "request-456"
             timestamp = "1742505638683"
-            manifest = f"id:{data_id};request-id:{request_id};ts:{timestamp};"
+            manifest = f"id:{data_id.lower()};request-id:{request_id};ts:{timestamp};"
             digest = hmac.new(b"test-secret", manifest.encode(), hashlib.sha256).hexdigest()
             signature = f"ts={timestamp},v1={digest}"
 

@@ -91,6 +91,7 @@ def validate_webhook_signature(*, signature: str | None, request_id: str | None,
     timestamp, received = parts.get("ts"), parts.get("v1")
     if not timestamp or not received:
         return False
-    manifest = f"id:{data_id};request-id:{request_id};ts:{timestamp};"
+    normalized_data_id = str(data_id).lower()
+    manifest = f"id:{normalized_data_id};request-id:{request_id};ts:{timestamp};"
     expected = hmac.new(secret.encode(), manifest.encode(), hashlib.sha256).hexdigest()
     return hmac.compare_digest(expected, received)
